@@ -1,0 +1,135 @@
+// Static landing page content. Copy follows the Stitch reference, widened to cover
+// clinics, polyclinics and hospitals. No backend is connected yet.
+
+import { PLANS, formatPrice } from "@/lib/plans";
+
+export const specialties = [
+  {
+    id: "gp",
+    label: "General Physicians",
+    title: "30-Second Consultations for High-Volume OPD",
+    desc: "Handle 30–60 daily patients smoothly with reusable fever, BP, and diabetes Rx templates, quick vitals entry, and instant dosage instructions.",
+    tags: ["1-Click Rx Templates", "Vitals History Graph", "Walk-in Token Queue"],
+    card: {
+      heading: "Sample GP Template: Viral Fever",
+      lines: [
+        "1. Tab. Paracetamol 650mg — SOS (Fever > 100°F)",
+        "2. Cap. Pantoprazole 40mg — 1-0-0 (Before breakfast)",
+      ],
+      footnote: "Follow-up: Review in 3 days if fever persists.",
+    },
+  },
+  {
+    id: "dental",
+    label: "Dental Care",
+    title: "Multi-Sitting Treatment Plans & Part-Payments",
+    desc: "Track RCT sittings, scaling, and crown procedures with clear sitting-by-sitting billing and automated patient reminders for the next chair visit.",
+    tags: ["Sitting Tracker", "Outstanding Balance Ledger", "Post-Procedure Care Notes"],
+    card: {
+      heading: "Treatment Plan: Root Canal (Tooth #46)",
+      lines: [
+        "Sitting 1 (Done): Access & BMP • ₹1,500 Paid",
+        "Sitting 2 (04 Dec): Obturation • ₹2,000 Due",
+      ],
+      footnote: null,
+    },
+  },
+  {
+    id: "derm",
+    label: "Dermatology",
+    title: "Skincare Regimens & Procedure Follow-ups",
+    desc: "Prescribe morning/night topical routines clearly so patients never confuse order of application, and schedule 4-week skin review nudges automatically.",
+    tags: ["AM / PM Routine Format", "Session Packages", "4-Week Review Reminders"],
+    card: {
+      heading: "Regimen: Acne Maintenance",
+      lines: [
+        "AM: Gentle Cleanser + SPF 50 Sunscreen",
+        "PM: Adapalene 0.1% Gel (Pea-sized, alternate nights)",
+      ],
+      footnote: null,
+    },
+  },
+  {
+    id: "poly",
+    label: "Polyclinics & Hospitals",
+    title: "Multi-Doctor Queues & Doctor-Wise Revenue",
+    desc: "Run multiple consultation rooms from one reception desk. Route walk-in tokens to the right doctor and view doctor-wise daily collections at closing time.",
+    tags: ["Multi-Doctor Rooms", "Role-Based Staff Access", "Doctor-Wise Revenue"],
+    card: {
+      heading: "Today's Doctor Split",
+      lines: [
+        "Dr. Sharma (General): 16 patients • ₹11,200",
+        "Dr. Deshmukh (Derm): 12 patients • ₹7,300",
+      ],
+      footnote: null,
+    },
+  },
+] as const;
+
+export const painsOld = [
+  "Paper patient records",
+  "Manual appointment registers",
+  "Disconnected billing",
+  "Forgotten follow-ups",
+  "No clear business insights",
+];
+
+export const painsNew = [
+  "Digital patient records",
+  "Organised appointments & token queue",
+  "Integrated billing & payments",
+  "Automated patient reminders",
+  "Real-time insights",
+];
+
+export const features = [
+  { icon: "folder_shared", title: "Patient Management", desc: "Every patient record, visit history and medical detail in one organised place." },
+  { icon: "calendar_clock", title: "Smart Appointments", desc: "Schedule appointments, manage waiting queues and track daily visits." },
+  { icon: "prescriptions", title: "Digital Prescriptions", desc: "Create professional digital prescriptions using reusable templates." },
+  { icon: "receipt_long", title: "Billing & Payments", desc: "Generate invoices, track collections and manage outstanding payments." },
+  { icon: "mark_chat_read", title: "Patient Follow-ups", desc: "Keep patients informed with appointment reminders and follow-up workflows." },
+  { icon: "monitoring", title: "Analytics", desc: "Understand appointments, revenue, patient retention and performance." },
+];
+
+/** Plan cards for the pricing section. Names, prices and limits come from src/lib/plans.ts. */
+export const plans = PLANS.map((p) => ({
+  key: p.key,
+  name: p.name,
+  tagline: p.tagline,
+  monthly: formatPrice(p.monthly),
+  annual: formatPrice(p.annual),
+  featured: p.featured,
+  cta: `Book Demo for ${p.name}`,
+  features: p.highlights,
+}));
+
+export const faqs = [
+  {
+    q: "What is Swwasth OS?",
+    a: "Swwasth OS is an all-in-one Healthcare Operating System for hospitals, polyclinics, clinics and every other healthcare provider. Our plans are built for solo practitioners, growing clinics and multi-site hospitals.",
+  },
+  {
+    q: "Who can use the platform?",
+    a: "General physicians, dental care, dermatologists, polyclinics and hospitals in cities of every size.",
+  },
+  {
+    q: "Can I add more than one doctor?",
+    a: "Yes. Every plan includes unlimited doctors, each with their own schedule and queue. Plans are priced by active patients: people registered or seen in the last 12 months. Groups above 50,000 active patients can talk to us about a custom plan.",
+  },
+  {
+    q: "Can I create digital prescriptions?",
+    a: "Yes, create clean printable prescriptions with reusable templates and clear dosage instructions.",
+  },
+  {
+    q: "Is my data secure?",
+    a: "Records are protected with role-based staff permissions and organisation-level data separation. Compliance with applicable data protection laws is part of our plan.",
+  },
+  {
+    q: "Can I migrate from existing software?",
+    a: "Yes, we help import your existing patient lists from spreadsheets, CSV files, or older software during onboarding.",
+  },
+  {
+    q: "Can I cancel my subscription?",
+    a: "Monthly plans can be cancelled with full export access to your data.",
+  },
+];

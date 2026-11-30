@@ -1,0 +1,575 @@
+"use client";
+
+import BrandMark from "@/components/brand/brand-mark";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { Avatar, Icon } from "@/components/app/ui";
+import { modeMeta } from "./booking-ui";
+import {
+  addDaysISO,
+  bookings as seedBookings,
+  bookingTypes,
+  CLINIC_SLUG,
+  dayLabelLong,
+  doctorName,
+  formatTime12,
+  icsFor,
+  locationName,
+  locationsFor,
+  MOCK_NOW,
+  ONLINE,
+  slotsFor,
+  toMinutes,
+  type Booking,
+  type BookingType,
+  type VisitMode,
+} from "@/lib/booking-data";
+import { clinic, doctors, formatINR, outlets } from "@/lib/mock-data";
+
+const input =
+  "w-full rounded-sm border border-outline bg-surface px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20";
+const label = "flex flex-col gap-1 font-label text-label-lg text-on-surface";
+const steps = ["Service", "How and where", "Date and time", "Your details"] as const;
+const DAYS_SHOWN = 14;
+
+function Logo() {
+  return (
+    <BrandMark size={32} />
+  );
+}
+
+export default function BookingFlow() {
+  const { slug } = useParams<{ slug: string }>();
+  const query = useSearchParams();
+  const preset = bookingTypes.find((t) => t.active && t.id === query.get("type"));
+
+  const [step, setStep] = useState(preset ? 1 : 0);
+  const [typeId, setTypeId] = useState(preset?.id ?? "");
+  const [mode, setMode] = useState<VisitMode | "">(preset?.modes.length === 1 ? preset.modes[0] : "");
+  const [locationId, setLocationId] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [details, setDetails] = useState({ name: "", email: "", phone: "", reason: "", returning: "new", consent: false });
+  const [taken, setTaken] = useState<Booking[]>(seedBookings);
+  const [done, setDone] = useState<Booking | null>(null);
+
+  const type = bookingTypes.find((t) => t.id === typeId);
+  const locs = type && mode ? locationsFor(type, mode) : [];
+  const loc = mode === "in-clinic" ? (locs.includes(locationId) ? locationId : "") : locs[0] ?? "";
+
+  // 14 days of slots is cheap to work out on every render.
+  const days =
+    type && loc
+      ? Array.from({ length: DAYS_SHOWN }, (_, i) => {
+          const d = addDaysISO(MOCK_NOW.date, i);
+          return { date: d, slots: slotsFor({ type, locationId: loc, date: d, taken }) };
+        })
+      : [];
+  const activeDate = date && days.some((d) => d.date === date) ? date : (days.find((d) => d.slots.length)?.date ?? "");
+  const daySlots = days.find((d) => d.date === activeDate)?.slots ?? [];
+
+  if (slug !== CLINIC_SLUG) {
+    return (
+      <div className="mx-auto max-w-md px-gutter-md py-section text-center">
+        <p className="font-headline text-headline-md text-on-surface">Booking page not found</p>
+        <p className="mt-2 font-body text-body-md text-on-surface-variant">Check the link your clinic shared with you.</p>
+      </div>
+    );
+  }
+
+  const chooseType = (t: BookingType) => {
+    setTypeId(t.id);
+    setMode(t.modes.length === 1 ? t.modes[0] : "");
+    setLocationId("");
+    setDate("");
+    setTime("");
+    setStep(1);
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!type || !mode || !loc || !time) return;
+    const b: Booking = {
+      id: `web-${taken.length + 1}`,
+      date: activeDate,
+      time,
+      durationMin: type.durationMin,
+      doctorId: type.doctorId,
+      locationId: loc,
+      mode,
+      typeId: type.id,
+      patientName: details.name.trim(),
+      patientEmail: details.email.trim(),
+      source: "online",
+      status: type.requiresApproval ? "pending" : "confirmed",
+      note: details.reason.trim() || undefined,
+    };
+    setTaken((l) => [...l, b]);
+    setDone(b);
+  };
+
+  const downloadIcs = (b: Booking) => {
+    const t = bookingTypes.find((x) => x.id === b.typeId);
+    const outlet = outlets.find((o) => o.id === b.locationId);
+    const where = b.locationId === ONLINE ? (b.mode === "video" ? "Video call (link sent by email)" : "Phone call from the clinic") : `${outlet?.name}, ${outlet?.branch}, ${outlet?.address}`;
+    const ics = icsFor({
+      title: `${t?.name ?? "Appointment"} with ${doctorName(b.doctorId)}`,
+      date: b.date,
+      time: b.time,
+      durationMin: b.durationMin,
+      location: where,
+      description: `${modeMeta[b.mode].label} visit booked online with ${clinic.name}.`,
+    });
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "appointment.ics";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const reset = () => {
+    setDone(null);
+    setStep(0);
+    setTypeId("");
+    setMode("");
+    setLocationId("");
+    setDate("");
+    setTime("");
+  };
+
+  const outletOf = (id: string) => outlets.find((o) => o.id === id);
+  const groups = [
+    { label: "Morning", items: daySlots.filter((s) => toMinutes(s) < 12 * 60) },
+    { label: "Afternoon", items: daySlots.filter((s) => toMinutes(s) >= 12 * 60 && toMinutes(s) < 17 * 60) },
+    { label: "Evening", items: daySlots.filter((s) => toMinutes(s) >= 17 * 60) },
+  ].filter((g) => g.items.length);
+
+  // ---------- summary ----------
+  const summary = (
+    <aside className="card-shadow flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface p-gutter-lg lg:sticky lg:top-gutter-lg" aria-label="Your booking">
+      <p className="font-title text-title-md text-on-surface">Your booking</p>
+      {!type ? (
+        <p className="font-body text-body-md text-on-surface-variant">Choose a service to get started.</p>
+      ) : (
+        <dl className="flex flex-col gap-gutter-sm font-body text-body-md">
+          <div className="flex items-center gap-gutter-sm">
+            <Avatar name={doctorName(type.doctorId)} size="sm" />
+            <div>
+              <dt className="sr-only">Doctor</dt>
+              <dd className="font-label text-label-lg text-on-surface">{doctorName(type.doctorId)}</dd>
+              <dd className="font-body text-body-sm text-on-surface-variant">{doctors.find((d) => d.id === type.doctorId)?.speciality}</dd>
+            </div>
+          </div>
+          <div>
+            <dt className="font-label text-label-md text-on-surface-variant">Service</dt>
+            <dd className="text-on-surface">
+              {type.name} · {type.durationMin} min
+            </dd>
+          </div>
+          {mode && (
+            <div>
+              <dt className="font-label text-label-md text-on-surface-variant">How</dt>
+              <dd className="text-on-surface">{modeMeta[mode].label}</dd>
+            </div>
+          )}
+          {loc && mode === "in-clinic" && (
+            <div>
+              <dt className="font-label text-label-md text-on-surface-variant">Where</dt>
+              <dd className="text-on-surface">{locationName(loc)}</dd>
+              <dd className="font-body text-body-sm text-on-surface-variant">{outletOf(loc)?.address}</dd>
+            </div>
+          )}
+          {time && (
+            <div>
+              <dt className="font-label text-label-md text-on-surface-variant">When</dt>
+              <dd className="text-on-surface">
+                {dayLabelLong(activeDate)}, {formatTime12(time)}
+              </dd>
+            </div>
+          )}
+          <div className="flex items-center justify-between border-t border-outline-variant pt-gutter-sm">
+            <dt className="font-label text-label-lg text-on-surface">Fee</dt>
+            <dd className="font-label text-label-lg tabular-nums text-on-surface">{formatINR(type.price)}</dd>
+          </div>
+          <p className="font-body text-body-sm text-on-surface-variant">Pay at the clinic{mode && mode !== "in-clinic" ? " or by the link sent before your visit" : ""}.</p>
+        </dl>
+      )}
+    </aside>
+  );
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <header className="border-b border-outline-variant bg-surface">
+        <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-gutter-md px-gutter-md md:px-page-margin">
+          <div className="flex items-center gap-gutter-sm">
+            <Logo />
+            <div>
+              <p className="font-title text-title-md leading-tight text-on-surface">{clinic.name}</p>
+              <p className="font-body text-body-sm text-on-surface-variant">Book an appointment · {outlets.length} locations</p>
+            </div>
+          </div>
+          <Link href="/login?as=patient" className="hidden whitespace-nowrap rounded-sm px-gutter-md py-2 font-label text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface sm:inline-flex">
+            Patient sign in
+          </Link>
+        </div>
+      </header>
+
+      <main id="main" className="mx-auto w-full max-w-[1100px] flex-1 px-gutter-md py-gutter-xl md:px-page-margin">
+        {done ? (
+          <section className="card-shadow mx-auto flex max-w-xl flex-col items-center gap-gutter-md rounded-xl border border-outline-variant bg-surface p-gutter-xl text-center" aria-live="polite">
+            <span className={`flex h-14 w-14 items-center justify-center rounded-full ${done.status === "pending" ? "bg-warning-container text-on-warning-container" : "bg-success-container text-on-success-container"}`}>
+              <Icon name={done.status === "pending" ? "hourglass_top" : "event_available"} className="text-headline-md" />
+            </span>
+            <h1 className="font-headline text-headline-md text-on-surface">{done.status === "pending" ? "Request sent" : "You're booked"}</h1>
+            <p className="font-body text-body-md text-on-surface-variant">
+              {done.status === "pending"
+                ? `${clinic.name} will confirm your time and email ${done.patientEmail}.`
+                : `A confirmation goes to ${done.patientEmail}.`}{" "}
+              Emails are sent once messaging is connected.
+            </p>
+            <dl className="w-full rounded-md bg-background p-gutter-md text-left font-body text-body-md">
+              <div className="flex justify-between gap-gutter-md py-1">
+                <dt className="text-on-surface-variant">When</dt>
+                <dd className="text-right text-on-surface">
+                  {dayLabelLong(done.date)}, {formatTime12(done.time)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-gutter-md py-1">
+                <dt className="text-on-surface-variant">With</dt>
+                <dd className="text-right text-on-surface">{doctorName(done.doctorId)}</dd>
+              </div>
+              <div className="flex justify-between gap-gutter-md py-1">
+                <dt className="text-on-surface-variant">How</dt>
+                <dd className="text-right text-on-surface">
+                  {modeMeta[done.mode].label}
+                  {done.locationId !== ONLINE ? ` · ${locationName(done.locationId)}` : ""}
+                </dd>
+              </div>
+            </dl>
+            <p className="font-body text-body-sm text-on-surface-variant">{modeMeta[done.mode].hint}. To change or cancel, use the link in your email.</p>
+            <div className="flex flex-wrap justify-center gap-gutter-sm">
+              <button type="button" onClick={() => downloadIcs(done)} className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+                <Icon name="calendar_add_on" className="text-title-md" />
+                Add to calendar
+              </button>
+              <button type="button" onClick={reset} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                Book another visit
+              </button>
+            </div>
+          </section>
+        ) : (
+          <div className="flex flex-col gap-gutter-lg">
+            <div>
+              <h1 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">Book an appointment</h1>
+              <p className="font-body text-body-md text-on-surface-variant">Choose a service, how you&apos;d like to be seen, and a time that suits you.</p>
+            </div>
+
+            {/* Progress */}
+            <ol className="flex flex-wrap items-center gap-x-gutter-md gap-y-1" aria-label="Booking steps">
+              {steps.map((s, i) => {
+                const reachable = i <= step;
+                return (
+                  <li key={s} className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={!reachable}
+                      onClick={() => setStep(i)}
+                      aria-current={i === step ? "step" : undefined}
+                      className={`flex items-center gap-1.5 font-label text-label-lg ${i === step ? "text-primary" : reachable ? "text-on-surface hover:underline" : "text-on-surface-variant"}`}
+                    >
+                      <span className={`flex h-6 w-6 items-center justify-center rounded-full text-label-md ${i < step ? "bg-success text-on-success" : i === step ? "bg-primary text-on-primary" : "bg-surface-container-high text-on-surface"}`}>
+                        {i < step ? <Icon name="check" className="text-[14px]" /> : i + 1}
+                      </span>
+                      {s}
+                    </button>
+                    {i < steps.length - 1 && <span className="hidden h-px w-6 bg-outline-variant sm:block" aria-hidden="true" />}
+                  </li>
+                );
+              })}
+            </ol>
+
+            <div className="grid grid-cols-1 items-start gap-gutter-lg lg:grid-cols-3">
+              <section className="flex flex-col gap-gutter-lg lg:col-span-2">
+                {/* Step 1: service */}
+                {step === 0 &&
+                  doctors.map((d) => {
+                    const list = bookingTypes.filter((t) => t.active && t.doctorId === d.id);
+                    if (!list.length) return null;
+                    return (
+                      <div key={d.id} className="card-shadow rounded-lg border border-outline-variant bg-surface">
+                        <div className="flex items-center gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
+                          <Avatar name={d.name} />
+                          <div>
+                            <p className="font-title text-title-md text-on-surface">{d.name}</p>
+                            <p className="font-body text-body-sm text-on-surface-variant">
+                              {d.speciality} · {outlets.filter((o) => o.doctorIds.includes(d.id)).map((o) => o.branch).join(", ")}
+                            </p>
+                          </div>
+                        </div>
+                        <ul className="divide-y divide-outline-variant">
+                          {list.map((t) => (
+                            <li key={t.id}>
+                              <button type="button" onClick={() => chooseType(t)} className="flex w-full items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md text-left hover:bg-surface-container-low">
+                                <span className="min-w-0">
+                                  <span className="block font-label text-label-lg text-on-surface">{t.name}</span>
+                                  <span className="block font-body text-body-sm text-on-surface-variant">{t.description}</span>
+                                  <span className="mt-1 flex flex-wrap items-center gap-x-gutter-sm gap-y-1 font-body text-body-sm text-on-surface-variant">
+                                    <span className="inline-flex items-center gap-1">
+                                      <Icon name="schedule" className="text-[14px]" />
+                                      {t.durationMin} min
+                                    </span>
+                                    {t.modes.map((m) => (
+                                      <span key={m} className="inline-flex items-center gap-1">
+                                        <Icon name={modeMeta[m].icon} className="text-[14px]" />
+                                        {modeMeta[m].label}
+                                      </span>
+                                    ))}
+                                    {t.requiresApproval && <span>· Clinic confirms</span>}
+                                  </span>
+                                </span>
+                                <span className="flex shrink-0 items-center gap-gutter-sm">
+                                  <span className="font-label text-label-lg tabular-nums text-on-surface">{formatINR(t.price)}</span>
+                                  <Icon name="chevron_right" className="text-title-lg text-on-surface-variant" />
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+
+                {/* Step 2: mode and outlet */}
+                {step === 1 && type && (
+                  <div className="card-shadow flex flex-col gap-gutter-lg rounded-lg border border-outline-variant bg-surface p-gutter-lg">
+                    <fieldset>
+                      <legend className="font-title text-title-md text-on-surface">How would you like to be seen?</legend>
+                      <div className="mt-gutter-sm grid grid-cols-1 gap-gutter-sm sm:grid-cols-3">
+                        {type.modes.map((m) => {
+                          const available = locationsFor(type, m).length > 0;
+                          const selected = mode === m;
+                          return (
+                            <button
+                              key={m}
+                              type="button"
+                              disabled={!available}
+                              aria-pressed={selected}
+                              onClick={() => {
+                                setMode(m);
+                                setLocationId("");
+                                setDate("");
+                                setTime("");
+                              }}
+                              className={`flex flex-col items-start gap-1 rounded-md border p-gutter-md text-left transition-colors disabled:opacity-50 ${selected ? "border-primary bg-soft-mint" : "border-outline-variant hover:border-outline"}`}
+                            >
+                              <Icon name={modeMeta[m].icon} className="text-title-lg text-primary" />
+                              <span className="font-label text-label-lg text-on-surface">{modeMeta[m].label}</span>
+                              <span className="font-body text-body-sm text-on-surface-variant">{available ? modeMeta[m].hint : "Not offered right now"}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+                    {mode === "in-clinic" && (
+                      <fieldset>
+                        <legend className="font-title text-title-md text-on-surface">Which location?</legend>
+                        <div className="mt-gutter-sm grid grid-cols-1 gap-gutter-sm sm:grid-cols-2">
+                          {locs.map((id) => {
+                            const o = outletOf(id);
+                            const selected = loc === id;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() => {
+                                  setLocationId(id);
+                                  setDate("");
+                                  setTime("");
+                                }}
+                                className={`flex items-start gap-gutter-sm rounded-md border p-gutter-md text-left transition-colors ${selected ? "border-primary bg-soft-mint" : "border-outline-variant hover:border-outline"}`}
+                              >
+                                <Icon name="location_on" className="mt-0.5 text-title-md text-primary" />
+                                <span>
+                                  <span className="block font-label text-label-lg text-on-surface">
+                                    {o?.name}, {o?.branch}
+                                  </span>
+                                  <span className="block font-body text-body-sm text-on-surface-variant">{o?.address}</span>
+                                  <span className="block font-body text-body-sm text-on-surface-variant">{o?.hours}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+                    )}
+                    <div className="flex justify-between gap-gutter-sm">
+                      <button type="button" onClick={() => setStep(0)} className="inline-flex items-center gap-1 rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                        <Icon name="arrow_back" className="text-title-md" />
+                        Back
+                      </button>
+                      <button type="button" disabled={!mode || !loc} onClick={() => setStep(2)} className="inline-flex items-center gap-1 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+                        Choose a time
+                        <Icon name="arrow_forward" className="text-title-md" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Step 3: date and time */}
+                {step === 2 && type && (
+                  <div className="card-shadow flex flex-col gap-gutter-lg rounded-lg border border-outline-variant bg-surface p-gutter-lg">
+                    <div>
+                      <p className="font-title text-title-md text-on-surface">Pick a day</p>
+                      <div role="group" aria-label="Days" className="mt-gutter-sm flex gap-gutter-sm overflow-x-auto pb-1">
+                        {days.map((d) => {
+                          const selected = d.date === activeDate;
+                          const count = d.slots.length;
+                          return (
+                            <button
+                              key={d.date}
+                              type="button"
+                              disabled={!count}
+                              aria-pressed={selected}
+                              onClick={() => {
+                                setDate(d.date);
+                                setTime("");
+                              }}
+                              className={`flex w-[72px] shrink-0 flex-col items-center rounded-md border px-1 py-gutter-sm transition-colors disabled:opacity-40 ${
+                                selected ? "border-primary bg-primary text-on-primary" : "border-outline-variant bg-surface text-on-surface hover:border-outline"
+                              }`}
+                            >
+                              <span className={`font-label text-label-sm uppercase ${selected ? "text-soft-mint" : "text-on-surface-variant"}`}>
+                                {d.date === MOCK_NOW.date ? "Today" : new Date(`${d.date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}
+                              </span>
+                              <span className="font-title text-title-lg tabular-nums">{Number(d.date.slice(8, 10))}</span>
+                              <span className={`font-label text-label-sm ${selected ? "text-soft-mint" : "text-on-surface-variant"}`}>{count ? `${count} free` : "None"}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div>
+                      <p className="font-title text-title-md text-on-surface">{activeDate ? `Times on ${dayLabelLong(activeDate)}` : "No free times in the next two weeks"}</p>
+                      <p className="font-body text-body-sm text-on-surface-variant">
+                        Times are in the clinic&apos;s local time{mode === "video" || mode === "phone" ? ". If you're abroad, check the time difference" : ""}.
+                      </p>
+                      {groups.map((g) => (
+                        <div key={g.label} className="mt-gutter-md">
+                          <p className="font-label text-label-md text-on-surface-variant">{g.label}</p>
+                          <div className="mt-1 grid grid-cols-3 gap-gutter-sm sm:grid-cols-5">
+                            {g.items.map((s) => (
+                              <button
+                                key={s}
+                                type="button"
+                                aria-pressed={time === s}
+                                onClick={() => setTime(s)}
+                                className={`rounded-sm py-2.5 font-label text-label-lg tabular-nums transition-colors ${time === s ? "bg-primary text-on-primary" : "border border-outline-variant bg-surface text-on-surface hover:border-primary"}`}
+                              >
+                                {formatTime12(s)}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex justify-between gap-gutter-sm">
+                      <button type="button" onClick={() => setStep(1)} className="inline-flex items-center gap-1 rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                        <Icon name="arrow_back" className="text-title-md" />
+                        Back
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!time}
+                        onClick={() => {
+                          setDate(activeDate);
+                          setStep(3);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+                      >
+                        Continue
+                        <Icon name="arrow_forward" className="text-title-md" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Step 4: details */}
+                {step === 3 && type && (
+                  <form onSubmit={submit} className="card-shadow flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface p-gutter-lg">
+                    <p className="font-title text-title-md text-on-surface">Your details</p>
+                    <fieldset className="flex flex-wrap gap-gutter-sm">
+                      <legend className="sr-only">Have you visited before?</legend>
+                      {[
+                        { v: "new", l: "First visit" },
+                        { v: "returning", l: "I've visited before" },
+                      ].map((o) => (
+                        <button
+                          key={o.v}
+                          type="button"
+                          aria-pressed={details.returning === o.v}
+                          onClick={() => setDetails({ ...details, returning: o.v })}
+                          className={`rounded-full px-gutter-md py-1.5 font-label text-label-lg ${details.returning === o.v ? "bg-primary text-on-primary" : "border border-outline-variant bg-surface text-on-surface-variant"}`}
+                        >
+                          {o.l}
+                        </button>
+                      ))}
+                    </fieldset>
+                    <label className={label}>
+                      Full name
+                      <input required autoComplete="name" value={details.name} onChange={(e) => setDetails({ ...details, name: e.target.value })} className={input} />
+                    </label>
+                    <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+                      <label className={label}>
+                        Email
+                        <input required type="email" autoComplete="email" value={details.email} onChange={(e) => setDetails({ ...details, email: e.target.value })} placeholder="For your confirmation" className={input} />
+                      </label>
+                      <label className={label}>
+                        Phone {mode === "phone" ? "" : "(optional)"}
+                        <input type="tel" required={mode === "phone"} autoComplete="tel" value={details.phone} onChange={(e) => setDetails({ ...details, phone: e.target.value })} placeholder={mode === "phone" ? "The doctor will call this number" : "With country code"} className={input} />
+                      </label>
+                    </div>
+                    <label className={label}>
+                      Reason for visit (optional)
+                      <textarea rows={3} value={details.reason} onChange={(e) => setDetails({ ...details, reason: e.target.value })} placeholder="A few words help the doctor prepare" className={`${input} resize-y`} />
+                    </label>
+                    <label className="flex items-start gap-gutter-sm font-body text-body-md text-on-surface">
+                      <input type="checkbox" required checked={details.consent} onChange={(e) => setDetails({ ...details, consent: e.target.checked })} className="mt-1 h-4 w-4 rounded-sm border-outline text-primary focus:ring-[3px] focus:ring-emerald/20" />
+                      <span>
+                        I agree that {clinic.name} stores these details to manage my appointment, as described in the{" "}
+                        <Link href="#" className="text-primary underline underline-offset-4">
+                          privacy notice
+                        </Link>
+                        .
+                      </span>
+                    </label>
+                    <p className="rounded-sm bg-surface-container-low px-gutter-md py-2 font-body text-body-sm text-on-surface-variant">
+                      If this is an emergency, do not book online. Call your local emergency number.
+                    </p>
+                    <div className="flex justify-between gap-gutter-sm">
+                      <button type="button" onClick={() => setStep(2)} className="inline-flex items-center gap-1 rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                        <Icon name="arrow_back" className="text-title-md" />
+                        Back
+                      </button>
+                      <button type="submit" className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+                        <Icon name="event_available" className="text-title-md" />
+                        {type.requiresApproval ? "Send booking request" : "Confirm booking"}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </section>
+              {summary}
+            </div>
+          </div>
+        )}
+      </main>
+
+      <footer className="border-t border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-body text-body-sm text-on-surface-variant">
+        Online booking by Swwasth OS
+      </footer>
+    </div>
+  );
+}

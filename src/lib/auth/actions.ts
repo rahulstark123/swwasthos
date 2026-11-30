@@ -1,0 +1,166 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { createClient } from "@/lib/supabase/server";
+import { ensureProfile, ensureWorkspace } from "@/lib/auth/workspace";
+import { validateSignIn, validateSignUp, type FieldErrors } from "@/lib/auth/validation";
+
+export type AuthState = { error?: string; message?: string; fieldErrors?: FieldErrors } | null;
+
+function text(formData: FormData, key: string) {
+  const v = formData.get(key);
+  return typeof v === "string" ? v.trim() : "";
+}
+
+/** The password is never trimmed: a leading or trailing space is part of the password. */
+function rawPassword(formData: FormData) {
+  const v = formData.get("password");
+  return typeof v === "string" ? v : "";
+}
+
+/** Only allow in-app paths, so a crafted link cannot send people to another site. */
+function safePath(path: string, fallback: string) {
+  return path.startsWith("/") && !path.startsWith("//") ? path : fallback;
+}
+
+async function siteOrigin() {
+  const h = await headers();
+  const origin = h.get("origin");
+  if (origin) return origin;
+  const host = h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
+/** Turns Supabase's messages into something a person can act on. Never echoes raw server text. */
+function friendly(message: string) {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login credentials")) return "Email or password is incorrect.";
+  if (m.includes("email not confirmed")) return "Confirm your email first. We sent you a link when you signed up.";
+  if (m.includes("rate limit") || m.includes("too many")) return "Too many attempts. Wait a few minutes and try again.";
+  if (m.includes("password")) return "Choose a different, stronger password.";
+  return "Something went wrong. Please try again.";
+}
+
+/**
+ * Creates a clinic or patient account. Clinic accounts go to clinic setup and patient accounts go to
+ * patient setup. Either way the setup starts straight away, or after the email is confirmed.
+ */
+export async function signUpAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const audience = text(formData, "audience") === "patient" ? "patient" : "clinic";
+  const values = {
+    audience,
+    firstName: text(formData, "firstName"),
+    lastName: text(formData, "lastName"),
+    email: text(formData, "email"),
+    organisation: text(formData, "organisation"),
+    role: text(formData, "role"),
+    password: rawPassword(formData),
+    terms: formData.get("terms") === "on",
+  } as const;
+
+  const fieldErrors = validateSignUp(values);
+  if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
+
+  const email = values.email.toLowerCase();
+  const isPatient = audience === "patient";
+  const setupPath = isPatient ? "/onboarding/patient" : "/onboarding";
+  const origin = await siteOrigin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password: values.password,
+    options: {
+      emailRedirectTo: `${origin}/auth/callback?next=${setupPath}`,
+      // Kept on the user so the profile (and clinic, for clinic accounts) can be created on confirmation.
+      data: {
+        audience,
+        first_name: values.firstName,
+        last_name: values.lastName,
+        organisation: values.organisation,
+        role_label: values.role,
+      },
+    },
+  });
+
+  if (error) {
+    // Supabase's own password policy can be stricter than ours. Show that message on the password field.
+    if (error.message.toLowerCase().includes("password")) return { fieldErrors: { password: friendly(error.message) } };
+    return { error: friendly(error.message) };
+  }
+  // An existing, confirmed email returns a user with no identities instead of an error.
+  if (!data.user || data.user.identities?.length === 0) {
+    return { fieldErrors: { email: "An account with this email already exists. Sign in instead." } };
+  }
+
+  if (data.session) {
+    if (isPatient) {
+      await ensureProfile(data.user.id, email, `${values.firstName} ${values.lastName}`);
+    } else {
+      await ensureWorkspace({
+        userId: data.user.id,
+        email,
+        firstName: values.firstName,
+        lastName: values.lastName,
+        organisation: values.organisation,
+        roleLabel: values.role,
+      });
+    }
+    redirect(setupPath);
+  }
+
+  return { message: `We sent a confirmation link to ${email}. Open it to finish setting up your account.` };
+}
+
+/** Signs in a clinic team member or a patient, and sends them to the right place. */
+export async function signInAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const audience = text(formData, "audience") === "patient" ? "patient" : "clinic";
+  const email = text(formData, "email").toLowerCase();
+  const password = rawPassword(formData);
+
+  const fieldErrors = validateSignIn({ email, password });
+  if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) return { error: friendly(error?.message ?? "") };
+
+  const user = data.user;
+  const meta = user.user_metadata ?? {};
+  const firstName = String(meta.first_name ?? "");
+  const lastName = String(meta.last_name ?? "");
+
+  if (audience === "patient") {
+    await ensureProfile(user.id, user.email ?? email, `${firstName} ${lastName}`);
+    const intake = await db.patientIntake.findUnique({ where: { profileId: user.id }, select: { completedAt: true } });
+    redirect(intake?.completedAt ? "/portal" : "/onboarding/patient");
+  }
+
+  let membership = await db.membership.findFirst({ where: { profileId: user.id }, select: { onboardedAt: true } });
+  if (!membership) {
+    if (typeof meta.organisation !== "string" || !meta.organisation) {
+      await supabase.auth.signOut();
+      return { error: "No clinic is linked to this account. Create a clinic account or ask your clinic for an invite." };
+    }
+    await ensureWorkspace({
+      userId: user.id,
+      email: user.email ?? email,
+      firstName,
+      lastName,
+      organisation: meta.organisation,
+      roleLabel: String(meta.role_label ?? ""),
+    });
+    membership = { onboardedAt: null };
+  }
+
+  redirect(membership.onboardedAt ? "/dashboard" : "/onboarding");
+}
+
+/** Ends the Supabase session on this device, then goes to `to`. */
+export async function signOutAction(to: string) {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect(safePath(to, "/login"));
+}

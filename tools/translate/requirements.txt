@@ -1,0 +1,12 @@
+# Python 3.10+ (3.13 works). Install inside a virtual environment:
+#   python -m venv .venv-translate
+#   .venv-translate\Scripts\activate
+#   python -m pip install -r tools/translate/requirements.txt
+#
+# CPU-only PyTorch is enough for offline batch translation of UI text (slow, but fine for a few hundred strings).
+# If you have an NVIDIA GPU, install the CUDA build of torch from https://pytorch.org instead.
+torch
+transformers>=4.45,<5
+sentencepiece
+sacremoses
+IndicTransToolkit

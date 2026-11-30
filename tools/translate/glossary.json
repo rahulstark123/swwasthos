@@ -1,0 +1,22 @@
+{
+  "_comment": "Terms that must always translate the same way. Whole-string matches are replaced directly; the model is never asked to translate them. Brand names and clinical abbreviations stay as they are.",
+  "Swwasth OS": "Swwasth OS",
+  "OPD": "OPD",
+  "Rx": "Rx",
+  "UPI": "UPI",
+  "WhatsApp": "WhatsApp",
+  "OK": "ठीक है",
+  "Sign in": "साइन इन करें",
+  "Sign out": "साइन आउट",
+  "Dashboard": "डैशबोर्ड",
+  "Patients": "मरीज़",
+  "Queue": "कतार",
+  "Billing": "बिलिंग",
+  "Reports": "रिपोर्ट",
+  "Settings": "सेटिंग्स",
+  "Save": "सहेजें",
+  "Cancel": "रद्द करें",
+  "Close": "बंद करें",
+  "Back": "वापस",
+  "Next": "आगे"
+}

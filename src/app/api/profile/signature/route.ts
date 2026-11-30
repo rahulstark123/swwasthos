@@ -1,0 +1,33 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { currentUser } from "@/lib/auth/session";
+import { clearSignature, setSignature } from "@/lib/profile-data";
+import { validSignature } from "@/lib/profile-form";
+
+const NO_STORE = { "Cache-Control": "no-store" };
+
+/** PUT /api/profile/signature: save a drawn or uploaded signature. Doctors only. */
+export async function PUT(request: NextRequest) {
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
+
+  const body = (await request.json().catch(() => null)) as { method?: unknown; image?: unknown } | null;
+  const method = body?.method === "DRAWN" || body?.method === "UPLOADED" ? body.method : null;
+  const image = typeof body?.image === "string" ? body.image : "";
+  if (!method || !image) return NextResponse.json({ error: "Send the signature image and how it was made." }, { status: 400, headers: NO_STORE });
+
+  const problem = validSignature(image);
+  if (problem) return NextResponse.json({ error: problem, fieldErrors: { signature: problem } }, { status: 400, headers: NO_STORE });
+
+  const saved = await setSignature(user.id, method, image);
+  if (!saved) return NextResponse.json({ error: "Only doctors can add a signature." }, { status: 403, headers: NO_STORE });
+  return NextResponse.json({ ok: true }, { headers: NO_STORE });
+}
+
+/** DELETE /api/profile/signature: remove the saved signature. */
+export async function DELETE() {
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
+  const removed = await clearSignature(user.id);
+  if (!removed) return NextResponse.json({ error: "Only doctors can add a signature." }, { status: 403, headers: NO_STORE });
+  return NextResponse.json({ ok: true }, { headers: NO_STORE });
+}

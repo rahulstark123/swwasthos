@@ -1,26 +1,270 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens ported from the Stitch reference (Swwasth OS v3).
+ * Light theme only. Text uses on-surface (#172522) or on-surface-variant (#414846),
+ * both high-contrast on white and on the #F8FAF8 background.
+ */
+@theme {
+  --color-primary: #123b35;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #0c3731;
+  --color-emerald: #16856b;
+  --color-on-emerald: #ffffff;
+  --color-soft-mint: #e5f4ec;
+  --color-on-soft-mint: #123b35;
+  --color-background: #f8faf8;
+  --color-on-background: #172522;
+  --color-surface: #ffffff;
+  --color-on-surface: #172522;
+  --color-surface-container-low: #f1f5f3;
+  --color-surface-container: #ebf2ef;
+  --color-surface-container-high: #dce4e1;
+  --color-on-surface-variant: #414846;
+  --color-outline: #717976;
+  --color-outline-variant: #d6e6e1;
+  --color-success: #006b55;
+  --color-on-success: #ffffff;
+  --color-success-container: #cff9f0;
+  --color-on-success-container: #002118;
+  --color-warning: #b45309;
+  --color-on-warning: #ffffff;
+  --color-warning-container: #fef3c7;
+  --color-on-warning-container: #451a03;
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #410002;
+
+  --radius: 8px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 80px;
+  --spacing-page-margin: 24px;
+
+  --font-display: var(--font-manrope), system-ui, sans-serif;
+  --font-headline: var(--font-manrope), system-ui, sans-serif;
+  --font-title: var(--font-manrope), system-ui, sans-serif;
+  --font-body: var(--font-manrope), system-ui, sans-serif;
+  --font-label: var(--font-manrope), system-ui, sans-serif;
+  --font-mono: var(--font-pt-mono), ui-monospace, monospace;
+
+  --text-display-lg: 56px;
+  --text-display-lg--line-height: 62px;
+  --text-display-lg--letter-spacing: -1.5px;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg-mobile: 32px;
+  --text-display-lg-mobile--line-height: 38px;
+  --text-display-lg-mobile--letter-spacing: -0.75px;
+  --text-display-lg-mobile--font-weight: 700;
+  --text-headline-lg: 40px;
+  --text-headline-lg--line-height: 46px;
+  --text-headline-lg--letter-spacing: -1px;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-lg-mobile: 28px;
+  --text-headline-lg-mobile--line-height: 34px;
+  --text-headline-lg-mobile--letter-spacing: -0.5px;
+  --text-headline-lg-mobile--font-weight: 700;
+  --text-headline-md: 28px;
+  --text-headline-md--line-height: 34px;
+  --text-headline-md--letter-spacing: -0.5px;
+  --text-headline-md--font-weight: 600;
+  --text-title-lg: 20px;
+  --text-title-lg--line-height: 28px;
+  --text-title-lg--letter-spacing: -0.25px;
+  --text-title-lg--font-weight: 600;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--letter-spacing: -0.1px;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 28px;
+  --text-body-md: 15px;
+  --text-body-md--line-height: 24px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 600;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.25px;
+  --text-label-md--font-weight: 600;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.5px;
+  --text-label-sm--font-weight: 600;
+  --text-mono-md: 13px;
+  --text-mono-md--line-height: 18px;
+
+  --duration-state-change: 150ms;
+  --duration-surface-enter: 220ms;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-background);
+  color: var(--color-on-background);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+.saas-shadow {
+  box-shadow: 0 20px 48px -12px rgba(18, 59, 53, 0.12), 0 4px 12px -2px rgba(18, 59, 53, 0.04);
+}
+
+.card-shadow {
+  box-shadow: 0 6px 20px -6px rgba(18, 59, 53, 0.06);
+}
+
+details summary::-webkit-details-marker {
+  display: none;
+}
+
+/* ---------- Sign-in / sign-out loader ---------- */
+.auth-transition {
+  animation: auth-fade-in 180ms ease-out both;
+}
+.auth-spin {
+  animation: auth-spin 1.1s linear infinite;
+}
+.auth-breathe {
+  animation: auth-breathe 1.8s ease-in-out infinite;
+}
+.auth-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--color-emerald);
+  animation: auth-dot 1.2s ease-in-out infinite;
+}
+.auth-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.auth-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes auth-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Scale only: centring uses Tailwind's separate `translate` property, which this must not override. */
+@keyframes auth-breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.06;
+  }
+}
+@keyframes auth-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/*
+ * One consistent dropdown arrow for every <select>: replaces the browser default,
+ * which sits tight against the edge and looks different in each browser.
+ * Padding-right is !important so utility padding classes cannot overlap the arrow.
+ */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23414846' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 18px 18px;
+  padding-right: 40px !important;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+select::-ms-expand {
+  display: none;
+}
+
+/* Keyboard focus ring for buttons and links only. Form fields show focus on their container instead. */
+:focus-visible {
+  outline: 3px solid var(--color-emerald);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+input:not([type='checkbox']):not([type='radio']):focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Rotating highlights on the sign-in brand panel. */
+@keyframes brand-slide-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.brand-slide {
+  animation: brand-slide-in 600ms ease-out both;
 }

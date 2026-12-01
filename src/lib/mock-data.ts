@@ -18,7 +18,7 @@ export type VitalsReading = {
   heightCm: number;
 };
 export type LabSeries = { test: string; unit: string; low: number; high: number; results: { date: string; value: number }[] };
-export type PatientDocument = { name: string; kind: "Lab report" | "Imaging" | "Referral letter" | "Prescription"; date: string; size: string };
+export type PatientDocument = { name: string; kind: "Lab report" | "Imaging" | "Referral letter" | "Prescription" | "Other"; date: string; size: string };
 export type AuditEntry = { when: string; who: string; action: string };
 export type Visit = { date: string; doctorId: string; complaint: string; diagnosis: string; icd: string; notes: string; prescribed: string[] };
 
@@ -26,9 +26,9 @@ export type Patient = {
   id: string;
   mrn: string;
   name: string;
-  dob: string;
-  age: number;
-  sex: "M" | "F";
+  dob: string; // "" when not recorded
+  age: number | null; // null when the date of birth is not recorded
+  sex: "M" | "F" | "O" | ""; // "" when not recorded
   email: string;
   phone: string;
   bloodGroup: string;

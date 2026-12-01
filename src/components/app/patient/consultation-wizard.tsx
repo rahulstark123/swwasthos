@@ -12,6 +12,7 @@ import {
   flagIcon,
   pulseFlag,
   rxAlerts,
+  sexLabel,
   shortDate,
   spo2Flag,
   tempFlag,
@@ -699,7 +700,7 @@ export default function ConsultationWizard({
             </h2>
             <p className="flex flex-wrap items-center gap-x-gutter-sm gap-y-1 font-body text-body-sm text-on-surface-variant">
               <span>
-                {patient.name} · {patient.age} y · {patient.sex === "M" ? "Male" : "Female"} · {doctorName}
+                {patient.name} · {patient.age !== null ? `${patient.age} y` : "Age not recorded"} · {sexLabel(patient.sex)} · {doctorName}
               </span>
               {patient.allergies.length > 0 && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-error-container px-2 py-0.5 font-label text-label-md text-on-error-container">

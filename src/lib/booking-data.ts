@@ -193,14 +193,16 @@ export function slotsFor(params: {
   type: BookingType;
   locationId: LocationId;
   date: string;
-  taken?: Booking[];
+  taken?: Pick<Booking, "doctorId" | "date" | "time" | "durationMin" | "status">[];
   avail?: Availability[];
   rules?: Record<string, BookingRules>;
-  off?: DayOff[];
+  off?: Pick<DayOff, "doctorId" | "date">[];
+  /** The clinic's current date and minutes past midnight. Defaults to the sample clock. */
+  now?: { date: string; minutes: number };
 }): string[] {
-  const { type, locationId, date, taken = bookings, avail = availability, rules = bookingRules, off = daysOff } = params;
+  const { type, locationId, date, taken = bookings, avail = availability, rules = bookingRules, off = daysOff, now = MOCK_NOW } = params;
   const rule = rules[type.doctorId] ?? { minNoticeHours: 2, maxDaysAhead: 30, bufferMin: 5 };
-  const ahead = diffDays(MOCK_NOW.date, date);
+  const ahead = diffDays(now.date, date);
   if (ahead < 0 || ahead > rule.maxDaysAhead) return [];
   if (off.some((o) => o.doctorId === type.doctorId && o.date === date)) return [];
 
@@ -210,7 +212,7 @@ export function slotsFor(params: {
     .filter((b) => b.doctorId === type.doctorId && b.date === date && b.status !== "cancelled")
     .map((b) => [toMinutes(b.time), toMinutes(b.time) + b.durationMin + rule.bufferMin] as const);
 
-  const earliest = ahead === 0 ? MOCK_NOW.minutes + rule.minNoticeHours * 60 : -1;
+  const earliest = ahead === 0 ? now.minutes + rule.minNoticeHours * 60 : -1;
   const step = Math.ceil((type.durationMin + rule.bufferMin) / 5) * 5;
   const out: string[] = [];
   for (const r of ranges) {

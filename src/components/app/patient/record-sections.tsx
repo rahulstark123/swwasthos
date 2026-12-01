@@ -177,6 +177,7 @@ const kindIcon: Record<PatientDocument["kind"], string> = {
   Imaging: "radiology",
   "Referral letter": "forward_to_inbox",
   Prescription: "prescriptions",
+  Other: "description",
 };
 
 export function DocumentsTab({ patient }: { patient: Patient }) {

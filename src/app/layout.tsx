@@ -16,7 +16,6 @@ const ptMono = PT_Mono({
 
 export const metadata: Metadata = {
   title: "Swwasth OS | Clinical software for hospitals, clinics and every healthcare provider",
-  icons: { icon: "/swwasth-logo.png", apple: "/swwasth-logo.png" },
   description:
     "Patient queues, digital prescriptions, billing and follow-ups for hospitals, polyclinics, clinics and every healthcare provider.",
   openGraph: {

@@ -2,22 +2,16 @@
 
 import BrandMark from "@/components/brand/brand-mark";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Avatar, Icon } from "@/components/app/ui";
 import { modeMeta } from "./booking-ui";
 import {
   addDaysISO,
-  bookings as seedBookings,
-  bookingTypes,
-  CLINIC_SLUG,
   dayLabelLong,
-  doctorName,
   formatTime12,
   icsFor,
-  locationName,
   locationsFor,
-  MOCK_NOW,
   ONLINE,
   slotsFor,
   toMinutes,
@@ -25,7 +19,8 @@ import {
   type BookingType,
   type VisitMode,
 } from "@/lib/booking-data";
-import { clinic, doctors, formatINR, outlets } from "@/lib/mock-data";
+import { formatINR } from "@/lib/mock-data";
+import type { PublicBookingPage, PublicBusyTime } from "@/lib/public-booking-types";
 
 const input =
   "w-full rounded-sm border border-outline bg-surface px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20";
@@ -39,9 +34,19 @@ function Logo() {
   );
 }
 
-export default function BookingFlow() {
-  const { slug } = useParams<{ slug: string }>();
+export default function BookingFlow({ page }: { page: PublicBookingPage }) {
   const query = useSearchParams();
+  // The clinic's live data from the server. Local names keep the rest of this file readable.
+  const clinic = { name: page.clinicName };
+  const bookingTypes = page.bookingTypes;
+  const outlets = page.outlets;
+  const doctors = page.doctors;
+  const doctorName = (id: string) => doctors.find((d) => d.id === id)?.name ?? "Doctor";
+  const locationName = (id: string) => {
+    if (id === ONLINE) return "Online";
+    const o = outlets.find((x) => x.id === id);
+    return o ? `${o.name}, ${o.branch}` : "Unknown location";
+  };
   const preset = bookingTypes.find((t) => t.active && t.id === query.get("type"));
 
   const [step, setStep] = useState(preset ? 1 : 0);
@@ -51,32 +56,31 @@ export default function BookingFlow() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [details, setDetails] = useState({ name: "", email: "", phone: "", reason: "", returning: "new", consent: false });
-  const [taken, setTaken] = useState<Booking[]>(seedBookings);
+  // Times booked during this visit, added to the busy times the server sent.
+  const [booked, setBooked] = useState<PublicBusyTime[]>([]);
   const [done, setDone] = useState<Booking | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const type = bookingTypes.find((t) => t.id === typeId);
-  const locs = type && mode ? locationsFor(type, mode) : [];
+  const locs = type && mode ? locationsFor(type, mode, page.availability) : [];
   const loc = mode === "in-clinic" ? (locs.includes(locationId) ? locationId : "") : locs[0] ?? "";
 
   // 14 days of slots is cheap to work out on every render.
+  const busy = [...page.busy, ...booked];
   const days =
     type && loc
       ? Array.from({ length: DAYS_SHOWN }, (_, i) => {
-          const d = addDaysISO(MOCK_NOW.date, i);
-          return { date: d, slots: slotsFor({ type, locationId: loc, date: d, taken }) };
+          const d = addDaysISO(page.now.date, i);
+          return {
+            date: d,
+            slots: slotsFor({ type, locationId: loc, date: d, taken: busy, avail: page.availability, rules: page.rules, off: page.daysOff, now: page.now }),
+          };
         })
       : [];
   const activeDate = date && days.some((d) => d.date === date) ? date : (days.find((d) => d.slots.length)?.date ?? "");
   const daySlots = days.find((d) => d.date === activeDate)?.slots ?? [];
-
-  if (slug !== CLINIC_SLUG) {
-    return (
-      <div className="mx-auto max-w-md px-gutter-md py-section text-center">
-        <p className="font-headline text-headline-md text-on-surface">Booking page not found</p>
-        <p className="mt-2 font-body text-body-md text-on-surface-variant">Check the link your clinic shared with you.</p>
-      </div>
-    );
-  }
 
   const chooseType = (t: BookingType) => {
     setTypeId(t.id);
@@ -87,26 +91,62 @@ export default function BookingFlow() {
     setStep(1);
   };
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!type || !mode || !loc || !time) return;
-    const b: Booking = {
-      id: `web-${taken.length + 1}`,
-      date: activeDate,
-      time,
-      durationMin: type.durationMin,
-      doctorId: type.doctorId,
-      locationId: loc,
-      mode,
-      typeId: type.id,
-      patientName: details.name.trim(),
-      patientEmail: details.email.trim(),
-      source: "online",
-      status: type.requiresApproval ? "pending" : "confirmed",
-      note: details.reason.trim() || undefined,
-    };
-    setTaken((l) => [...l, b]);
-    setDone(b);
+    if (!type || !mode || !loc || !time || sending) return;
+    setSending(true);
+    setSendError(null);
+    setFieldErrors({});
+    try {
+      const res = await fetch(`/api/book/${page.slug}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          typeId: type.id,
+          locationId: loc,
+          mode,
+          date: activeDate,
+          time,
+          name: details.name,
+          email: details.email,
+          phone: details.phone,
+          note: details.reason,
+          consent: details.consent,
+        }),
+        cache: "no-store",
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        setFieldErrors(body?.fieldErrors ?? {});
+        setSendError(body?.error ?? "Could not book this visit. Try again.");
+        if (res.status === 409) {
+          // The time was taken meanwhile: send the patient back to pick another.
+          setTime("");
+          setStep(2);
+        }
+        return;
+      }
+      setBooked((list) => [...list, { doctorId: type.doctorId, date: activeDate, time, durationMin: type.durationMin, status: "confirmed" }]);
+      setDone({
+        id: body.id,
+        date: activeDate,
+        time,
+        durationMin: type.durationMin,
+        doctorId: type.doctorId,
+        locationId: loc,
+        mode,
+        typeId: type.id,
+        patientName: details.name.trim(),
+        patientEmail: details.email.trim(),
+        source: "online",
+        status: body.status === "PENDING_APPROVAL" ? "pending" : "confirmed",
+        note: details.reason.trim() || undefined,
+      });
+    } catch {
+      setSendError("No connection. Check your internet and try again.");
+    } finally {
+      setSending(false);
+    }
   };
 
   const downloadIcs = (b: Booking) => {
@@ -293,6 +333,12 @@ export default function BookingFlow() {
             <div className="grid grid-cols-1 items-start gap-gutter-lg lg:grid-cols-3">
               <section className="flex flex-col gap-gutter-lg lg:col-span-2">
                 {/* Step 1: service */}
+                {step === 0 && !bookingTypes.some((t) => t.active) && (
+                  <div className="card-shadow rounded-lg border border-outline-variant bg-surface p-gutter-lg">
+                    <p className="font-title text-title-md text-on-surface">No services are open for online booking yet</p>
+                    <p className="mt-1 font-body text-body-md text-on-surface-variant">Please contact {clinic.name} directly to book a visit.</p>
+                  </div>
+                )}
                 {step === 0 &&
                   doctors.map((d) => {
                     const list = bookingTypes.filter((t) => t.active && t.doctorId === d.id);
@@ -304,7 +350,7 @@ export default function BookingFlow() {
                           <div>
                             <p className="font-title text-title-md text-on-surface">{d.name}</p>
                             <p className="font-body text-body-sm text-on-surface-variant">
-                              {d.speciality} · {outlets.filter((o) => o.doctorIds.includes(d.id)).map((o) => o.branch).join(", ")}
+                              {d.speciality} · {[...new Set(bookingTypes.filter((t) => t.doctorId === d.id).flatMap((t) => t.outletIds))].map((id) => outlets.find((o) => o.id === id)?.branch).filter(Boolean).join(", ")}
                             </p>
                           </div>
                         </div>
@@ -348,7 +394,7 @@ export default function BookingFlow() {
                       <legend className="font-title text-title-md text-on-surface">How would you like to be seen?</legend>
                       <div className="mt-gutter-sm grid grid-cols-1 gap-gutter-sm sm:grid-cols-3">
                         {type.modes.map((m) => {
-                          const available = locationsFor(type, m).length > 0;
+                          const available = locationsFor(type, m, page.availability).length > 0;
                           const selected = mode === m;
                           return (
                             <button
@@ -442,7 +488,7 @@ export default function BookingFlow() {
                               }`}
                             >
                               <span className={`font-label text-label-sm uppercase ${selected ? "text-soft-mint" : "text-on-surface-variant"}`}>
-                                {d.date === MOCK_NOW.date ? "Today" : new Date(`${d.date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}
+                                {d.date === page.now.date ? "Today" : new Date(`${d.date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}
                               </span>
                               <span className="font-title text-title-lg tabular-nums">{Number(d.date.slice(8, 10))}</span>
                               <span className={`font-label text-label-sm ${selected ? "text-soft-mint" : "text-on-surface-variant"}`}>{count ? `${count} free` : "None"}</span>
@@ -545,6 +591,14 @@ export default function BookingFlow() {
                         .
                       </span>
                     </label>
+                    {sendError && (
+                      <div role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
+                        <p>{sendError}</p>
+                        {Object.values(fieldErrors).map((msg) => (
+                          <p key={msg}>{msg}</p>
+                        ))}
+                      </div>
+                    )}
                     <p className="rounded-sm bg-surface-container-low px-gutter-md py-2 font-body text-body-sm text-on-surface-variant">
                       If this is an emergency, do not book online. Call your local emergency number.
                     </p>
@@ -553,7 +607,7 @@ export default function BookingFlow() {
                         <Icon name="arrow_back" className="text-title-md" />
                         Back
                       </button>
-                      <button type="submit" className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+                      <button type="submit" disabled={sending} className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
                         <Icon name="event_available" className="text-title-md" />
                         {type.requiresApproval ? "Send booking request" : "Confirm booking"}
                       </button>

@@ -19,22 +19,6 @@ export default function PatientList({ refreshKey = 0 }: { refreshKey?: number })
   const [pageSize, setPageSize] = useState(DEFAULT_PATIENT_PAGE_SIZE);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
-  // Bumped in the background (every 30 seconds, and when the tab comes back), so new patients appear
-  // without a reload. The list stays on screen while it refreshes.
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    const refresh = () => setTick((n) => n + 1);
-    const timer = setInterval(refresh, 30_000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, []);
 
   // Wait a moment after typing before searching, so each keystroke does not make a request.
   useEffect(() => {
@@ -59,7 +43,7 @@ export default function PatientList({ refreshKey = 0 }: { refreshKey?: number })
         setResult({ key, data: null, error: err instanceof Error ? err.message : "Could not load patients. Try again." });
       });
     return () => controller.abort();
-  }, [key, debounced, allergiesOnly, page, pageSize, refreshKey, tick]);
+  }, [key, debounced, allergiesOnly, page, pageSize, refreshKey]);
 
   // The answer for the current search and page. Until it arrives, skeletons show.
   const current = result && result.key === key ? result : null;

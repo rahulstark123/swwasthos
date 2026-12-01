@@ -29,7 +29,7 @@ export type WorkspaceResponse = {
     facilityType: string | null;
     timeZone: string;
     currency: string;
-    bookingSlug: string;
+    bookingSlug: string | null; // null until the clinic creates its booking page
   };
   branches: WorkspaceBranch[];
   /** Hrefs of the menu items this person can open, in menu order. */

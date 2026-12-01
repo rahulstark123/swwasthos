@@ -6,7 +6,7 @@ import { Icon } from "../ui";
 import CalendarTab from "./calendar-tab";
 import BookingTypesTab, { bookingLink } from "./booking-types-tab";
 import AvailabilityTab from "./availability-tab";
-import { CLINIC_SLUG } from "@/lib/booking-data";
+import { useBookingSlug, useWorkspace } from "../workspace-context";
 
 const tabs = [
   { id: "calendar", label: "Calendar", icon: "calendar_month" },
@@ -15,12 +15,24 @@ const tabs = [
 ] as const;
 type TabId = (typeof tabs)[number]["id"];
 
+/** Roles that can create the clinic's public booking page. */
+const CAN_CREATE_ROLES = ["OWNER", "ADMIN"];
+
+/** The clinic's public booking page: the link once it exists, or a button to create it (with a 6-character code). */
 function ShareCard() {
+  const { load, reload } = useWorkspace();
+  const slug = useBookingSlug();
   const [copied, setCopied] = useState(false);
-  const path = `/book/${CLINIC_SLUG}`;
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (load.status !== "ready") return null;
+  const canCreate = CAN_CREATE_ROLES.includes(load.data.profile.role);
+  const path = slug ? `/book/${slug}` : "";
 
   const copy = async () => {
-    const url = bookingLink();
+    if (!slug) return;
+    const url = bookingLink(slug);
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
@@ -30,7 +42,8 @@ function ShareCard() {
     }
   };
   const share = async () => {
-    const url = bookingLink();
+    if (!slug) return;
+    const url = bookingLink(slug);
     if (navigator.share) {
       try {
         await navigator.share({ title: "Book an appointment", text: "Book your visit online:", url });
@@ -41,6 +54,23 @@ function ShareCard() {
       copy();
     }
   };
+  const create = async () => {
+    setCreating(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/workspace/booking-page", { method: "POST", cache: "no-store" });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(body?.error ?? "Could not create the booking page. Try again.");
+        setCreating(false);
+        return;
+      }
+      reload();
+    } catch {
+      setError("No connection. Check your internet and try again.");
+    }
+    setCreating(false);
+  };
 
   return (
     <section aria-label="Your booking page" className="card-shadow flex flex-col gap-gutter-md rounded-lg bg-primary p-gutter-lg text-on-primary md:flex-row md:items-center md:justify-between">
@@ -50,23 +80,49 @@ function ShareCard() {
         </span>
         <div className="min-w-0">
           <p className="font-title text-title-md text-on-primary">Your online booking page</p>
-          <p className="font-body text-body-sm text-soft-mint">Share it on your website, social media, messages or a printed QR at the front desk. Patients pick a service, mode, time and outlet.</p>
-          <p className="mt-1 truncate font-mono text-mono-md text-on-primary">…{path}</p>
+          {slug ? (
+            <>
+              <p className="font-body text-body-sm text-soft-mint">Share it on your website, social media, messages or a printed QR at the front desk. Patients pick a service, mode, time and outlet.</p>
+              <p className="mt-1 truncate font-mono text-mono-md text-on-primary">…{path}</p>
+            </>
+          ) : (
+            <p className="font-body text-body-sm text-soft-mint">
+              {canCreate
+                ? "Create your booking page to get a link for your website, social media and a printed QR. The address is your clinic name with a 6-character code, for example sanjeevani-k7p2qx."
+                : "Your clinic has no booking page yet. Ask the clinic owner or an administrator to create one."}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="mt-2 rounded-sm bg-error-container px-gutter-sm py-1 font-body text-body-sm text-on-error-container">
+              {error}
+            </p>
+          )}
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap gap-gutter-sm">
-        <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-sm bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-soft-mint">
-          <Icon name={copied ? "check" : "link"} className="text-title-md" />
-          {copied ? "Copied" : "Copy link"}
-        </button>
-        <button type="button" onClick={share} className="inline-flex items-center gap-1.5 rounded-sm border border-emerald px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
-          <Icon name="share" className="text-title-md" />
-          Share
-        </button>
-        <Link href={path} target="_blank" className="inline-flex items-center gap-1.5 rounded-sm border border-emerald px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
-          <Icon name="open_in_new" className="text-title-md" />
-          Open
-        </Link>
+        {slug ? (
+          <>
+            <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-sm bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-soft-mint">
+              <Icon name={copied ? "check" : "link"} className="text-title-md" />
+              {copied ? "Copied" : "Copy link"}
+            </button>
+            <button type="button" onClick={share} className="inline-flex items-center gap-1.5 rounded-sm border border-emerald px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+              <Icon name="share" className="text-title-md" />
+              Share
+            </button>
+            <Link href={path} target="_blank" className="inline-flex items-center gap-1.5 rounded-sm border border-emerald px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+              <Icon name="open_in_new" className="text-title-md" />
+              Open
+            </Link>
+          </>
+        ) : (
+          canCreate && (
+            <button type="button" onClick={create} disabled={creating} className="inline-flex items-center gap-1.5 rounded-sm bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-soft-mint disabled:opacity-60">
+              <Icon name="add" className="text-title-md" />
+              {creating ? "Creating…" : "Create booking page"}
+            </button>
+          )
+        )}
       </div>
     </section>
   );

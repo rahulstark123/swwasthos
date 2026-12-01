@@ -49,3 +49,9 @@ export function useWorkspace(): WorkspaceContextValue {
   if (!ctx) throw new Error("useWorkspace must be used inside WorkspaceProvider.");
   return ctx;
 }
+
+/** The clinic's public booking page address (e.g. "sanjeevani-k7p2qx"), or null until it is created. */
+export function useBookingSlug(): string | null {
+  const { load } = useWorkspace();
+  return load.status === "ready" ? load.data.workspace.bookingSlug : null;
+}

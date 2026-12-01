@@ -5,7 +5,7 @@ import type { PatientPage, PatientRow } from "@/lib/patient-types";
 const SEX_LABEL: Record<string, string> = { FEMALE: "Female", MALE: "Male", OTHER: "Other", UNKNOWN: "" };
 
 /** Whole years between the date of birth and today. */
-function ageFrom(dateOfBirth: Date | null): number | null {
+export function ageFrom(dateOfBirth: Date | null): number | null {
   if (!dateOfBirth) return null;
   const now = new Date();
   let age = now.getUTCFullYear() - dateOfBirth.getUTCFullYear();

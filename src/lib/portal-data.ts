@@ -29,7 +29,7 @@ export type PortalPrescription = {
 };
 
 export type PortalView = {
-  patient: { id: string; name: string; mrn: string; clinicName: string; bookingSlug: string };
+  patient: { id: string; name: string; mrn: string; clinicName: string; bookingSlug: string | null };
   todayISO: string;
   upcoming: PortalAppointment[];
   past: PortalAppointment[];

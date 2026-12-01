@@ -1,6 +1,6 @@
 import { Badge, Card, CardHeader, Icon } from "../ui";
 import TrendChart from "./trend-chart";
-import { bmiCategory, bpFlag, flagClass, flagIcon, pulseFlag, shortDate, spo2Flag, tempFlag, type Flag } from "./clinical-helpers";
+import { bmiCategory, bpFlag, dobLabel, flagClass, flagIcon, pulseFlag, shortDate, spo2Flag, tempFlag, type Flag } from "./clinical-helpers";
 import { bmi, type Patient } from "@/lib/mock-data";
 
 const severityTone = { severe: "error", moderate: "warning", mild: "neutral" } as const;
@@ -83,7 +83,8 @@ export default function SummaryPanel({ patient }: { patient: Patient }) {
                   {m.name} <span className="font-body text-body-md font-normal text-on-surface-variant">{m.strength}</span>
                 </p>
                 <p className="font-body text-body-sm text-on-surface-variant">
-                  {m.frequency} · since {shortDate(m.since)}
+                  {m.frequency}
+                  {m.since ? ` · since ${shortDate(m.since)}` : ""}
                 </p>
               </li>
             ))}
@@ -135,7 +136,7 @@ export default function SummaryPanel({ patient }: { patient: Patient }) {
         <dl className="flex flex-col gap-gutter-sm px-gutter-lg py-gutter-md font-body text-body-md">
           {[
             ["Patient ID", patient.mrn],
-            ["Date of birth", `${shortDate(patient.dob)} (${patient.age} y)`],
+            ["Date of birth", dobLabel(patient.dob, patient.age)],
             ["Phone", patient.phone],
             ["Email", patient.email],
             ["Emergency contact", `${patient.emergencyContact.name} (${patient.emergencyContact.relation}) · ${patient.emergencyContact.phone}`],

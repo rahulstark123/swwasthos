@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { Avatar, Badge, Icon } from "@/components/app/ui";
 import ConsultationWizard, { draftKey, readDraft, subscribeStorage } from "@/components/app/patient/consultation-wizard";
 import SummaryPanel from "@/components/app/patient/summary-panel";
 import { AuditTab, DocumentsTab, LabsTab, TimelineTab } from "@/components/app/patient/record-sections";
-import { shortDate } from "@/components/app/patient/clinical-helpers";
+import { sexLabel, shortDate } from "@/components/app/patient/clinical-helpers";
 import { clinic, doctors, getPatient, type Patient, type Visit } from "@/lib/mock-data";
 
 const tabs = [
@@ -76,7 +76,8 @@ function PatientRecord({ patient }: { patient: Patient }) {
                 <span className="font-mono text-mono-md text-on-surface-variant">{patient.mrn}</span>
               </div>
               <p className="font-body text-body-md text-on-surface-variant">
-                {patient.age} y · {patient.sex === "M" ? "Male" : "Female"} · DOB {shortDate(patient.dob)} · Blood group {patient.bloodGroup}
+                {patient.age !== null ? `${patient.age} y` : "Age not recorded"} · {sexLabel(patient.sex)} · DOB {patient.dob ? shortDate(patient.dob) : "not recorded"} · Blood group{" "}
+                {patient.bloodGroup || "not recorded"}
               </p>
               <div className="mt-gutter-xs flex flex-wrap items-center gap-gutter-sm">
                 {patient.allergies.length > 0 ? (
@@ -162,19 +163,67 @@ function PatientRecord({ patient }: { patient: Patient }) {
   );
 }
 
+function NotFound() {
+  return (
+    <div className="rounded-lg border border-dashed border-outline-variant bg-surface p-gutter-xl text-center">
+      <p className="font-title text-title-md text-on-surface">Patient not found</p>
+      <Link href="/patients" className="mt-2 inline-block font-label text-label-lg text-primary underline underline-offset-4">
+        Back to patients
+      </Link>
+    </div>
+  );
+}
+
 export default function PatientPage() {
   const { id } = useParams<{ id: string }>();
-  const patient = getPatient(id);
-  if (!patient) {
+  // Sample patients ship with the app. Patients added to the clinic are loaded from the database.
+  const sample = getPatient(id);
+  if (sample) {
+    // key resets all record state when moving between patients
+    return <PatientRecord key={sample.id} patient={sample} />;
+  }
+  return <SavedPatient key={id} id={id} />;
+}
+
+/** A patient saved in this clinic's database, loaded from /api/patients/[id]. */
+function SavedPatient({ id }: { id: string }) {
+  const [state, setState] = useState<{ status: "loading" } | { status: "missing" } | { status: "error"; message: string } | { status: "ready"; patient: Patient }>({
+    status: "loading",
+  });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/patients/${encodeURIComponent(id)}`, { cache: "no-store", signal: controller.signal })
+      .then(async (res) => {
+        if (res.status === 404) {
+          setState({ status: "missing" });
+          return;
+        }
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(body?.error ?? "Could not load this patient. Try again.");
+        setState({ status: "ready", patient: body as Patient });
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        setState({ status: "error", message: err instanceof Error ? err.message : "Could not load this patient. Try again." });
+      });
+    return () => controller.abort();
+  }, [id]);
+
+  if (state.status === "loading") {
     return (
-      <div className="rounded-lg border border-dashed border-outline-variant bg-surface p-gutter-xl text-center">
-        <p className="font-title text-title-md text-on-surface">Patient not found</p>
-        <Link href="/patients" className="mt-2 inline-block font-label text-label-lg text-primary underline underline-offset-4">
-          Back to patients
-        </Link>
+      <p role="status" className="font-body text-body-md text-on-surface-variant">
+        Loading patient…
+      </p>
+    );
+  }
+  if (state.status === "missing") return <NotFound />;
+  if (state.status === "error") {
+    return (
+      <div role="alert" className="rounded-lg border border-outline-variant bg-surface p-gutter-xl text-center">
+        <p className="font-body text-body-md text-on-surface">{state.message}</p>
       </div>
     );
   }
-  // key resets all record state when moving between patients
-  return <PatientRecord key={patient.id} patient={patient} />;
+  return <PatientRecord key={state.patient.id} patient={state.patient} />;
 }

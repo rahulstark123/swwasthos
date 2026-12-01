@@ -5,17 +5,19 @@ import { useState, type FormEvent } from "react";
 import { Badge, Icon } from "../ui";
 import { useCurrentOutlet } from "../outlet-switcher";
 import { ModeBadge, modeMeta } from "@/components/booking/booking-ui";
-import { bookingTypes as seedTypes, CLINIC_SLUG, doctorName, type BookingType, type VisitMode } from "@/lib/booking-data";
+import { bookingTypes as seedTypes, doctorName, type BookingType, type VisitMode } from "@/lib/booking-data";
 import { doctors, formatINR, outlets } from "@/lib/mock-data";
+import { useBookingSlug } from "../workspace-context";
 
 const input =
   "w-full rounded-sm border border-outline bg-surface px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20";
 const label = "flex flex-col gap-1 font-label text-label-lg text-on-surface";
 const allModes: VisitMode[] = ["in-clinic", "video", "phone"];
 
-export const bookingLink = (params = "") => {
+/** The full public link to the clinic's booking page, optionally with a query such as "?type=bt1". */
+export const bookingLink = (slug: string, params = "") => {
   const origin = typeof window === "undefined" ? "" : window.location.origin;
-  return `${origin}/book/${CLINIC_SLUG}${params}`;
+  return `${origin}/book/${slug}${params}`;
 };
 
 function NewTypeDialog({ doctorIds, nextId, onClose, onAdd }: { doctorIds: string[]; nextId: string; onClose: () => void; onAdd: (t: BookingType) => void }) {
@@ -149,6 +151,7 @@ export default function BookingTypesTab() {
   const [dialog, setDialog] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
 
+  const slug = useBookingSlug();
   const visible = types.filter((t) => outlet.doctorIds.includes(t.doctorId));
 
   const copy = async (id: string, url: string) => {
@@ -173,7 +176,7 @@ export default function BookingTypesTab() {
 
       <ul className="grid grid-cols-1 gap-gutter-lg lg:grid-cols-2">
         {visible.map((t) => {
-          const url = bookingLink(`?type=${t.id}`);
+          const url = slug ? bookingLink(slug, `?type=${t.id}`) : "";
           return (
             <li key={t.id} className={`card-shadow flex flex-col gap-gutter-md rounded-lg border bg-surface p-gutter-lg ${t.active ? "border-outline-variant" : "border-dashed border-outline-variant opacity-70"}`}>
               <div className="flex items-start justify-between gap-gutter-md">
@@ -222,20 +225,22 @@ export default function BookingTypesTab() {
                 <button
                   type="button"
                   onClick={() => copy(t.id, url)}
-                  disabled={!t.active}
+                  disabled={!t.active || !slug}
                   className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
                 >
                   <Icon name={copied === t.id ? "check" : "link"} className="text-title-md" />
                   {copied === t.id ? "Link copied" : "Copy link"}
                 </button>
-                <Link
-                  href={`/book/${CLINIC_SLUG}?type=${t.id}`}
-                  target="_blank"
-                  className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
-                >
-                  <Icon name="open_in_new" className="text-title-md" />
-                  Preview
-                </Link>
+                {slug && (
+                  <Link
+                    href={`/book/${slug}?type=${t.id}`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+                  >
+                    <Icon name="open_in_new" className="text-title-md" />
+                    Preview
+                  </Link>
+                )}
               </div>
             </li>
           );

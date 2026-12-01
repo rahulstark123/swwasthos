@@ -1,5 +1,4 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
 import { Role } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 
@@ -19,17 +18,6 @@ const roleFromLabel: Record<string, Role> = {
   Receptionist: Role.RECEPTIONIST,
   "Clinic administrator": Role.ADMIN,
 };
-
-function slugify(value: string) {
-  return (
-    value
-      .toLowerCase()
-      .normalize("NFKD")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 40) || "clinic"
-  );
-}
 
 /** Creates the profile row for a user if it is missing. Every account, clinic or patient, has one. */
 export async function ensureProfile(userId: string, email: string, fullName: string): Promise<void> {
@@ -62,8 +50,7 @@ export async function ensureWorkspace(input: WorkspaceInput): Promise<void> {
       data: {
         name: input.organisation,
         contactEmail: input.email,
-        // Public booking link slug, e.g. "sanjeevani-clinic-3f9a1c". Unique, so a random suffix is added.
-        bookingSlug: `${slugify(input.organisation)}-${randomUUID().slice(0, 6)}`,
+        // No public booking page yet. The clinic creates one from Appointments.
       },
     });
 

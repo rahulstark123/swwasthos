@@ -160,7 +160,7 @@ model Workspace {
   logoPath        String? // Supabase Storage path
   currency        String        @default("INR") @db.Char(3) // ISO 4217
   timeZone        String        @default("Asia/Kolkata") // IANA zone used for clinic-local times
-  bookingSlug     String        @unique
+  bookingSlug     String?       @unique // public booking page address; null until the clinic creates it
   letterhead      Json? // header, footer, showLogo, showSignature, showQr
   privacyNotice   String?
   consentRequired Boolean       @default(true)

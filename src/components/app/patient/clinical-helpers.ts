@@ -115,3 +115,13 @@ export function shortDate(iso: string) {
   const d = new Date(`${iso}T00:00:00Z`);
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
+
+export function sexLabel(sex: Patient["sex"]) {
+  return sex === "M" ? "Male" : sex === "F" ? "Female" : sex === "O" ? "Other" : "Not recorded";
+}
+
+/** "12 Jun 1990 (34 y)", or "Not recorded" when the date of birth is missing. */
+export function dobLabel(dob: string, age: number | null) {
+  if (!dob) return "Not recorded";
+  return age === null ? shortDate(dob) : `${shortDate(dob)} (${age} y)`;
+}

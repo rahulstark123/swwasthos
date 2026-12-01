@@ -1,7 +1,7 @@
 import OutletQueue from "@/components/app/outlet-queue";
 import { PageHeader } from "@/components/app/ui";
 
-export const metadata = { title: "Queue | Swwasth OS" };
+export const metadata = { title: "Queue" };
 
 // Shows the signed-in user's own data, so it is rendered per request.
 export const instant = false;

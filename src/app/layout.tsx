@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, PT_Mono } from "next/font/google";
 import "./globals.css";
+import { HOME_TITLE, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const manrope = Manrope({
   variable: "--font-manrope",
@@ -15,13 +16,37 @@ const ptMono = PT_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Swwasth OS | Clinical software for hospitals, clinics and every healthcare provider",
-  description:
-    "Patient queues, digital prescriptions, billing and follow-ups for hospitals, polyclinics, clinics and every healthcare provider.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: HOME_TITLE, template: `%s | ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "health",
+  formatDetection: { telephone: false, email: false, address: false },
   openGraph: {
-    title: "Swwasth OS | Healthcare management software",
-    description: "One simple platform for hospitals, polyclinics, clinics and every healthcare provider.",
     type: "website",
+    locale: "en_IN",
+    siteName: SITE_NAME,
+    title: HOME_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: HOME_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  },
+  // Paste the token from Google Search Console / Bing Webmaster Tools into these env vars to verify the site.
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } : undefined,
   },
 };
 
@@ -34,7 +59,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="en-IN"
       className={`${manrope.variable} ${ptMono.variable} h-full antialiased`}
     >
       <head>

@@ -1,6 +1,6 @@
 import ClinicSettings from "@/components/app/settings/clinic-settings";
 
-export const metadata = { title: "Clinic | Settings | Swwasth OS" };
+export const metadata = { title: "Clinic | Settings" };
 
 // Shows the signed-in user's own data, so it is rendered per request.
 export const instant = false;

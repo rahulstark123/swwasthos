@@ -1,9 +1,12 @@
+import { pageMeta } from "@/lib/site";
 import { LegalLayout, LegalSection, Prose, ToFill } from "@/components/legal/legal-layout";
 
-export const metadata = {
-  title: "About us | Swwasth OS",
-  description: "Who we are, why Swwasth OS exists, and the principles we build by for clinics, polyclinics and hospitals.",
-};
+export const metadata = pageMeta({
+  title: "About us",
+  description:
+    "Meet the team behind Swwasth OS, clinic and hospital management software made in India. Why we exist, what we build, and the principles we follow for clinics, polyclinics and hospitals.",
+  path: "/about",
+});
 
 const toc = [
   { id: "why", label: "Why we exist" },

@@ -21,7 +21,7 @@ function savedHours(outlet: { openingHours: unknown; openDays: number[] } | unde
   return defaultHours(outlet?.openDays ?? [1, 2, 3, 4, 5, 6]);
 }
 
-export const metadata: Metadata = { title: "Set up your clinic | Swwasth OS" };
+export const metadata: Metadata = { title: "Set up your clinic" };
 
 /** Clinic team setup. Only people with a clinic membership who have not finished setup get this page. */
 // Reads the signed-in user on every request, so it cannot be an instant (prerendered) navigation.

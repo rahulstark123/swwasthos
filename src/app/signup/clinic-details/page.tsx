@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 import ClinicDetailsForm from "@/components/auth/clinic-details-form";
 import { currentUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { PRIVATE_META } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Clinic details | Swwasth OS" };
+export const metadata: Metadata = { title: "Clinic details", ...PRIVATE_META };
 
 // Reads the signed-in user on every request.
 export const instant = false;

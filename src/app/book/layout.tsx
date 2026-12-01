@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  title: "Book an appointment | Swwasth OS",
+  title: "Book an appointment",
   description: "Choose a service, how you'd like to be seen, and a time that suits you.",
 };
 

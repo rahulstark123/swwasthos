@@ -2,7 +2,7 @@ import { Card, CardHeader, Icon, PageHeader } from "@/components/app/ui";
 import StaffDirectory from "@/components/app/staff-directory";
 import { permissions, roleLabels, type RoleKey } from "@/lib/mock-data";
 
-export const metadata = { title: "Staff | Swwasth OS" };
+export const metadata = { title: "Staff" };
 
 const roles = Object.keys(roleLabels) as RoleKey[];
 

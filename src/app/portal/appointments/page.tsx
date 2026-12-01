@@ -2,7 +2,7 @@ import AppointmentsView from "@/components/portal/appointments-view";
 import { currentUser } from "@/lib/auth/session";
 import { portalFor } from "@/lib/portal-data";
 
-export const metadata = { title: "Appointments | Patient portal | Swwasth OS" };
+export const metadata = { title: "Appointments | Patient portal" };
 
 // Shows the signed-in user's own data, so it is rendered per request.
 export const instant = false;

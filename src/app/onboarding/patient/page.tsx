@@ -5,7 +5,7 @@ import { currentUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { splitPhone } from "@/lib/phone";
 
-export const metadata: Metadata = { title: "Set up your health record | Swwasth OS" };
+export const metadata: Metadata = { title: "Set up your health record" };
 
 /** Patient setup. Finished setups go straight to the portal. */
 // Reads the signed-in user on every request, so it cannot be an instant (prerendered) navigation.

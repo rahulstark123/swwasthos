@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { emailError } from "@/lib/auth/validation";
@@ -249,3 +250,26 @@ export async function bookPublicSlot(slug: string, input: PublicBookingInput): P
     return { ok: true, id: created.id, status: created.status as "CONFIRMED" | "PENDING_APPROVAL" } as const;
   });
 }
+
+/**
+ * What search engines need for a clinic's booking page: its name, branches and services. A small,
+ * cached read, separate from the full page (which also loads every free time).
+ */
+export const getBookingSeo = cache(async (slug: string) => {
+  const workspace = await db.workspace.findUnique({
+    where: { bookingSlug: slug },
+    select: {
+      name: true,
+      outlets: { where: { archivedAt: null }, orderBy: { createdAt: "asc" }, select: { name: true, branch: true, address: true, hoursLabel: true } },
+      bookingTypes: { where: { active: true }, orderBy: { createdAt: "asc" }, select: { name: true, description: true, price: true, modes: true }, take: 20 },
+      doctorProfiles: { where: { membership: { status: "ACTIVE" } }, select: { speciality: true } },
+    },
+  });
+  if (!workspace) return null;
+  return {
+    clinicName: workspace.name,
+    outlets: workspace.outlets,
+    services: workspace.bookingTypes.map((t) => ({ name: t.name, description: t.description ?? "", price: Number(t.price), video: t.modes.includes("VIDEO") })),
+    specialities: [...new Set(workspace.doctorProfiles.map((d) => d.speciality).filter((s): s is string => Boolean(s)))],
+  };
+});

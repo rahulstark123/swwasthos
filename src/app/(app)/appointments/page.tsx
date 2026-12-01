@@ -1,7 +1,7 @@
 import AppointmentsView from "@/components/app/appointments/appointments-view";
 import { PageHeader } from "@/components/app/ui";
 
-export const metadata = { title: "Appointments | Swwasth OS" };
+export const metadata = { title: "Appointments" };
 
 // Shows the signed-in user's own data, so it is rendered per request.
 export const instant = false;

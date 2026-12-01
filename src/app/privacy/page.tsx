@@ -1,9 +1,12 @@
+import { pageMeta } from "@/lib/site";
 import { LegalLayout, LegalSection, Prose, Summary, ToFill } from "@/components/legal/legal-layout";
 
-export const metadata = {
-  title: "Privacy policy | Swwasth OS",
-  description: "How Swwasth OS handles clinic, patient, staff and website data, and how to exercise your rights.",
-};
+export const metadata = pageMeta({
+  title: "Privacy policy",
+  description:
+    "How Swwasth OS collects, protects and uses clinic, patient, staff and website data, and how to exercise your data rights.",
+  path: "/privacy",
+});
 
 const toc = [
   { id: "summary", label: "The short version" },

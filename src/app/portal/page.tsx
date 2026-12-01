@@ -6,7 +6,7 @@ import { currentUser } from "@/lib/auth/session";
 import { portalFor } from "@/lib/portal-data";
 import { formatINR, plainFrequency } from "@/lib/portal-format";
 
-export const metadata = { title: "Home | Patient portal | Swwasth OS" };
+export const metadata = { title: "Home | Patient portal" };
 
 // Shows the signed-in user's own data, so it is rendered per request.
 export const instant = false;

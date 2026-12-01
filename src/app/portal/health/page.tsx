@@ -4,7 +4,7 @@ import { shortDate } from "@/components/app/patient/clinical-helpers";
 import { currentUser } from "@/lib/auth/session";
 import { portalFor } from "@/lib/portal-data";
 
-export const metadata = { title: "Health record | Patient portal | Swwasth OS" };
+export const metadata = { title: "Health record | Patient portal" };
 
 const conditionWords = {
   active: { tone: "warning", label: "Ongoing" },

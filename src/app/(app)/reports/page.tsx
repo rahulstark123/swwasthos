@@ -1,7 +1,7 @@
 import ReportsView from "@/components/app/reports-view";
 import { PageHeader } from "@/components/app/ui";
 
-export const metadata = { title: "Reports | Swwasth OS" };
+export const metadata = { title: "Reports" };
 
 // Shows the signed-in user's own data, so it is rendered per request.
 export const instant = false;

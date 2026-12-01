@@ -1,6 +1,6 @@
 import IntegrationSettings from "@/components/app/settings/integration-settings";
 
-export const metadata = { title: "Integrations | Settings | Swwasth OS" };
+export const metadata = { title: "Integrations | Settings" };
 
 // Shows the signed-in user's own connections, so it is rendered per request.
 export const instant = false;

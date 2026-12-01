@@ -1,9 +1,12 @@
+import { pageMeta } from "@/lib/site";
 import { LegalLayout, LegalSection, Prose, Summary, ToFill } from "@/components/legal/legal-layout";
 
-export const metadata = {
-  title: "Terms and conditions | Swwasth OS",
-  description: "The terms for using Swwasth OS as a clinic, a staff member, a patient or a visitor.",
-};
+export const metadata = pageMeta({
+  title: "Terms and conditions",
+  description:
+    "The terms for using Swwasth OS clinic and hospital management software as a clinic, staff member, patient or visitor.",
+  path: "/terms",
+});
 
 const toc = [
   { id: "summary", label: "The short version" },

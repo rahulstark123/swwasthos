@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
+import { PRIVATE_META } from "@/lib/site";
 import { Suspense } from "react";
 import BrandMark from "@/components/brand/brand-mark";
 import { SignOutButton } from "@/components/app/account-menu";
+
+// Signed-in areas never appear in search results.
+export const metadata = PRIVATE_META;
 
 /** Setup pages sit outside the app shell: no sidebar until the account is ready to use. */
 export default function OnboardingLayout({ children }: { children: ReactNode }) {

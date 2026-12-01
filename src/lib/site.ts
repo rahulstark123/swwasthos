@@ -4,7 +4,7 @@
  */
 
 /** The live address. Override with NEXT_PUBLIC_SITE_URL (for example on a preview deployment). */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://swwasth.online").replace(/\/+$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.swwasthos.online").replace(/\/+$/, "");
 
 export const SITE_NAME = "Swwasth OS";
 

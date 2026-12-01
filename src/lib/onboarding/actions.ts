@@ -5,6 +5,7 @@ import type { FacilityType, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth/session";
 import { ensureProfile } from "@/lib/auth/workspace";
+import { forgetWorkspaceZone } from "@/lib/queue-data";
 import { toE164, countryName } from "@/lib/phone";
 import { formatAddress } from "@/lib/address";
 import { openDaysOf, summarizeHours } from "@/lib/opening-hours";
@@ -105,6 +106,8 @@ export async function completeClinicOnboarding(input: ClinicOnboardingInput): Pr
 
     await tx.membership.update({ where: { id: membership.id }, data: { onboardedAt: now } });
   });
+  // The time zone may have changed: drop the cached copy so the queue and dashboard use the new one.
+  forgetWorkspaceZone(membership.workspaceId);
 
   redirect("/dashboard");
 }

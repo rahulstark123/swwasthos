@@ -1,0 +1,4 @@
+Full name,Date of birth,Sex,Phone,Email,Blood group,Emergency contact name,Emergency contact relation,Emergency contact phone,Allergies,Existing conditions
+Sample Patient One,1990-05-12,Female,+91 98765 43210,sample.one@example.com,B+,Sample Contact One,Spouse,+91 98765 43211,Penicillin,Hypertension
+Sample Patient Two,12/08/1985,Male,+91 91234 56780,sample.two@example.com,O+,,,,,
+Sample Patient Three,03-Jan-2001,Other,+91 99887 76655,,Not sure,Sample Contact Three,Sister,+91 99887 76600,"Peanuts, Dust",

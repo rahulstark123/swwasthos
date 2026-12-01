@@ -9,9 +9,11 @@ import ClockTimezone from "./clock-timezone";
 import { SignOutButton } from "./account-menu";
 import OutletSwitcher from "./outlet-switcher";
 import GlobalSearch from "./global-search";
+import AssistantButton from "./assistant-button";
 import { PageSkeleton, Skeleton, SkeletonNav } from "./skeleton";
 import { useWorkspace } from "./workspace-context";
 import { MOBILE_NAV_HREFS } from "@/lib/workspace-types";
+import OfflineBanner from "./offline-banner";
 
 type NavItem = { href: string; label: string; icon: string; soon?: boolean };
 
@@ -88,6 +90,24 @@ export default function AppShell({ children }: { children: ReactNode }) {
       </nav>
 
       <div className="mt-auto flex flex-col gap-gutter-sm border-t border-outline-variant px-gutter-md pt-gutter-md">
+        {ready && (
+          <Link
+            href="/settings/plan"
+            className={`flex flex-col gap-0.5 rounded-md border px-gutter-md py-2 hover:border-outline ${
+              ready.access.state === "expired" ? "border-error/50 bg-error-container/40" : "border-outline-variant bg-surface-container-low"
+            }`}
+          >
+            <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Your plan</span>
+            <span className="font-label text-label-lg text-on-surface">{ready.access.label}</span>
+            <span className="font-body text-body-sm text-on-surface-variant">
+              {ready.access.state === "trial" && ready.access.daysLeft !== null
+                ? `${ready.access.daysLeft} ${ready.access.daysLeft === 1 ? "day" : "days"} left · no limits`
+                : ready.access.state === "paid" && ready.access.endsOn
+                  ? `Runs until ${new Date(`${ready.access.endsOn}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`
+                  : "Choose a plan to keep going"}
+            </span>
+          </Link>
+        )}
         {load.status === "error" && (
           <p role="alert" className="font-body text-body-sm text-error">
             {load.message}{" "}
@@ -136,6 +156,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background">
+      <OfflineBanner />
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-outline-variant bg-surface py-gutter-lg lg:block">
         {sidebar}
@@ -173,6 +194,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <Icon name="support_agent" className="text-title-md" />
             </Link>
             <GlobalSearch />
+            {ready && <AssistantButton />}
             <Link
               href="/patients"
               aria-label="Add new patient"

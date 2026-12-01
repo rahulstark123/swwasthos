@@ -62,7 +62,7 @@ export function AuthShell({
   return (
     <div className="flex min-h-screen flex-col bg-background lg:flex-row">
       {/* Brand panel: desktop only. Logo at the top, rotating highlights in the middle, tagline at the bottom. */}
-      <aside className="relative hidden overflow-hidden bg-primary text-on-primary lg:flex lg:w-[44%] lg:flex-col lg:px-12 lg:py-12">
+      <aside className="relative hidden overflow-hidden bg-primary text-on-primary lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[44%] lg:flex-col lg:self-start lg:px-12 lg:py-12">
         <AuthLogo onDark />
         <div className="flex flex-1 items-center py-12">
           <BrandCarousel slides={slides} />

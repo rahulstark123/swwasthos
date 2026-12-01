@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Avatar, Icon } from "./ui";
 import AuthTransition from "@/components/auth/auth-transition";
 import { signOutAction } from "@/lib/auth/actions";
+import { clearApiCache } from "@/lib/use-api";
 
 /**
  * Clears anything this tab kept about patients (unsigned drafts), ends the Supabase session,
@@ -20,6 +21,8 @@ export function useSignOut(to: string) {
     } catch {
       /* storage unavailable: nothing to clear */
     }
+    // Clinic data cached in memory for fast page changes is dropped too.
+    clearApiCache();
     // The server action clears the session cookie and redirects, so the loader stays up until the new page loads.
     await signOutAction(to);
   };

@@ -143,7 +143,7 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
         note: details.reason.trim() || undefined,
       });
     } catch {
-      setSendError("No connection. Check your internet and try again.");
+      setSendError("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setSending(false);
     }

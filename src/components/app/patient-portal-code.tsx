@@ -27,7 +27,7 @@ export default function PatientPortalCode({ patientId, patientName, className = 
       }
       setCode({ code: body.code, expiresAt: body.expiresAt });
     } catch {
-      setError("No connection. Check your internet and try again.");
+      setError("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setBusy(false);
     }

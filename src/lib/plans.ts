@@ -26,6 +26,8 @@ export type Plan = {
   locationLimit: number | null;
   /** Maximum active staff logins. null = unlimited. */
   staffLimit: number | null;
+  /** AI assistant credits a month. A simple question costs 1 credit; a full analysis costs more. */
+  aiCredits: number;
   featured: boolean;
   /** What the landing card lists. Keep each line short. */
   highlights: string[];
@@ -41,6 +43,7 @@ export const PLANS: Plan[] = [
     patientLimit: 2000,
     locationLimit: 1,
     staffLimit: 2,
+    aiCredits: 50,
     featured: false,
     highlights: [
       "Up to 2,000 active patients",
@@ -62,6 +65,7 @@ export const PLANS: Plan[] = [
     patientLimit: 10000,
     locationLimit: 2,
     staffLimit: null,
+    aiCredits: 100,
     featured: true,
     highlights: [
       "Everything in Basic",
@@ -82,6 +86,7 @@ export const PLANS: Plan[] = [
     patientLimit: 50000,
     locationLimit: null,
     staffLimit: null,
+    aiCredits: 250,
     featured: false,
     highlights: [
       "Everything in Growth",
@@ -149,6 +154,7 @@ export const MODULE_ROWS: ModuleRow[] = [
   { group: "Reports", label: "Daily dashboard and visit summary", values: { ...ALL } },
   { group: "Reports", label: "Standard reports: revenue, visits and per-doctor activity", values: { basic: false, growth: true, max_pro: true } },
   { group: "Reports", label: "Advanced analytics: retention, cohorts and benchmarks", values: { basic: false, growth: false, max_pro: true } },
+  { group: "Reports", label: "AI assistant credits a month (simple question = 1 credit)", values: { basic: "50", growth: "100", max_pro: "250" } },
 
   { group: "Compliance and data", label: "Export all your data at any time", values: { ...ALL } },
   { group: "Compliance and data", label: "Audit log of staff actions", values: { basic: false, growth: false, max_pro: true } },

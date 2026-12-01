@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useApi } from "@/lib/use-api";
 import { Avatar, Badge, Icon } from "@/components/app/ui";
 import ConsultationWizard, { draftKey, readDraft, subscribeStorage } from "@/components/app/patient/consultation-wizard";
 import SummaryPanel from "@/components/app/patient/summary-panel";
@@ -185,45 +186,25 @@ export default function PatientPage() {
   return <SavedPatient key={id} id={id} />;
 }
 
-/** A patient saved in this clinic's database, loaded from /api/patients/[id]. */
+/**
+ * A patient saved in this clinic's database, from /api/patients/[id]. Cached, so going back to a record
+ * you just opened shows it at once.
+ */
 function SavedPatient({ id }: { id: string }) {
-  const [state, setState] = useState<{ status: "loading" } | { status: "missing" } | { status: "error"; message: string } | { status: "ready"; patient: Patient }>({
-    status: "loading",
-  });
+  const { data: patient, error, errorStatus } = useApi<Patient>(`/api/patients/${encodeURIComponent(id)}`);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(`/api/patients/${encodeURIComponent(id)}`, { cache: "no-store", signal: controller.signal })
-      .then(async (res) => {
-        if (res.status === 404) {
-          setState({ status: "missing" });
-          return;
-        }
-        const body = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(body?.error ?? "Could not load this patient. Try again.");
-        setState({ status: "ready", patient: body as Patient });
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        setState({ status: "error", message: err instanceof Error ? err.message : "Could not load this patient. Try again." });
-      });
-    return () => controller.abort();
-  }, [id]);
-
-  if (state.status === "loading") {
-    return (
-      <p role="status" className="font-body text-body-md text-on-surface-variant">
-        Loading patient…
-      </p>
-    );
-  }
-  if (state.status === "missing") return <NotFound />;
-  if (state.status === "error") {
+  if (patient) return <PatientRecord key={patient.id} patient={patient} />;
+  if (errorStatus === 404) return <NotFound />;
+  if (error) {
     return (
       <div role="alert" className="rounded-lg border border-outline-variant bg-surface p-gutter-xl text-center">
-        <p className="font-body text-body-md text-on-surface">{state.message}</p>
+        <p className="font-body text-body-md text-on-surface">{error}</p>
       </div>
     );
   }
-  return <PatientRecord key={state.patient.id} patient={state.patient} />;
+  return (
+    <p role="status" className="font-body text-body-md text-on-surface-variant">
+      Loading patient…
+    </p>
+  );
 }

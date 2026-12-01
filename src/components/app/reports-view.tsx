@@ -1,29 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import BarChart from "./charts/bar-chart";
 import TrendChart from "./patient/trend-chart";
 import { Card, CardHeader, Icon } from "./ui";
 import { Pagination, usePagination } from "./pagination";
 import { useCurrentOutlet } from "./outlet-switcher";
-import { doctors } from "@/lib/mock-data";
-import {
-  bucketize,
-  dayLabel,
-  doctorBreakdown,
-  formatMoney,
-  formatMoneyCompact,
-  paymentMix,
-  pct,
-  ranges,
-  selectRows,
-  sumRows,
-  topDiagnoses,
-  type RangeKey,
-} from "@/lib/reports-data";
+import { useApi } from "@/lib/use-api";
+import { dayLabel, emptyTotals, formatMoney, formatMoneyCompact, pct, ranges, type RangeKey, type ReportBucket, type ReportsResponse } from "@/lib/reports-data";
 
 const BLUE = "#2a78d6";
 const ORANGE = "#eb6834";
+const NO_BUCKETS: ReportBucket[] = [];
+const NO_DOCTORS: ReportsResponse["doctorTable"] = [];
 
 type Delta = { text: string; tone: "good" | "bad" | "flat" };
 
@@ -86,37 +75,33 @@ function HBar({ label, sub, value, display, max }: { label: string; sub?: string
   );
 }
 
+/** The clinic's reports, counted on the server from its records (queue, bookings, invoices, payments, consultations). */
 export default function ReportsView() {
   const [range, setRange] = useState<RangeKey>("30d");
-  const [pickedDoctor, setDoctorId] = useState("all");
+  const [doctorId, setDoctorId] = useState("all");
   const outlet = useCurrentOutlet();
-  const outletDoctors = doctors.filter((d) => outlet.doctorIds.includes(d.id));
-  // If the chosen doctor does not work at this outlet, fall back to all doctors here.
-  const doctorId = pickedDoctor === "all" || outlet.doctorIds.includes(pickedDoctor) ? pickedDoctor : "all";
   const r = ranges.find((x) => x.key === range) ?? ranges[1];
   const period = `${r.days} days`;
 
-  const data = useMemo(() => {
-    const rows = selectRows(r.days, 0, doctorId, outlet.id);
-    const prevRows = selectRows(r.days, r.days, doctorId, outlet.id);
-    return {
-      cur: sumRows(rows),
-      prev: sumRows(prevRows),
-      buckets: bucketize(rows, r.days),
-      diagnoses: topDiagnoses(rows),
-      doctorsTable: doctorBreakdown(r.days, outlet.id),
-    };
-  }, [r.days, doctorId, outlet.id]);
+  const query = new URLSearchParams({ outletId: outlet.id, days: String(r.days), doctorId });
+  const { data, error, loading } = useApi<ReportsResponse>(`/api/reports?${query.toString()}`, 60_000);
 
-  const { cur, prev, buckets, diagnoses, doctorsTable } = data;
-  const openBuckets = buckets.filter((b) => b.visits > 0);
+  const cur = data?.cur ?? emptyTotals();
+  const prev = data?.prev ?? emptyTotals();
+  const buckets = data?.buckets ?? NO_BUCKETS;
+  const diagnoses = data?.diagnoses ?? [];
+  const payments = data?.payments ?? [];
+  const doctorsList = data?.doctors ?? [];
+  const openBuckets = buckets.filter((b) => b.visits > 0 || b.billed > 0 || b.collected > 0);
   const dataRows = usePagination([...buckets].reverse(), 10);
-  const doctorRows = usePagination(doctorsTable, 10);
+  const doctorRows = usePagination(data?.doctorTable ?? NO_DOCTORS, 10);
   const collectionRate = pct(cur.collected, cur.billed);
   const noShowRate = pct(cur.noShows, cur.scheduled);
   const followRate = pct(cur.followUpsKept, cur.followUpsDue);
-  const outstanding = cur.billed - cur.collected;
-  const scope = `${outlet.branch} · ${doctorId === "all" ? "all doctors" : (doctors.find((d) => d.id === doctorId)?.name ?? "")}`;
+  const outstanding = Math.max(0, cur.billed - cur.collected);
+  const paymentTotal = payments.reduce((sum, p) => sum + p.amount, 0);
+  const doctorName = doctorsList.find((d) => d.id === doctorId)?.name;
+  const scope = `${outlet.branch} · ${doctorId === "all" || !doctorName ? "all doctors" : doctorName}`;
 
   const exportCsv = () => {
     const header = ["Period start", "Period end", "Visits", "New patients", "Returning patients", "Billed", "Collected", "Scheduled", "No-shows"];
@@ -125,7 +110,7 @@ export default function ReportsView() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `swwasth-report-${outlet.id}-${range}-${doctorId}.csv`;
+    a.download = `swwasth-report-${range}-${data?.today ?? "today"}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -158,7 +143,7 @@ export default function ReportsView() {
               className="rounded-sm border border-outline bg-surface px-gutter-md py-2 font-body text-body-md text-on-surface focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20"
             >
               <option value="all">All doctors</option>
-              {outletDoctors.map((d) => (
+              {doctorsList.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
                 </option>
@@ -168,12 +153,13 @@ export default function ReportsView() {
         </div>
         <div className="flex items-center gap-gutter-md">
           <p className="whitespace-nowrap font-body text-body-sm text-on-surface-variant">
-            To {dayLabel(buckets[buckets.length - 1]?.to ?? "")} · {scope}
+            {data ? `To ${dayLabel(data.today)} · ${scope}` : loading ? "Loading reports…" : scope}
           </p>
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-outline-variant bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+            disabled={!data}
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-outline-variant bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
           >
             <Icon name="download" className="text-title-md" />
             Export CSV
@@ -181,20 +167,26 @@ export default function ReportsView() {
         </div>
       </div>
 
+      {error && !data && (
+        <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
+          {error}
+        </p>
+      )}
+
       <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 xl:grid-cols-3">
-        <Kpi label="Patients seen" icon="group" value={cur.visits.toLocaleString("en-IN")} delta={percentDelta(cur.visits, prev.visits, true, period)} />
+        <Kpi label="Patients seen" icon="group" value={cur.visits.toLocaleString("en-IN")} hint="Completed visits in the queue" delta={percentDelta(cur.visits, prev.visits, true, period)} />
         <Kpi
           label="New patients"
           icon="person_add"
           value={cur.newPatients.toLocaleString("en-IN")}
-          hint={`${pct(cur.newPatients, cur.visits).toFixed(0)}% of all visits`}
+          hint={`${pct(cur.newPatients, cur.visits).toFixed(0)}% of all visits were first visits`}
           delta={percentDelta(cur.newPatients, prev.newPatients, true, period)}
         />
         <Kpi
           label="Revenue collected"
           icon="payments"
           value={formatMoney(cur.collected)}
-          hint={`${formatMoney(cur.billed)} billed · ${formatMoney(outstanding)} outstanding`}
+          hint={`${formatMoney(cur.billed)} billed · ${formatMoney(outstanding)} outstanding${data?.moneyIsOutletWide ? " · whole outlet" : ""}`}
           delta={percentDelta(cur.collected, prev.collected, true, period)}
         />
         <Kpi label="Collection rate" icon="price_check" value={`${collectionRate.toFixed(1)}%`} hint="Collected as a share of billed" delta={pointDelta(collectionRate, pct(prev.collected, prev.billed), true, period)} />
@@ -226,17 +218,26 @@ export default function ReportsView() {
               ]}
               ariaLabel={`Patient visits for ${r.label.toLowerCase()}, split into new and returning patients. ${cur.visits} visits in total, ${cur.newPatients} new. Data table below.`}
             />
-            {r.days <= 30 && <p className="mt-gutter-sm font-body text-body-sm text-on-surface-variant">Days without bars are days {outlet.branch} is closed. It opens {outlet.openDays.includes(1) ? `Monday to ${outlet.openDays.includes(6) ? "Saturday" : "Friday"}` : "only at weekends (Saturday and Sunday)"}.</p>}
+            {r.days <= 30 && outlet.openDays.length > 0 && (
+              <p className="mt-gutter-sm font-body text-body-sm text-on-surface-variant">
+                Days without bars had no completed visits. {outlet.branch} opens{" "}
+                {outlet.openDays.includes(1) ? `Monday to ${outlet.openDays.includes(6) ? "Saturday" : "Friday"}` : "only at weekends"}.
+              </p>
+            )}
           </div>
         </Card>
 
         <Card>
           <CardHeader title="Payment methods" />
-          <ul className="flex flex-col gap-gutter-md p-gutter-lg">
-            {paymentMix.map((p) => (
-              <HBar key={p.method} label={p.method} value={p.share} max={paymentMix[0].share} display={`${formatMoney(cur.collected * p.share)} · ${(p.share * 100).toFixed(0)}%`} />
-            ))}
-          </ul>
+          {payments.length === 0 ? (
+            <p className="p-gutter-lg font-body text-body-md text-on-surface-variant">{loading ? "Loading…" : "No payments received in this range."}</p>
+          ) : (
+            <ul className="flex flex-col gap-gutter-md p-gutter-lg">
+              {payments.map((p) => (
+                <HBar key={p.method} label={p.label} value={p.amount} max={payments[0].amount} display={`${formatMoney(p.amount)} · ${pct(p.amount, paymentTotal).toFixed(0)}%`} />
+              ))}
+            </ul>
+          )}
         </Card>
 
         <Card className="xl:col-span-2">
@@ -257,18 +258,18 @@ export default function ReportsView() {
             ) : (
               <p className="font-body text-body-md text-on-surface-variant">Not enough data in this range.</p>
             )}
-            <p className="mt-gutter-sm font-body text-body-sm text-on-surface-variant">The gap between the lines is money billed but not yet collected. Closed days are left out.</p>
+            <p className="mt-gutter-sm font-body text-body-sm text-on-surface-variant">The gap between the lines is money billed but not yet collected. Days with no activity are left out.</p>
           </div>
         </Card>
 
         <Card>
           <CardHeader title="Top diagnoses" />
           {diagnoses.length === 0 ? (
-            <p className="p-gutter-lg font-body text-body-md text-on-surface-variant">No diagnoses in this range.</p>
+            <p className="p-gutter-lg font-body text-body-md text-on-surface-variant">No diagnoses recorded in signed consultations in this range.</p>
           ) : (
             <ul className="flex flex-col gap-gutter-md p-gutter-lg">
               {diagnoses.map((d) => (
-                <HBar key={d.code} label={d.label} sub={d.code} value={d.count} max={diagnoses[0].count} display={d.count.toLocaleString("en-IN")} />
+                <HBar key={`${d.code}-${d.label}`} label={d.label} sub={d.code || undefined} value={d.count} max={diagnoses[0].count} display={d.count.toLocaleString("en-IN")} />
               ))}
             </ul>
           )}
@@ -277,36 +278,41 @@ export default function ReportsView() {
 
       <Card>
         <CardHeader title={`Doctor performance · ${r.label.toLowerCase()}`} />
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left">
-            <caption className="sr-only">Patients, revenue and attendance per doctor for {r.label.toLowerCase()}</caption>
-            <thead className="bg-background font-label text-label-md text-on-surface-variant">
-              <tr>
-                {["Doctor", "Patients", "New", "Collected", "Avg per visit", "No-show rate", "Follow-ups kept"].map((h, i) => (
-                  <th key={h} scope="col" className={`px-gutter-lg py-gutter-sm font-semibold ${i > 0 ? "text-right" : ""}`}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant font-body text-body-md tabular-nums text-on-surface">
-              {doctorRows.pageItems.map(({ doctor, totals: t }) => (
-                <tr key={doctor.id} className={doctorId !== "all" && doctorId !== doctor.id ? "text-on-surface-variant" : ""}>
-                  <th scope="row" className="px-gutter-lg py-gutter-md text-left font-normal">
-                    <span className="block font-label text-label-lg">{doctor.name}</span>
-                    <span className="font-body text-body-sm text-on-surface-variant">{doctor.speciality}</span>
-                  </th>
-                  <td className="px-gutter-lg py-gutter-md text-right">{t.visits.toLocaleString("en-IN")}</td>
-                  <td className="px-gutter-lg py-gutter-md text-right">{pct(t.newPatients, t.visits).toFixed(0)}%</td>
-                  <td className="px-gutter-lg py-gutter-md text-right">{formatMoney(t.collected)}</td>
-                  <td className="px-gutter-lg py-gutter-md text-right">{formatMoney(t.visits ? t.collected / t.visits : 0)}</td>
-                  <td className="px-gutter-lg py-gutter-md text-right">{pct(t.noShows, t.scheduled).toFixed(1)}%</td>
-                  <td className="px-gutter-lg py-gutter-md text-right">{pct(t.followUpsKept, t.followUpsDue).toFixed(1)}%</td>
+        {doctorRows.pageItems.length === 0 ? (
+          <p className="p-gutter-lg font-body text-body-md text-on-surface-variant">{loading ? "Loading…" : "No doctors in this clinic yet."}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left">
+              <caption className="sr-only">Patients and attendance per doctor for {r.label.toLowerCase()}</caption>
+              <thead className="bg-background font-label text-label-md text-on-surface-variant">
+                <tr>
+                  {["Doctor", "Patients", "New", "No-show rate", "Follow-ups kept"].map((h, i) => (
+                    <th key={h} scope="col" className={`px-gutter-lg py-gutter-sm font-semibold ${i > 0 ? "text-right" : ""}`}>
+                      {h}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-outline-variant font-body text-body-md tabular-nums text-on-surface">
+                {doctorRows.pageItems.map((d) => (
+                  <tr key={d.id} className={doctorId !== "all" && doctorId !== d.id ? "text-on-surface-variant" : ""}>
+                    <th scope="row" className="px-gutter-lg py-gutter-md text-left font-normal">
+                      <span className="block font-label text-label-lg">{d.name}</span>
+                      <span className="font-body text-body-sm text-on-surface-variant">{d.speciality}</span>
+                    </th>
+                    <td className="px-gutter-lg py-gutter-md text-right">{d.totals.visits.toLocaleString("en-IN")}</td>
+                    <td className="px-gutter-lg py-gutter-md text-right">{pct(d.totals.newPatients, d.totals.visits).toFixed(0)}%</td>
+                    <td className="px-gutter-lg py-gutter-md text-right">{pct(d.totals.noShows, d.totals.scheduled).toFixed(1)}%</td>
+                    <td className="px-gutter-lg py-gutter-md text-right">{pct(d.totals.followUpsKept, d.totals.followUpsDue).toFixed(1)}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="border-t border-outline-variant px-gutter-lg py-gutter-sm font-body text-body-sm text-on-surface-variant">
+          Revenue per doctor appears once invoices are linked to the doctor who saw the patient.
+        </p>
         <Pagination p={doctorRows} noun="doctors" />
       </Card>
 
@@ -348,7 +354,9 @@ export default function ReportsView() {
         <Pagination p={dataRows} noun={r.days > 30 ? "weeks" : "days"} />
       </details>
 
-      <p className="font-body text-body-sm text-on-surface-variant">All figures are generated sample data. Real reports will be calculated from clinic records once the backend is connected.</p>
+      <p className="font-body text-body-sm text-on-surface-variant">
+        Counted from your clinic&apos;s records: completed queue visits, bookings, invoices, payments and signed consultations. Dates follow the clinic&apos;s time zone.
+      </p>
     </div>
   );
 }

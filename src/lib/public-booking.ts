@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { emailError } from "@/lib/auth/validation";
 import { addDaysISO, slotsFor, toMinutes, toTime, type Availability, type BookingRules, type BookingType, type VisitMode } from "@/lib/booking-data";
 import { ONLINE_LOCATION, type PublicBookingPage, type PublicBusyTime } from "@/lib/public-booking-types";
+import { partsIn, zonedToUtc } from "@/lib/clinic-time";
 
 /** How many days ahead the public page loads. A doctor's own rules can allow fewer. */
 const WINDOW_DAYS = 120;
@@ -16,35 +17,6 @@ type DbMode = "IN_CLINIC" | "VIDEO" | "PHONE";
 const toUiMode = (m: DbMode): VisitMode => (m === "IN_CLINIC" ? "in-clinic" : m === "VIDEO" ? "video" : "phone");
 const toDbMode = (m: VisitMode): DbMode => (m === "in-clinic" ? "IN_CLINIC" : m === "video" ? "VIDEO" : "PHONE");
 
-/** The clinic's date and minutes past midnight for an instant, in the clinic's time zone. */
-function partsIn(date: Date, timeZone: string): { date: string; minutes: number } {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const iso = `${get("year")}-${String(get("month")).padStart(2, "0")}-${String(get("day")).padStart(2, "0")}`;
-  return { date: iso, minutes: (get("hour") % 24) * 60 + get("minute") };
-}
-
-/** The real instant for a wall-clock time (YYYY-MM-DD plus minutes) in a time zone. */
-function zonedToUtc(date: string, minutes: number, timeZone: string): Date {
-  const [y, m, d] = date.split("-").map(Number);
-  const wall = Date.UTC(y, m - 1, d, 0, minutes);
-  const wallOf = (ms: number) => {
-    const p = partsIn(new Date(ms), timeZone);
-    const [yy, mm, dd] = p.date.split("-").map(Number);
-    return Date.UTC(yy, mm - 1, dd, 0, p.minutes);
-  };
-  let ms = wall;
-  for (let i = 0; i < 2; i++) ms = wall - (wallOf(ms) - ms); // two passes settle daylight-saving changes
-  return new Date(ms);
-}
 
 const isUuid = (value: string) => UUID.test(value);
 

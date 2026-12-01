@@ -67,7 +67,7 @@ function ShareCard() {
       }
       reload();
     } catch {
-      setError("No connection. Check your internet and try again.");
+      setError("Oops, looks like your internet is not working. Check the connection and try again.");
     }
     setCreating(false);
   };

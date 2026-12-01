@@ -1,3 +1,6 @@
+"use client";
+
+import { useId, useState } from "react";
 import { Icon } from "@/components/app/ui";
 import { formatCount, MODULE_ROWS, planByKey, PLAN_ORDER, type ModuleRow, type Plan, type PlanCell, type PlanKey } from "@/lib/plans";
 
@@ -31,14 +34,33 @@ function CellValue({ value }: { value: PlanCell }) {
 
 /**
  * Which modules each plan includes, as a table. Used on the public pricing and in plan settings.
+ * It starts collapsed so the page stays short; the header opens and closes it.
  * On a phone the table scrolls sideways inside its own box; the page does not scroll sideways.
  */
-export default function PlanComparison() {
+export default function PlanComparison({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const rows = [...LIMIT_ROWS, ...MODULE_ROWS];
   const plans = PLAN_ORDER.map((k) => planByKey(k));
+  const [open, setOpen] = useState(defaultOpen);
+  const panelId = useId();
 
   return (
-    <div className="overflow-x-auto rounded-md border border-outline-variant bg-surface">
+    <div className="rounded-md border border-outline-variant bg-surface">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md text-left hover:bg-surface-container-low"
+      >
+        <span className="min-w-0">
+          <span className="block font-title text-title-md text-on-surface">Compare all plans, module by module</span>
+          <span className="block font-body text-body-sm text-on-surface-variant">{open ? "Hide the comparison" : "Show what each plan includes and its limits"}</span>
+        </span>
+        <Icon name="chevron_right" className={`shrink-0 text-title-lg text-on-surface-variant transition-transform duration-state-change ${open ? "rotate-90" : ""}`} />
+      </button>
+
+      {open && (
+      <div id={panelId} className="overflow-x-auto border-t border-outline-variant">
       <table className="w-full min-w-[720px] border-collapse text-left">
         <caption className="sr-only">What each plan includes</caption>
         <thead className="bg-background">
@@ -72,6 +94,8 @@ export default function PlanComparison() {
           })}
         </tbody>
       </table>
+      </div>
+      )}
     </div>
   );
 }

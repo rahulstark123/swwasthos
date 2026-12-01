@@ -29,10 +29,11 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // getUser checks the session with Supabase, unlike getSession which trusts the cookie alone.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims verifies the session token's signature and expiry (locally with asymmetric signing keys,
+  // so there is no network call on each navigation), and refreshes the cookie when the token is expiring.
+  // Unlike getSession, it never trusts the cookie without checking the signature.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
 
   const { pathname } = request.nextUrl;
 

@@ -7,6 +7,7 @@ import { PhoneField } from "@/components/onboarding/ui";
 import { Skeleton } from "../skeleton";
 import SignaturePad from "./signature-pad";
 import { DATE_FORMATS, MAX_SIGNATURE_CHARS } from "@/lib/profile-form";
+import { compressImageFile, fileToDataUrl } from "@/lib/image-compress-client";
 import { SPECIALITIES } from "@/lib/onboarding/validation";
 import type { ProfileView } from "@/lib/profile-data";
 
@@ -99,7 +100,7 @@ export default function ProfileSettings() {
       setForm((prev) => ({ ...(prev ?? fromView(v)), ...fromView(v) }));
       setNotice({ section, tone: "success", text: "Saved." });
     } catch {
-      setNotice({ section, tone: "error", text: "No connection. Check your internet and try again." });
+      setNotice({ section, tone: "error", text: "Oops, looks like your internet is not working. Check the connection and try again." });
     } finally {
       setBusy(null);
     }
@@ -147,9 +148,11 @@ export default function ProfileSettings() {
     setBusy("photo");
     setNotice(null);
     try {
+      // Shrunk in the browser first (the server compresses again), so large phone photos upload quickly.
+      const small = await compressImageFile(file, { maxEdge: 1024, type: "image/webp", quality: 0.85 });
       const data = new FormData();
       data.append("kind", "avatar");
-      data.append("file", file);
+      data.append("file", small);
       const res = await fetch("/api/uploads", { method: "POST", body: data, cache: "no-store" });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
@@ -159,13 +162,13 @@ export default function ProfileSettings() {
       setReloadKey((n) => n + 1);
       setNotice({ section: "photo", tone: "success", text: "Photo updated." });
     } catch {
-      setNotice({ section: "photo", tone: "error", text: "No connection. Check your internet and try again." });
+      setNotice({ section: "photo", tone: "error", text: "Oops, looks like your internet is not working. Check the connection and try again." });
     } finally {
       setBusy(null);
     }
   };
 
-  const onUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const onUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -173,16 +176,15 @@ export default function ProfileSettings() {
       setNotice({ section: "signature", tone: "error", text: "Upload a PNG or JPEG image." });
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === "string" ? reader.result : "";
-      if (result.length > MAX_SIGNATURE_CHARS) {
-        setNotice({ section: "signature", tone: "error", text: "That image is too large. Use one under 250 KB." });
-        return;
-      }
-      void saveSignature("UPLOADED", result);
-    };
-    reader.readAsDataURL(file);
+    // A signature only needs to be about 800 px wide. Shrinking it here lets a phone photo of a signature
+    // be used directly; the server trims and compresses it again.
+    const small = await compressImageFile(file, { maxEdge: 800, type: "image/png" });
+    const result = await fileToDataUrl(small).catch(() => "");
+    if (!result || result.length > MAX_SIGNATURE_CHARS * 10) {
+      setNotice({ section: "signature", tone: "error", text: "That image is too large. Use a smaller photo of the signature." });
+      return;
+    }
+    void saveSignature("UPLOADED", result);
   };
 
   if (loadError) {

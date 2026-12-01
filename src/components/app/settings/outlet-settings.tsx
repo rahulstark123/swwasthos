@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { invalidateApi, useApi } from "@/lib/use-api";
 import { Badge, Icon } from "../ui";
 import { Notice } from "./settings-ui";
 import { Skeleton } from "../skeleton";
@@ -16,43 +17,22 @@ const LOAD_FAILED = "Could not load locations. Check your connection and try aga
  * archive and restore them. Everyone else sees the list read-only.
  */
 export default function OutletSettings() {
-  const [outlets, setOutlets] = useState<OutletRow[] | null>(null);
-  const [canManage, setCanManage] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ outlet: OutletRow | null } | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await fetch(`/api/outlets${showArchived ? "?archived=1" : ""}`, { cache: "no-store" });
-        const body = await res.json().catch(() => null);
-        if (!active) return;
-        if (!res.ok) {
-          setLoadError(body?.error ?? LOAD_FAILED);
-          return;
-        }
-        setOutlets(body.outlets as OutletRow[]);
-        setCanManage(Boolean(body.canManage));
-        setLoadError(null);
-      } catch {
-        if (active) setLoadError(LOAD_FAILED);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [showArchived, attempt]);
+  // Through the shared cache: coming back to this page shows the list at once and refreshes it.
+  const { data, error, reload } = useApi<{ outlets: OutletRow[]; canManage: boolean }>(`/api/outlets${showArchived ? "?archived=1" : ""}`);
+  const outlets = data?.outlets ?? null;
+  const canManage = Boolean(data?.canManage);
+  const loadError = error && !data ? error || LOAD_FAILED : null;
 
-  const onSaved = (saved: OutletRow, text: string) => {
-    setOutlets((list) => {
-      if (!list) return [saved];
-      return list.some((x) => x.id === saved.id) ? list.map((x) => (x.id === saved.id ? saved : x)) : [...list, saved];
-    });
+  /** After a change, both lists (with and without archived locations) are out of date. */
+  const refreshLists = () => invalidateApi("/api/outlets");
+
+  const onSaved = (_saved: OutletRow, text: string) => {
+    refreshLists();
     setDialog(null);
     setMessage({ tone: "success", text });
   };
@@ -73,13 +53,13 @@ export default function OutletSettings() {
         return;
       }
       const updated = body as OutletRow;
-      setOutlets((list) => (list ? (showArchived ? list.map((x) => (x.id === updated.id ? updated : x)) : list.filter((x) => x.id !== updated.id)) : list));
+      refreshLists();
       setMessage({
         tone: "success",
         text: updated.archived ? `Archived ${updated.branch}. Its records stay, but it takes no new bookings.` : `Restored ${updated.branch}.`,
       });
     } catch {
-      setMessage({ tone: "warning", text: "No connection. Check your internet and try again." });
+      setMessage({ tone: "warning", text: "Oops, looks like your internet is not working. Check the connection and try again." });
     } finally {
       setBusyId(null);
     }
@@ -136,10 +116,7 @@ export default function OutletSettings() {
             </p>
             <button
               type="button"
-              onClick={() => {
-                setLoadError(null);
-                setAttempt((n) => n + 1);
-              }}
+              onClick={() => void reload()}
               className="rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
             >
               Try again

@@ -32,7 +32,7 @@ export default function LinkRecord() {
       }
       router.refresh();
     } catch {
-      setError("No connection. Check your internet and try again.");
+      setError("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setBusy(false);
     }

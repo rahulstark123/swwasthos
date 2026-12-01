@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Avatar, Badge, Card, CardHeader, Icon } from "./ui";
 import { Pagination, usePagination } from "./pagination";
 import { Skeleton, SkeletonStats, SkeletonTable } from "./skeleton";
 import { INVITABLE_ROLES, type StaffResponse, type StaffRole, type StaffStatus } from "@/lib/staff-types";
 import { ROLE_LABELS } from "@/lib/workspace-types";
+import { useApi } from "@/lib/use-api";
+import { PhoneField } from "@/components/onboarding/ui";
+import { passwordRules } from "@/lib/auth/validation";
+import { suggestPassword, validateNewStaff, type NewStaffInput } from "@/lib/staff-form";
 
 const statusBadge: Record<StaffStatus, { tone: "success" | "warning" | "neutral"; label: string }> = {
   ACTIVE: { tone: "success", label: "Active" },
@@ -19,43 +23,24 @@ const labelClass = "flex flex-col gap-1 font-label text-label-lg text-on-surface
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-type Loaded = { attempt: number; data: StaffResponse | null; error: string | null };
-
 /**
- * The clinic's team, from /api/staff. Owners and administrators can invite people and activate or
- * deactivate team members. Everyone else gets a message instead of the list.
+ * The clinic's team, from /api/staff (cached, so coming back to the page is instant). Owners and
+ * administrators can invite people and activate or deactivate team members. Everyone else gets a message
+ * instead of the list.
  */
 export default function StaffDirectory() {
-  const [attempt, setAttempt] = useState(0);
-  const [refresh, setRefresh] = useState(0);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const { data: fetched, error, loading, reload } = useApi<StaffResponse>("/api/staff");
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | StaffRole>("all");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Loads the team. A retry shows skeletons; a background refresh keeps the list on screen.
-  useEffect(() => {
-    const controller = new AbortController();
-    const currentAttempt = attempt;
-    fetch("/api/staff", { cache: "no-store", signal: controller.signal })
-      .then(async (res) => {
-        const body = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(body?.error ?? "Could not load the team. Try again.");
-        setLoaded({ attempt: currentAttempt, data: body as StaffResponse, error: null });
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        setLoaded({ attempt: currentAttempt, data: null, error: err instanceof Error ? err.message : "Could not load the team. Try again." });
-      });
-    return () => controller.abort();
-  }, [attempt, refresh]);
-
-  const current = loaded && loaded.attempt === attempt ? loaded : null;
+  // Nothing to show yet: skeletons. Otherwise the list (kept on screen while it refreshes) or the error.
+  const current = loading ? null : { data: fetched ?? null, error: fetched ? null : error };
   const data = current?.data ?? null;
-  const members = useMemo(() => data?.members ?? [], [data]);
-  const invitations = useMemo(() => data?.invitations ?? [], [data]);
+  const members = useMemo(() => fetched?.members ?? [], [fetched]);
+  const invitations = useMemo(() => fetched?.invitations ?? [], [fetched]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -83,7 +68,7 @@ export default function StaffDirectory() {
         setNotice(body?.error ?? "Could not change this person's access.");
         return;
       }
-      setRefresh((n) => n + 1);
+      void reload();
     } finally {
       setBusyId(null);
     }
@@ -112,7 +97,7 @@ export default function StaffDirectory() {
         <p className="font-title text-title-md text-on-surface">We could not load the team.</p>
         <p className="font-body text-body-md text-on-surface-variant">{current.error}</p>
         {current.error.startsWith("Only") ? null : (
-          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+          <button type="button" onClick={() => void reload()} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
             Try again
           </button>
         )}
@@ -160,7 +145,7 @@ export default function StaffDirectory() {
             data?.canManage ? (
               <button type="button" onClick={() => setInviteOpen(true)} className="inline-flex items-center gap-2 rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
                 <Icon name="person_add" className="text-title-md" />
-                Invite staff
+                Add staff member
               </button>
             ) : undefined
           }
@@ -265,28 +250,60 @@ export default function StaffDirectory() {
         </Card>
       )}
 
-      {inviteOpen && <InviteDialog onClose={() => setInviteOpen(false)} onInvited={(message) => {
-        setInviteOpen(false);
-        setNotice(message);
-        setRefresh((n) => n + 1);
-      }} />}
+      {inviteOpen && (
+        <AddStaffDialog
+          onClose={() => setInviteOpen(false)}
+          onAdded={(message) => {
+            setNotice(message);
+            void reload();
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function InviteDialog({ onClose, onInvited }: { onClose: () => void; onInvited: (message: string) => void }) {
-  const [form, setForm] = useState({ fullName: "", email: "", role: "RECEPTIONIST" as StaffRole, department: "" });
+/**
+ * Adds a team member with their own login: name, email, phone (required), role and a first password.
+ * After saving, the login details are shown once so the owner can pass them on privately.
+ */
+function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (message: string) => void }) {
+  const [form, setForm] = useState<NewStaffInput>({
+    fullName: "",
+    email: "",
+    phoneCountry: "IN",
+    phone: "",
+    password: "",
+    role: "RECEPTIONIST",
+    speciality: "",
+    department: "",
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [created, setCreated] = useState<{ name: string; email: string; password: string; roleLabel: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const set = <K extends keyof NewStaffInput>(key: K, value: NewStaffInput[K]) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    setErrors((e) => {
+      if (!e[key]) return e;
+      const next = { ...e };
+      delete next[key];
+      return next;
+    });
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setSaving(true);
+    const found = validateNewStaff(form);
+    setErrors(found);
     setServerError(null);
-    setErrors({});
+    if (Object.keys(found).length > 0) return;
+    setSaving(true);
     try {
-      const res = await fetch("/api/staff/invitations", {
+      const res = await fetch("/api/staff", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
@@ -294,71 +311,181 @@ function InviteDialog({ onClose, onInvited }: { onClose: () => void; onInvited: 
       });
       const body = await res.json().catch(() => null);
       if (res.status === 201) {
-        onInvited(`Invitation saved for ${form.email}. The email is not sent yet, so they cannot accept it until email delivery is connected.`);
+        setCreated({ name: body.name, email: body.email, password: form.password, roleLabel: body.roleLabel });
+        onAdded(`${body.name} is added as ${body.roleLabel} and can sign in now.`);
         return;
       }
       if (body?.fieldErrors) setErrors(body.fieldErrors);
-      setServerError(body?.error ?? "Could not save the invitation. Try again.");
+      setServerError(body?.error ?? "Could not add this person. Try again.");
     } catch {
-      setServerError("No connection. Check your internet and try again.");
+      setServerError("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setSaving(false);
     }
   };
 
+  const copyDetails = async () => {
+    if (!created) return;
+    const text = `Swwasth OS sign-in\nEmail: ${created.email}\nPassword: ${created.password}\nSign in at: ${window.location.origin}/login`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      window.prompt("Copy these sign-in details", text);
+    }
+  };
+
+  const err = (key: keyof NewStaffInput) =>
+    errors[key] ? <span className="font-body text-body-sm font-normal text-error">{errors[key]}</span> : null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="invite-title">
-      <div className="saas-shadow w-full max-w-md rounded-xl border border-outline-variant bg-surface p-gutter-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="add-staff-title">
+      <div className="saas-shadow flex max-h-[92vh] w-full max-w-lg flex-col overflow-y-auto rounded-xl border border-outline-variant bg-surface p-gutter-xl">
         <div className="flex items-start justify-between gap-gutter-md">
           <div>
-            <h2 id="invite-title" className="font-headline text-headline-md text-on-surface">Invite a team member</h2>
-            <p className="mt-1 font-body text-body-sm text-on-surface-variant">They get access only to what their role allows.</p>
+            <h2 id="add-staff-title" className="font-headline text-headline-md text-on-surface">
+              {created ? "Team member added" : "Add a team member"}
+            </h2>
+            <p className="mt-1 font-body text-body-sm text-on-surface-variant">
+              {created ? "They can sign in straight away." : "They get their own login, and see only what their role allows."}
+            </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="inline-flex h-9 w-9 items-center justify-center rounded-sm bg-surface-container-low text-on-surface hover:bg-surface-container">
             <Icon name="close" className="text-title-md" />
           </button>
         </div>
-        <form onSubmit={submit} noValidate className="mt-gutter-lg flex flex-col gap-gutter-md">
-          <label className={labelClass}>
-            Full name (optional)
-            <input value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} placeholder="e.g. Neha Iyer" className={inputClass} />
-            {errors.fullName && <span className="font-body text-body-sm text-error">{errors.fullName}</span>}
-          </label>
-          <label className={labelClass}>
-            Work email
-            <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@clinic.com" className={inputClass} />
-            {errors.email && <span className="font-body text-body-sm text-error">{errors.email}</span>}
-          </label>
-          <label className={labelClass}>
-            Role
-            <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as StaffRole })} className={inputClass}>
-              {INVITABLE_ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
-                </option>
-              ))}
-            </select>
-            {errors.role && <span className="font-body text-body-sm text-error">{errors.role}</span>}
-          </label>
-          <label className={labelClass}>
-            Department (optional)
-            <input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} placeholder="e.g. Front desk" className={inputClass} />
-            {errors.department && <span className="font-body text-body-sm text-error">{errors.department}</span>}
-          </label>
-          {serverError && (
-            <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-              {serverError}
+
+        {created ? (
+          <div className="mt-gutter-lg flex flex-col gap-gutter-md">
+            <dl className="flex flex-col gap-1 rounded-md bg-background p-gutter-md font-body text-body-md">
+              <div className="flex justify-between gap-gutter-md">
+                <dt className="text-on-surface-variant">Name</dt>
+                <dd className="text-right text-on-surface">
+                  {created.name} · {created.roleLabel}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-gutter-md">
+                <dt className="text-on-surface-variant">Email</dt>
+                <dd className="text-right font-mono text-mono-md text-on-surface">{created.email}</dd>
+              </div>
+              <div className="flex justify-between gap-gutter-md">
+                <dt className="text-on-surface-variant">Password</dt>
+                <dd className="text-right font-mono text-mono-md text-on-surface">{created.password}</dd>
+              </div>
+            </dl>
+            <p className="rounded-sm bg-warning-container px-gutter-md py-2 font-body text-body-sm text-on-warning-container">
+              Share these details privately, for example in person. This is the only time the password is shown. Ask them to change it after they sign in.
             </p>
-          )}
-          <div className="mt-gutter-sm flex justify-end gap-gutter-sm">
-            <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
-              Cancel
-            </button>
-            <button type="submit" disabled={saving} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
-              {saving ? "Saving…" : "Send invite"}
-            </button>
+            <div className="flex justify-end gap-gutter-sm">
+              <button type="button" onClick={copyDetails} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                {copied ? "Copied" : "Copy sign-in details"}
+              </button>
+              <button type="button" onClick={onClose} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+                Done
+              </button>
+            </div>
           </div>
-        </form>
+        ) : (
+          <form onSubmit={submit} noValidate className="mt-gutter-lg flex flex-col gap-gutter-md">
+            <label className={labelClass}>
+              Full name
+              <input value={form.fullName} onChange={(e) => set("fullName", e.target.value)} placeholder="e.g. Neha Iyer" autoComplete="off" className={inputClass} />
+              {err("fullName")}
+            </label>
+            <label className={labelClass}>
+              Email (their sign-in)
+              <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="name@clinic.com" autoComplete="off" className={inputClass} />
+              {err("email")}
+            </label>
+            <PhoneField
+              id="staff-phone"
+              label="Phone number"
+              hint="Required. Choose the country first."
+              country={form.phoneCountry}
+              national={form.phone}
+              onCountry={(c) => set("phoneCountry", c)}
+              onNational={(v) => set("phone", v)}
+              error={errors.phone}
+            />
+            <label className={labelClass}>
+              Role
+              <select value={form.role} onChange={(e) => set("role", e.target.value)} className={inputClass}>
+                {INVITABLE_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {ROLE_LABELS[r]}
+                  </option>
+                ))}
+              </select>
+              {err("role")}
+            </label>
+            {form.role === "DOCTOR" ? (
+              <label className={labelClass}>
+                Speciality
+                <input value={form.speciality} onChange={(e) => set("speciality", e.target.value)} placeholder="e.g. General medicine" className={inputClass} />
+                {err("speciality")}
+              </label>
+            ) : (
+              <label className={labelClass}>
+                Department (optional)
+                <input value={form.department} onChange={(e) => set("department", e.target.value)} placeholder="e.g. Front desk" className={inputClass} />
+                {err("department")}
+              </label>
+            )}
+            <div className="flex flex-col gap-1">
+              <label htmlFor="staff-password" className="font-label text-label-lg text-on-surface">
+                First password
+              </label>
+              <div className="flex gap-gutter-sm">
+                <input
+                  id="staff-password"
+                  type={showPassword ? "text" : "password"}
+                  value={form.password}
+                  onChange={(e) => set("password", e.target.value)}
+                  autoComplete="new-password"
+                  className={inputClass}
+                />
+                <button type="button" onClick={() => setShowPassword((v) => !v)} className="shrink-0 rounded-sm border border-outline-variant px-gutter-md font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  set("password", suggestPassword());
+                  setShowPassword(true);
+                }}
+                className="w-fit font-label text-label-md text-primary underline underline-offset-4"
+              >
+                Suggest a strong password
+              </button>
+              <ul className="mt-1 grid grid-cols-1 gap-x-gutter-md gap-y-0.5 sm:grid-cols-2">
+                {passwordRules.map((rule) => {
+                  const met = rule.test(form.password);
+                  return (
+                    <li key={rule.id} className={`flex items-center gap-1 font-body text-body-sm ${met ? "text-success" : "text-on-surface-variant"}`}>
+                      <Icon name={met ? "check_circle" : "close"} className="text-title-md" />
+                      {rule.label}
+                    </li>
+                  );
+                })}
+              </ul>
+              {err("password")}
+            </div>
+            {serverError && (
+              <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
+                {serverError}
+              </p>
+            )}
+            <div className="mt-gutter-sm flex justify-end gap-gutter-sm">
+              <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                Cancel
+              </button>
+              <button type="submit" disabled={saving} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
+                {saving ? "Adding…" : "Add team member"}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

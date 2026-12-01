@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { currentUserStrict } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { ensureProfile, ensureWorkspace } from "@/lib/auth/workspace";
 import { validateSignIn, validateSignUp, type FieldErrors } from "@/lib/auth/validation";
@@ -163,4 +164,29 @@ export async function signOutAction(to: string) {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect(safePath(to, "/login"));
+}
+
+/**
+ * Finishes a clinic account created with Google, which has no clinic details yet. Creates the clinic
+ * the same way email sign-up does, then sends the person to clinic setup.
+ */
+export async function completeGoogleClinicAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const organisation = text(formData, "organisation");
+  const role = text(formData, "role");
+  const fieldErrors: FieldErrors = {};
+  if (organisation.length < 2) fieldErrors.organisation = "Enter your clinic's name.";
+  if (!role) fieldErrors.role = "Choose your role.";
+  if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
+
+  const user = await currentUserStrict();
+  if (!user) redirect("/login?error=confirm");
+
+  const meta = user.user_metadata;
+  const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const parts = (str(meta.full_name) || str(meta.name)).split(/\s+/);
+  const firstName = str(meta.given_name) || parts[0] || "";
+  const lastName = str(meta.family_name) || parts.slice(1).join(" ");
+
+  await ensureWorkspace({ userId: user.id, email: user.email ?? "", firstName, lastName, organisation, roleLabel: role });
+  redirect("/onboarding");
 }

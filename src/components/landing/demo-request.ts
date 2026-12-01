@@ -22,6 +22,6 @@ export async function sendDemoRequest(input: DemoRequestInput): Promise<{ ok: tr
     }
     return { ok: true };
   } catch {
-    return { ok: false, error: "No connection. Check your internet and try again." };
+    return { ok: false, error: "Oops, looks like your internet is not working. Check the connection and try again." };
   }
 }

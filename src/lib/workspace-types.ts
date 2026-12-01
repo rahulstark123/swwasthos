@@ -32,6 +32,13 @@ export type WorkspaceResponse = {
     bookingSlug: string | null; // null until the clinic creates its booking page
   };
   branches: WorkspaceBranch[];
+  /** What the clinic can use now: the free trial, its paid plan, or expired. Shown in the sidebar. */
+  access: {
+    state: "trial" | "paid" | "expired";
+    label: string; // "Free trial", "Max Pro", "Basic · trial ended"
+    daysLeft: number | null;
+    endsOn: string | null; // YYYY-MM-DD
+  };
   /** Hrefs of the menu items this person can open, in menu order. */
   nav: string[];
 };

@@ -7,18 +7,18 @@ import { Pagination, type Paged } from "./pagination";
 import { Skeleton } from "./skeleton";
 import PatientPortalCode from "./patient-portal-code";
 import { DEFAULT_PATIENT_PAGE_SIZE, PATIENT_PAGE_SIZES, type PatientPage, type PatientRow } from "@/lib/patient-types";
+import { invalidateApi, useApi } from "@/lib/use-api";
 
-type Result = { key: string; data: PatientPage | null; error: string | null };
-
-/** The clinic's patients, fetched from /api/patients one page at a time. Search is debounced. */
+/**
+ * The clinic's patients, from /api/patients one page at a time. Search is debounced. Each search and page
+ * is cached, so going back to a page you have seen shows it at once while it refreshes in the background.
+ */
 export default function PatientList({ refreshKey = 0 }: { refreshKey?: number }) {
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [allergiesOnly, setAllergiesOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PATIENT_PAGE_SIZE);
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<Result | null>(null);
 
   // Wait a moment after typing before searching, so each keystroke does not make a request.
   useEffect(() => {
@@ -26,29 +26,17 @@ export default function PatientList({ refreshKey = 0 }: { refreshKey?: number })
     return () => clearTimeout(timer);
   }, [query]);
 
-  const key = `${debounced}|${allergiesOnly ? 1 : 0}|${page}|${pageSize}|${attempt}`;
+  const params = new URLSearchParams({ q: debounced, page: String(page), pageSize: String(pageSize) });
+  if (allergiesOnly) params.set("allergies", "1");
+  const { data: fetched, error, loading, reload } = useApi<PatientPage>(`/api/patients?${params.toString()}`);
 
+  // A patient was registered or imported: every cached patient list is out of date.
   useEffect(() => {
-    const controller = new AbortController();
-    const params = new URLSearchParams({ q: debounced, page: String(page), pageSize: String(pageSize) });
-    if (allergiesOnly) params.set("allergies", "1");
-    fetch(`/api/patients?${params.toString()}`, { cache: "no-store", signal: controller.signal })
-      .then(async (res) => {
-        const body = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(body?.error ?? "Could not load patients. Try again.");
-        setResult({ key, data: body as PatientPage, error: null });
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        setResult({ key, data: null, error: err instanceof Error ? err.message : "Could not load patients. Try again." });
-      });
-    return () => controller.abort();
-  }, [key, debounced, allergiesOnly, page, pageSize, refreshKey]);
+    if (refreshKey > 0) invalidateApi("/api/patients");
+  }, [refreshKey]);
 
-  // The answer for the current search and page. Until it arrives, skeletons show.
-  const current = result && result.key === key ? result : null;
-  const data = current?.data ?? null;
-  const loading = current === null;
+  const data = fetched ?? null;
+  const current = error && !data ? { error } : null;
   const total = data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -122,7 +110,7 @@ export default function PatientList({ refreshKey = 0 }: { refreshKey?: number })
           <p className="font-body text-body-md text-on-surface-variant">{current.error}</p>
           <button
             type="button"
-            onClick={() => setAttempt((n) => n + 1)}
+            onClick={() => void reload()}
             className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover"
           >
             Try again

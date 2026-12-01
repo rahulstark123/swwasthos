@@ -76,7 +76,7 @@ export default function DeletionRequestSection() {
       setConfirmed(false);
       setNotice("Request sent. Our team will contact you by email before anything is removed.");
     } catch {
-      setError("No connection. Check your internet and try again.");
+      setError("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -95,7 +95,7 @@ export default function DeletionRequestSection() {
       setState((s) => (s.status === "ready" ? { ...s, request: null } : s));
       setNotice("Your deletion request was withdrawn. Nothing was changed.");
     } catch {
-      setNotice("No connection. Check your internet and try again.");
+      setNotice("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setBusy(false);
     }

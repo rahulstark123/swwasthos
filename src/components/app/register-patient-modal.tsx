@@ -84,7 +84,7 @@ export default function RegisterPatientModal({ onClose, onRegistered }: { onClos
       }
       setServerError(body?.error ?? "Could not register the patient. Try again.");
     } catch {
-      setServerError("No connection. Check your internet and try again.");
+      setServerError("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setSubmitting(false);
     }

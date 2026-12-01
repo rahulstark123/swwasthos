@@ -7,6 +7,7 @@ import { signInAction } from "@/lib/auth/actions";
 import { emailError, signInPasswordError, validateSignIn, type FieldErrors } from "@/lib/auth/validation";
 import { AuthShell, FieldError, fieldLabel, inputClass, primaryButton, type AuthAudience } from "./auth-shell";
 import AuthTransition from "./auth-transition";
+import GoogleButton, { OrDivider } from "./google-button";
 import { useHydrated } from "./use-hydrated";
 
 const audiences: { id: AuthAudience; title: string; desc: string; icon: string }[] = [
@@ -19,10 +20,15 @@ export function LoginFromQuery() {
   const params = useSearchParams();
   const initial: AuthAudience = params.get("as") === "patient" ? "patient" : "clinic";
   // key remounts the form if the query changes while on the page
-  return <LoginForm key={initial} initialAudience={initial} confirmError={params.get("error") === "confirm"} />;
+  return <LoginForm key={initial} initialAudience={initial} urlError={params.get("error")} />;
 }
 
-export default function LoginForm({ initialAudience = "clinic", confirmError = false }: { initialAudience?: AuthAudience; confirmError?: boolean }) {
+const URL_ERRORS: Record<string, string> = {
+  confirm: "That confirmation link has expired or was already used. Sign in, or ask for a new link by signing up again.",
+  "no-clinic": "No clinic is linked to this Google account. Create a clinic account, or ask your clinic for an invite.",
+};
+
+export default function LoginForm({ initialAudience = "clinic", urlError = null }: { initialAudience?: AuthAudience; urlError?: string | null }) {
   const [audience, setAudience] = useState<AuthAudience>(initialAudience);
   const [showPassword, setShowPassword] = useState(false);
   // Email is controlled so it survives a failed attempt. The password stays uncontrolled and is read from the form.
@@ -115,12 +121,16 @@ export default function LoginForm({ initialAudience = "clinic", confirmError = f
         </div>
       </fieldset>
 
-      {(state?.error || confirmError) && (
+      {(state?.error || (urlError && URL_ERRORS[urlError])) && (
         <p role="alert" className="mb-gutter-md flex items-start gap-2 rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">error</span>
-          {state?.error ?? "That confirmation link has expired or was already used. Sign in, or ask for a new link by signing up again."}
+          {state?.error ?? (urlError ? URL_ERRORS[urlError] : "")}
         </p>
       )}
+
+      <GoogleButton audience={audience} intent="signin" label="Sign in with Google" />
+
+      <div className="my-gutter-lg"><OrDivider /></div>
 
       <form action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-gutter-lg">
         <input type="hidden" name="audience" value={audience} />

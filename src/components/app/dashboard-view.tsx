@@ -2,34 +2,37 @@
 
 import Link from "next/link";
 import { Greeting } from "@/components/app/clock-timezone";
+import { useApi } from "@/lib/use-api";
 import { Avatar, Badge, Card, CardHeader, Icon, PageHeader, StatCard } from "@/components/app/ui";
 import { useCurrentOutlet } from "@/components/app/outlet-switcher";
 import { useWorkspace } from "@/components/app/workspace-context";
-import { clinic, formatINR, getDoctor, getPatient, invoices, invoiceTotal, patientName, patients, queue } from "@/lib/mock-data";
+import { formatINR } from "@/lib/mock-data";
+import type { DashboardData } from "@/lib/dashboard-data";
 
-const statusTone = { waiting: "warning", "in-room": "info", done: "success" } as const;
-const statusLabel = { waiting: "Waiting", "in-room": "In room", done: "Done" } as const;
+const dayLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
+const invoiceTone = { ISSUED: "error", PARTIALLY_PAID: "warning", PAID: "success", DRAFT: "neutral", VOID: "neutral" } as const;
+const invoiceLabel: Record<string, string> = { ISSUED: "Unpaid", PARTIALLY_PAID: "Partly paid", PAID: "Paid", DRAFT: "Draft", VOID: "Void" };
+
+/** Today's numbers for the selected outlet, all from the database. */
 export default function DashboardView() {
   const outlet = useCurrentOutlet();
   const { load } = useWorkspace();
-  const outletQueue = queue.filter((q) => q.outletId === outlet.id);
-  const outletInvoices = invoices.filter((i) => i.outletId === outlet.id);
-  const todaysInvoices = outletInvoices.filter((i) => i.date === clinic.todayISO);
-  const unpaid = outletInvoices.filter((i) => invoiceTotal(i) - i.paid > 0);
-  const waiting = outletQueue.filter((q) => q.status === "waiting");
-  const done = outletQueue.filter((q) => q.status === "done");
-  const active = outletQueue.filter((q) => q.status !== "done");
-  const collected = todaysInvoices.reduce((sum, i) => sum + i.paid, 0);
-  const outstanding = unpaid.reduce((sum, i) => sum + (invoiceTotal(i) - i.paid), 0);
-  const followUps = patients.filter((p) => p.nextFollowUp);
+  // Cached: coming back to the dashboard shows the last numbers at once and refreshes them in the background.
+  const { data, error } = useApi<DashboardData>(`/api/dashboard?outletId=${encodeURIComponent(outlet.id)}`, 15_000);
+
+  const stats = data?.stats;
 
   return (
     <>
       <PageHeader
         eyebrow="Today"
         title={<Greeting name={load.status === "ready" ? load.data.profile.name : "there"} />}
-        description={outletQueue.length ? `${outlet.branch}, ${outlet.session}: ${waiting.length} waiting and ${done.length} seen so far.` : `${outlet.branch} has no patients today. ${outlet.session}, ${outlet.hours}.`}
+        description={
+          stats
+            ? `${outlet.branch}: ${stats.waiting} waiting, ${stats.inConsultation} in consultation, ${stats.seenToday} seen today.`
+            : `${outlet.branch}: loading today's numbers.`
+        }
         actions={
           <Link href="/queue" className="inline-flex items-center gap-2 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
             <Icon name="confirmation_number" className="text-title-md" />
@@ -38,61 +41,81 @@ export default function DashboardView() {
         }
       />
 
+      {error && (
+        <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
+          {error}
+        </p>
+      )}
+
       <div className="grid grid-cols-2 gap-gutter-md lg:grid-cols-4">
-        <StatCard label="Appointments today" value={String(outlet.appointmentsToday)} hint={`${outletQueue.length} in today's queue`} icon="event_available" />
-        <StatCard label="Patients waiting" value={String(waiting.length)} hint={waiting.length ? "Longest wait 12 min" : "Nobody waiting"} icon="hourglass_top" tone="warning" />
-        <StatCard label="Collected today" value={formatINR(collected)} hint={`${todaysInvoices.length} invoice${todaysInvoices.length === 1 ? "" : "s"} today`} icon="payments" tone="success" />
-        <StatCard label="Outstanding" value={formatINR(outstanding)} hint={`${unpaid.length} unpaid invoice${unpaid.length === 1 ? "" : "s"}`} icon="receipt_long" />
+        <StatCard label="Appointments today" value={stats ? String(stats.appointmentsToday) : "–"} hint="Booked for today, not cancelled" icon="event_available" />
+        <StatCard
+          label="Patients waiting"
+          value={stats ? String(stats.waiting) : "–"}
+          hint={stats ? `${stats.inConsultation} in consultation` : "Loading"}
+          icon="hourglass_top"
+          tone="warning"
+        />
+        <StatCard label="Collected today" value={stats ? formatINR(stats.collectedToday) : "–"} hint="Payments received today" icon="payments" tone="success" />
+        <StatCard
+          label="Outstanding"
+          value={stats ? formatINR(stats.outstanding) : "–"}
+          hint={stats ? `${stats.unpaidInvoices} unpaid invoice${stats.unpaidInvoices === 1 ? "" : "s"}` : "Loading"}
+          icon="receipt_long"
+        />
       </div>
+
+      {data && data.attention.length > 0 && (
+        <Card>
+          <CardHeader title="Needs your attention" />
+          <ul className="grid grid-cols-1 divide-y divide-outline-variant md:grid-cols-2 md:divide-y-0">
+            {data.attention.map((a) => (
+              <li key={a.id} className="md:border-b md:border-outline-variant">
+                <Link href={a.href} className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md hover:bg-surface-container-low">
+                  <span className="font-body text-body-md text-on-surface">{a.label}</span>
+                  <Badge tone="warning">{a.count}</Badge>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 gap-gutter-lg lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader
-            title="Live queue"
-            action={<Link href="/queue" className="font-label text-label-lg text-primary underline underline-offset-4">View board</Link>}
-          />
-          {active.length === 0 && (
-            <p className="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-variant">
-              No one in the queue at {outlet.branch} right now. Opening hours: {outlet.hours}.
-            </p>
+          <CardHeader title="Live queue" action={<Link href="/queue" className="font-label text-label-lg text-primary underline underline-offset-4">View board</Link>} />
+          {data && data.liveQueue.length === 0 && (
+            <p className="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-variant">No one waiting or in consultation at {outlet.branch} today.</p>
           )}
           <ul className="divide-y divide-outline-variant">
-            {active.map((q) => {
-                const p = getPatient(q.patientId);
-                const d = getDoctor(q.doctorId);
-                return (
-                  <li key={q.id} className="flex items-center gap-gutter-md px-gutter-lg py-gutter-md">
-                    <span className="w-14 shrink-0 font-mono text-mono-md font-bold text-primary">{q.token}</span>
-                    <Avatar name={patientName(q.patientId)} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <Link href={`/patients/${q.patientId}`} className="block truncate font-label text-label-lg text-on-surface hover:text-primary">
-                        {patientName(q.patientId)}
-                        {p && <span className="font-body text-body-sm font-normal text-on-surface-variant"> · {p.age}{p.sex}</span>}
-                      </Link>
-                      <p className="truncate font-body text-body-sm text-on-surface-variant">
-                        {q.reason} · {d?.name}
-                      </p>
-                    </div>
-                    <Badge tone={statusTone[q.status]}>{statusLabel[q.status]}</Badge>
-                  </li>
-                );
-            })}
+            {data?.liveQueue.map((q) => (
+              <li key={q.id} className="flex items-center gap-gutter-md px-gutter-lg py-gutter-md">
+                <span className="w-14 shrink-0 font-mono text-mono-md font-bold text-primary">{q.token}</span>
+                <Avatar name={q.patientName} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-label text-label-lg text-on-surface">{q.patientName}</p>
+                  <p className="truncate font-body text-body-sm text-on-surface-variant">{[q.reason, q.doctorName].filter(Boolean).join(" · ") || "No reason or doctor yet"}</p>
+                </div>
+                <Badge tone={q.status === "in-room" ? "info" : "warning"}>{q.status === "in-room" ? "In consultation" : "Waiting"}</Badge>
+              </li>
+            ))}
           </ul>
         </Card>
 
         <div className="flex flex-col gap-gutter-lg">
           <Card>
-            <CardHeader title="Follow-ups due" />
+            <CardHeader title="Follow-ups" />
+            {data && data.followUps.length === 0 && <p className="px-gutter-lg py-gutter-md font-body text-body-sm text-on-surface-variant">No follow-ups due in the next two weeks.</p>}
             <ul className="divide-y divide-outline-variant">
-              {followUps.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+              {data?.followUps.map((f) => (
+                <li key={f.patientId} className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
                   <div className="min-w-0">
-                    <Link href={`/patients/${p.id}`} className="block truncate font-label text-label-lg text-on-surface hover:text-primary">
-                      {p.name}
+                    <Link href={`/patients/${f.patientId}`} className="block truncate font-label text-label-lg text-on-surface hover:text-primary">
+                      {f.patientName}
                     </Link>
-                    <p className="font-body text-body-sm text-on-surface-variant">Due {p.nextFollowUp}</p>
+                    <p className="font-body text-body-sm text-on-surface-variant">Due {dayLabel(f.dueOn)}</p>
                   </div>
-                  <Icon name="chevron_right" className="text-title-md text-on-surface-variant" />
+                  {f.overdue ? <Badge tone="error">Overdue</Badge> : <Icon name="chevron_right" className="text-title-md text-on-surface-variant" />}
                 </li>
               ))}
             </ul>
@@ -100,18 +123,17 @@ export default function DashboardView() {
 
           <Card>
             <CardHeader title="Recent invoices" action={<Link href="/billing" className="font-label text-label-lg text-primary underline underline-offset-4">All</Link>} />
+            {data && data.recentInvoices.length === 0 && <p className="px-gutter-lg py-gutter-md font-body text-body-sm text-on-surface-variant">No invoices yet.</p>}
             <ul className="divide-y divide-outline-variant">
-              {outletInvoices.slice(0, 3).map((inv) => (
+              {data?.recentInvoices.map((inv) => (
                 <li key={inv.id} className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
                   <div className="min-w-0">
-                    <p className="font-label text-label-lg text-on-surface">{inv.id}</p>
-                    <p className="truncate font-body text-body-sm text-on-surface-variant">{patientName(inv.patientId)}</p>
+                    <p className="font-label text-label-lg text-on-surface">{inv.number}</p>
+                    <p className="truncate font-body text-body-sm text-on-surface-variant">{inv.patientName}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-label text-label-lg tabular-nums text-on-surface">{formatINR(invoiceTotal(inv))}</p>
-                    <Badge tone={inv.status === "paid" ? "success" : inv.status === "partial" ? "warning" : "error"}>
-                      {inv.status === "paid" ? "Paid" : inv.status === "partial" ? "Partial" : "Due"}
-                    </Badge>
+                    <p className="font-label text-label-lg tabular-nums text-on-surface">{formatINR(inv.totalInr)}</p>
+                    <Badge tone={invoiceTone[inv.status as keyof typeof invoiceTone] ?? "neutral"}>{invoiceLabel[inv.status] ?? inv.status}</Badge>
                   </div>
                 </li>
               ))}

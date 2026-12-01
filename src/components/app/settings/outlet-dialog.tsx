@@ -109,7 +109,7 @@ export default function OutletDialog({
       }
       onSaved(body as OutletRow, outlet ? `Saved ${body.branch}.` : `Added ${body.branch}. Set each doctor's hours in Appointments.`);
     } catch {
-      setServerError("No connection. Check your internet and try again.");
+      setServerError("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setSaving(false);
     }

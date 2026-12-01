@@ -12,7 +12,7 @@ export default function QueuePage() {
       <PageHeader
         eyebrow="Live OPD"
         title="Patient queue"
-        description="Move patients from waiting to consultation to completed. Changes here stay on this screen until the backend is connected."
+        description="Check in today's booked visits, add patients from your list, and move them from waiting to consultation to completed."
       />
       <OutletQueue />
     </>

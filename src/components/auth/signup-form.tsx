@@ -8,6 +8,7 @@ import { SIGN_UP_FIELDS, validateSignUp, type AuthField } from "@/lib/auth/valid
 import { AuthShell, FieldError, fieldLabel, inputClass, primaryButton, type AuthAudience } from "./auth-shell";
 import { PasswordStrength, generateStrongPassword } from "./password-strength";
 import AuthTransition from "./auth-transition";
+import GoogleButton, { OrDivider } from "./google-button";
 import { useHydrated } from "./use-hydrated";
 
 const roles = ["Clinic owner / lead doctor", "Doctor", "Receptionist", "Clinic administrator"];
@@ -87,6 +88,8 @@ export default function SignupForm({ initialAudience = "clinic" }: { initialAudi
         </div>
       }
     >
+      <GoogleButton audience={audience} intent="signup" label="Sign up with Google" />
+      <div className="my-gutter-lg"><OrDivider /></div>
       <form action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-gutter-lg">
         <input type="hidden" name="audience" value={audience} />
 

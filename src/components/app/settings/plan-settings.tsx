@@ -1,41 +1,47 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { invalidateApi, useApi } from "@/lib/use-api";
+import { useWorkspace } from "../workspace-context";
 import { Badge, Icon } from "../ui";
 import { Pagination, usePagination } from "../pagination";
 import { Field, input, Notice, Section } from "./settings-ui";
 import PlanComparison from "@/components/plans/plan-comparison";
 import { formatCount, formatPrice, PLANS, planByKey, type Plan, type PlanKey } from "@/lib/plans";
+import { decideChange, type Cycle } from "@/lib/billing/change";
 import type { PlanUsage } from "@/lib/plan-usage";
 
-const RENEWAL = "30 Dec 2026";
+type CurrentPlan = { plan: PlanKey; cycle: Cycle; status: string; periodEnd: string | null; planName: string };
+type Transaction = { id: string; date: string; plan: string; cycle: Cycle; amountInr: number; currency: string; periodEnd: string | null };
+type Access = { state: "trial" | "paid" | "expired"; label: string; daysLeft: number | null; endsOn: string | null };
+type Summary = { keyId: string; access: Access; current: CurrentPlan | null; transactions: Transaction[] };
 
-const subscriptionInvoices = Array.from({ length: 12 }, (_, i) => {
-  const d = new Date(Date.UTC(2026, 10 - i, 30));
-  const plan = i < 5 ? planByKey("growth") : planByKey("basic");
-  return {
-    id: `SUB-${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`,
-    date: d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
-    plan: plan.name,
-    amount: plan.monthly,
-  };
-});
-
-/** Why this clinic is over a plan's limits, if it is. An empty list means the plan fits. */
-function overLimits(p: Plan, usage: PlanUsage | null): string[] {
-  if (!usage) return [];
-  const reasons: string[] = [];
-  if (usage.activePatients > p.patientLimit) {
-    reasons.push(`${formatCount(usage.activePatients)} active patients (this plan allows ${formatCount(p.patientLimit)})`);
+type RazorpayResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+type RazorpayInstance = { open(): void; on(event: "payment.failed", cb: (r: { error?: { description?: string } }) => void): void };
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
   }
-  if (p.locationLimit !== null && usage.activeLocations > p.locationLimit) {
-    reasons.push(`${usage.activeLocations} locations (this plan allows ${p.locationLimit})`);
-  }
-  if (p.staffLimit !== null && usage.activeStaff > p.staffLimit) {
-    reasons.push(`${usage.activeStaff} staff logins (this plan allows ${p.staffLimit})`);
-  }
-  return reasons;
 }
+
+const NO_TRANSACTIONS: Transaction[] = [];
+const CHECKOUT_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
+
+
+/** Loads Razorpay's payment window once. The card details are typed there, never into this app. */
+function loadCheckout(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (window.Razorpay) return resolve();
+    const script = document.createElement("script");
+    script.src = CHECKOUT_SCRIPT;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("The payment window could not load. Check your connection and try again."));
+    document.body.appendChild(script);
+  });
+}
+
+const dateLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 function UsageStat({ label, used, limit, failed }: { label: string; used: number | undefined; limit: number | null; failed: boolean }) {
   const ratio = used !== undefined && limit !== null && limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
@@ -61,69 +67,151 @@ function UsageStat({ label, used, limit, failed }: { label: string; used: number
 }
 
 export default function PlanSettings() {
-  const [current, setCurrent] = useState<PlanKey>("growth");
-  const [cycle, setCycle] = useState<"monthly" | "annual">("monthly");
+  const [cycle, setCycle] = useState<Cycle>("MONTHLY");
   const [confirm, setConfirm] = useState<PlanKey | null>(null);
-  const [cancelling, setCancelling] = useState(false);
-  const [cancelAt, setCancelAt] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [billing, setBilling] = useState({ email: "accounts@sanjeevani.example", name: "Sanjeevani Healthcare Pvt. Ltd.", taxId: "", address: "12 Park Street" });
-  const [usage, setUsage] = useState<PlanUsage | null>(null);
-  const [usageFailed, setUsageFailed] = useState(false);
-  const paged = usePagination(subscriptionInvoices, 5, [5, 10, 25]);
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await fetch("/api/plan/usage", { cache: "no-store" });
-        if (!res.ok) throw new Error("usage");
-        const body = (await res.json()) as PlanUsage;
-        if (active) setUsage(body);
-      } catch {
-        if (active) setUsageFailed(true);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
+  // Both through the shared cache. A non-owner gets 403 from /api/billing, shown as a message.
+  const billing = useApi<Summary>("/api/billing");
+  const usageState = useApi<PlanUsage>("/api/plan/usage", 60_000);
+  const summary = billing.data ?? null;
+  const forbidden = billing.errorStatus === 403 ? billing.error : null;
+  const loadError = billing.error && billing.errorStatus !== 403 && !summary ? billing.error : null;
+  const usage = usageState.data ?? null;
+  const usageFailed = Boolean(usageState.error) && !usage;
+  const paged = usePagination(summary?.transactions ?? NO_TRANSACTIONS, 5, [5, 10, 25]);
 
-  const plan = planByKey(current);
-  const price = (p: Plan) => (cycle === "monthly" ? p.monthly : p.annual);
+  /** After a payment: the plan, the payments, the sidebar plan box and the AI allowance all changed. */
+  const { reload: reloadWorkspace } = useWorkspace();
+  const reloadSummary = async () => {
+    invalidateApi("/api/assistant");
+    invalidateApi("/api/dashboard");
+    reloadWorkspace();
+    await billing.reload();
+  };
+
+  const current = summary?.current ?? null;
+  const currentPlan = current ? planByKey(current.plan) : null;
+  const price = (p: Plan) => (cycle === "MONTHLY" ? p.monthly : p.annual);
   const target = confirm ? planByKey(confirm) : null;
-  const isUpgrade = target ? target.monthly > plan.monthly : false;
-  const maxPro = planByKey("max_pro");
+  const decision = confirm ? decideChange(current, { plan: confirm, cycle }) : null;
+
+  /** Upgrades only. Razorpay takes the payment; the server checks the signature before the plan changes. */
+  const pay = async () => {
+    if (!confirm) return;
+    setPaying(true);
+    setPayError(null);
+    try {
+      const res = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: confirm, cycle }),
+        cache: "no-store",
+      });
+      const order = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(order?.error ?? "The payment could not be started. Try again.");
+
+      await loadCheckout();
+      if (!window.Razorpay) throw new Error("The payment window is not available. Refresh the page and try again.");
+      const razorpay = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amountPaise,
+        currency: order.currency,
+        order_id: order.orderId,
+        name: "Swwasth OS",
+        description: `${order.planName} plan, ${order.cycle === "ANNUAL" ? "billed yearly" : "billed monthly"}`,
+        theme: { color: "#123b35" },
+        modal: { ondismiss: () => setPaying(false) },
+        handler: async (r: RazorpayResponse) => {
+          try {
+            const verify = await fetch("/api/billing/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_order_id: r.razorpay_order_id,
+                razorpay_payment_id: r.razorpay_payment_id,
+                razorpay_signature: r.razorpay_signature,
+              }),
+              cache: "no-store",
+            });
+            const body = await verify.json().catch(() => null);
+            if (!verify.ok) throw new Error(body?.error ?? "The payment could not be confirmed.");
+            setConfirm(null);
+            setNotice(`You're now on ${body.planName}. Your plan runs until ${dateLabel(body.periodEnd)}.`);
+            await reloadSummary();
+          } catch (err) {
+            setPayError(err instanceof Error ? err.message : "The payment could not be confirmed.");
+          } finally {
+            setPaying(false);
+          }
+        },
+      });
+      razorpay.on("payment.failed", (r) => {
+        setPayError(r.error?.description ?? "The payment did not go through. You were not charged for this plan.");
+        setPaying(false);
+      });
+      razorpay.open();
+    } catch (err) {
+      setPayError(err instanceof Error ? err.message : "The payment could not be started. Try again.");
+      setPaying(false);
+    }
+  };
+
+  if (forbidden) {
+    return <Notice>{forbidden} Ask the clinic owner to manage the plan.</Notice>;
+  }
 
   return (
     <>
       {notice && <Notice tone="success">{notice}</Notice>}
+      {loadError && <Notice tone="warning">{loadError}</Notice>}
 
       {/* Current plan */}
       <section className="card-shadow flex flex-col gap-gutter-lg rounded-lg bg-primary p-gutter-lg text-on-primary" aria-label="Current plan">
         <div>
           <p className="font-label text-label-sm uppercase tracking-wider text-soft-mint">Current plan</p>
-          <p className="font-headline text-headline-md text-on-primary">
-            {plan.name} · {formatPrice(price(plan))}
-            <span className="font-body text-body-md text-soft-mint">/month{cycle === "annual" ? ", billed yearly" : ""}</span>
-          </p>
-          <p className="font-body text-body-sm text-soft-mint">{cancelAt ? `Cancels on ${cancelAt}. You keep full access until then.` : `Renews on ${RENEWAL}.`}</p>
+          {summary?.access.state === "trial" ? (
+            <>
+              <p className="font-headline text-headline-md text-on-primary">
+                Free trial · {summary.access.daysLeft} {summary.access.daysLeft === 1 ? "day" : "days"} left
+              </p>
+              <p className="font-body text-body-sm text-soft-mint">
+                Every feature and limit is unlocked until {summary.access.endsOn ? dateLabel(summary.access.endsOn) : "the end of the trial"}. Choose a plan before then to keep going.
+              </p>
+            </>
+          ) : summary?.access.state === "expired" && !current ? (
+            <p className="font-headline text-headline-md text-on-primary">Trial ended. Choose a plan to continue.</p>
+          ) : currentPlan && current ? (
+            <>
+              <p className="font-headline text-headline-md text-on-primary">
+                {currentPlan.name} · {formatPrice(current.cycle === "ANNUAL" ? currentPlan.annual : currentPlan.monthly)}
+                <span className="font-body text-body-md text-soft-mint">/month{current.cycle === "ANNUAL" ? ", billed yearly" : ""}</span>
+              </p>
+              <p className="font-body text-body-sm text-soft-mint">
+                {current.periodEnd ? `Current period ends ${dateLabel(current.periodEnd)}. Pay again before then to keep this plan.` : "No period set yet."}
+              </p>
+            </>
+          ) : (
+            <p className="font-headline text-headline-md text-on-primary">No paid plan yet</p>
+          )}
           <p className="mt-1 font-body text-body-sm text-soft-mint">Active patients are those registered or seen in the last 12 months.</p>
         </div>
         <div className="grid grid-cols-3 gap-gutter-md border-t border-primary-hover pt-gutter-md">
-          <UsageStat label="Active patients" used={usage?.activePatients} limit={plan.patientLimit} failed={usageFailed} />
-          <UsageStat label="Locations" used={usage?.activeLocations} limit={plan.locationLimit} failed={usageFailed} />
-          <UsageStat label="Staff logins" used={usage?.activeStaff} limit={plan.staffLimit} failed={usageFailed} />
+          <UsageStat label="Active patients" used={usage?.activePatients} limit={currentPlan?.patientLimit ?? null} failed={usageFailed} />
+          <UsageStat label="Locations" used={usage?.activeLocations} limit={currentPlan?.locationLimit ?? null} failed={usageFailed} />
+          <UsageStat label="Staff logins" used={usage?.activeStaff} limit={currentPlan?.staffLimit ?? null} failed={usageFailed} />
         </div>
       </section>
 
       {/* Plans */}
       <Section
         title="Change plan"
-        description="Prices are proposed and may change before launch."
+        description="You can move up to a higher plan at any time. Downgrades are not available."
         action={
           <div role="group" aria-label="Billing cycle" className="inline-flex shrink-0 rounded-full border border-outline-variant bg-surface-container-low p-1">
-            {(["monthly", "annual"] as const).map((c) => (
+            {(["MONTHLY", "ANNUAL"] as const).map((c) => (
               <button
                 key={c}
                 type="button"
@@ -131,7 +219,7 @@ export default function PlanSettings() {
                 onClick={() => setCycle(c)}
                 className={`whitespace-nowrap rounded-full px-gutter-md py-1 font-label text-label-lg ${cycle === c ? "bg-primary text-on-primary" : "text-on-surface-variant hover:text-on-surface"}`}
               >
-                {c === "monthly" ? "Monthly" : "Annual · save ~20%"}
+                {c === "MONTHLY" ? "Monthly" : "Annual · save ~20%"}
               </button>
             ))}
           </div>
@@ -139,8 +227,8 @@ export default function PlanSettings() {
       >
         <div className="grid grid-cols-1 gap-gutter-md xl:grid-cols-3">
           {PLANS.map((p) => {
-            const isCurrent = p.key === current;
-            const blocked = overLimits(p, usage);
+            const isCurrent = current?.plan === p.key && current?.cycle === cycle;
+            const allowed = decideChange(current, { plan: p.key, cycle });
             return (
               <article key={p.key} className={`flex flex-col gap-gutter-sm rounded-md border p-gutter-md ${isCurrent ? "border-2 border-primary bg-soft-mint/40" : "border-outline-variant"}`}>
                 <div className="flex items-center justify-between">
@@ -162,25 +250,19 @@ export default function PlanSettings() {
                 </ul>
                 {isCurrent ? (
                   <p className="py-2 text-center font-label text-label-lg text-on-surface-variant">Your plan</p>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={blocked.length > 0}
-                    onClick={() => setConfirm(p.key)}
-                    className={`rounded-sm py-2 font-label text-label-lg disabled:opacity-50 ${p.monthly > plan.monthly ? "bg-primary text-on-primary hover:bg-primary-hover" : "border border-outline-variant text-on-surface hover:bg-surface-container-low"}`}
-                  >
-                    {p.monthly > plan.monthly ? `Upgrade to ${p.name}` : `Switch to ${p.name}`}
+                ) : allowed.ok ? (
+                  <button type="button" onClick={() => setConfirm(p.key)} className="rounded-sm bg-primary py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+                    {current ? `Upgrade to ${p.name}` : `Choose ${p.name}`}
                   </button>
-                )}
-                {blocked.length > 0 && !isCurrent && (
-                  <p className="font-body text-body-sm text-on-surface-variant">Your clinic is over this plan&apos;s limits: {blocked.join("; ")}.</p>
+                ) : (
+                  <p className="py-2 text-center font-body text-body-sm text-on-surface-variant">{allowed.reason}</p>
                 )}
               </article>
             );
           })}
         </div>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Above {formatCount(maxPro.patientLimit)} active patients, or a group of hospitals:{" "}
+          Above {formatCount(planByKey("max_pro").patientLimit)} active patients, or a group of hospitals:{" "}
           <span className="font-label text-label-lg text-primary">contact us for a custom plan</span>.
         </p>
       </Section>
@@ -189,123 +271,87 @@ export default function PlanSettings() {
         <PlanComparison />
       </Section>
 
-      {/* Payment method */}
-      <Section title="Payment method" description="Charged automatically on each renewal.">
-        <div className="flex flex-col gap-gutter-md sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-gutter-md">
-            <span className="flex h-10 w-14 items-center justify-center rounded-sm border border-outline-variant bg-background">
-              <Icon name="credit_card" className="text-title-lg text-on-surface-variant" />
-            </span>
-            <div>
-              <p className="font-label text-label-lg text-on-surface">Card ending 4242</p>
-              <p className="font-body text-body-sm text-on-surface-variant">Expires 08/2028 · sample data</p>
-            </div>
-          </div>
-          <button type="button" disabled title="Opens the payment provider's secure page once billing is connected" className="rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface disabled:opacity-50">
-            Update payment method
-          </button>
+      {/* Payments */}
+      <Section title="How you pay" description="Each payment covers one period: a month, or a year on the annual plan.">
+        <div className="flex items-center gap-gutter-md">
+          <span className="flex h-10 w-14 items-center justify-center rounded-sm border border-outline-variant bg-background">
+            <Icon name="credit_card" className="text-title-lg text-on-surface-variant" />
+          </span>
+          <p className="font-body text-body-md text-on-surface">Payments are taken by Razorpay in its secure window. Swwasth OS never sees or stores card details.</p>
         </div>
-        <Notice>Card and bank details are entered only on the payment provider&apos;s secure page. Swwasth OS never sees or stores full card numbers.</Notice>
+        <Notice>When a period ends, the plan stays until that date. Pay again to continue. Nothing renews automatically.</Notice>
       </Section>
 
       {/* Billing details */}
       <Section title="Billing details" description="Printed on your subscription invoices." onSave={() => {}}>
         <div className="grid grid-cols-1 gap-gutter-md xl:grid-cols-2">
           <Field label="Billing email" hint="Invoices and payment receipts go here.">
-            <input type="email" value={billing.email} onChange={(e) => setBilling({ ...billing, email: e.target.value })} className={input} />
+            <input type="email" placeholder="accounts@your-clinic.example" className={input} />
           </Field>
           <Field label="Name on invoice">
-            <input value={billing.name} onChange={(e) => setBilling({ ...billing, name: e.target.value })} className={input} />
+            <input placeholder="Your clinic's legal name" className={input} />
           </Field>
           <Field label="Tax ID (optional)">
-            <input value={billing.taxId} onChange={(e) => setBilling({ ...billing, taxId: e.target.value })} placeholder="Not set" className={input} />
+            <input placeholder="Not set" className={input} />
           </Field>
           <Field label="Billing address">
-            <input value={billing.address} onChange={(e) => setBilling({ ...billing, address: e.target.value })} className={input} />
+            <input placeholder="Registered address" className={input} />
           </Field>
         </div>
+        <Notice>Saving billing details is not connected yet.</Notice>
       </Section>
 
-      {/* Invoices */}
-      <section className="card-shadow rounded-lg border border-outline-variant bg-surface" aria-label="Subscription invoices">
+      {/* Transactions */}
+      <section className="card-shadow rounded-lg border border-outline-variant bg-surface" aria-label="Payments">
         <header className="border-b border-outline-variant px-gutter-lg py-gutter-md">
-          <h2 className="font-title text-title-md text-on-surface">Subscription invoices</h2>
-          <p className="font-body text-body-sm text-on-surface-variant">Your payments to Swwasth OS.</p>
+          <h2 className="font-title text-title-md text-on-surface">Payments</h2>
+          <p className="font-body text-body-sm text-on-surface-variant">Your payments to Swwasth OS, newest first.</p>
         </header>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left">
-            <caption className="sr-only">Subscription invoices, newest first</caption>
-            <thead className="bg-background font-label text-label-md text-on-surface-variant">
-              <tr>
-                {["Invoice", "Date", "Plan", "Amount", "Status", ""].map((h, i) => (
-                  <th key={i} scope="col" className={`px-gutter-lg py-gutter-sm font-semibold ${h === "Amount" ? "text-right" : ""}`}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant font-body text-body-md text-on-surface">
-              {paged.pageItems.map((inv) => (
-                <tr key={inv.id}>
-                  <td className="whitespace-nowrap px-gutter-lg py-gutter-sm font-mono text-mono-md">{inv.id}</td>
-                  <td className="whitespace-nowrap px-gutter-lg py-gutter-sm">{inv.date}</td>
-                  <td className="px-gutter-lg py-gutter-sm">{inv.plan}</td>
-                  <td className="px-gutter-lg py-gutter-sm text-right tabular-nums">{formatPrice(inv.amount)}</td>
-                  <td className="px-gutter-lg py-gutter-sm">
-                    <Badge tone="success">Paid</Badge>
-                  </td>
-                  <td className="px-gutter-lg py-gutter-sm text-right">
-                    <button type="button" disabled title="Downloads connect with the backend" aria-label={`Download ${inv.id}`} className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-on-surface-variant disabled:opacity-50">
-                      <Icon name="download" className="text-title-md" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <Pagination p={paged} noun="invoices" />
-      </section>
-
-      {/* Cancel */}
-      <Section title="Cancel subscription">
-        {cancelAt ? (
-          <div className="flex flex-col gap-gutter-sm sm:flex-row sm:items-center sm:justify-between">
-            <p className="font-body text-body-md text-on-surface">Your subscription ends on {cancelAt}. After that your workspace becomes read-only and you can still export your data.</p>
-            <button
-              type="button"
-              onClick={() => {
-                setCancelAt(null);
-                setNotice("Your plan will keep renewing as normal.");
-              }}
-              className="shrink-0 rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover"
-            >
-              Keep my plan
-            </button>
-          </div>
+        {summary && summary.transactions.length === 0 ? (
+          <p className="px-gutter-lg py-gutter-lg font-body text-body-md text-on-surface-variant">No payments yet.</p>
         ) : (
-          <div className="flex flex-col gap-gutter-sm sm:flex-row sm:items-center sm:justify-between">
-            <p className="font-body text-body-md text-on-surface-variant">You keep access until the end of the period you&apos;ve paid for. Your data is never deleted when you cancel.</p>
-            <button type="button" onClick={() => setCancelling(true)} className="shrink-0 rounded-sm border border-error/50 px-gutter-md py-2 font-label text-label-lg text-error hover:bg-error-container/50">
-              Cancel subscription
-            </button>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left">
+              <caption className="sr-only">Payments, newest first</caption>
+              <thead className="bg-background font-label text-label-md text-on-surface-variant">
+                <tr>
+                  {["Reference", "Date", "Plan", "Amount", "Period ends"].map((h, i) => (
+                    <th key={h} scope="col" className={`px-gutter-lg py-gutter-sm font-semibold ${i === 3 ? "text-right" : ""}`}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant font-body text-body-md text-on-surface">
+                {paged.pageItems.map((t) => (
+                  <tr key={t.id}>
+                    <td className="whitespace-nowrap px-gutter-lg py-gutter-sm font-mono text-mono-md">{t.id.slice(0, 8).toUpperCase()}</td>
+                    <td className="whitespace-nowrap px-gutter-lg py-gutter-sm">{dateLabel(t.date)}</td>
+                    <td className="px-gutter-lg py-gutter-sm">
+                      {t.plan} · {t.cycle === "ANNUAL" ? "yearly" : "monthly"}
+                    </td>
+                    <td className="px-gutter-lg py-gutter-sm text-right tabular-nums">₹{formatCount(t.amountInr)}</td>
+                    <td className="whitespace-nowrap px-gutter-lg py-gutter-sm">{t.periodEnd ? dateLabel(t.periodEnd) : "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-      </Section>
+        <Pagination p={paged} noun="payments" />
+      </section>
 
       {/* Change plan dialog */}
       {target && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-on-surface/50 sm:items-center sm:p-gutter-md">
           <div role="dialog" aria-modal="true" aria-labelledby="plan-title" className="saas-shadow w-full max-w-md rounded-t-xl border border-outline-variant bg-surface p-gutter-xl sm:rounded-xl">
             <h2 id="plan-title" className="font-headline text-headline-md text-on-surface">
-              {isUpgrade ? "Upgrade" : "Switch"} to {target.name}?
+              Upgrade to {target.name}?
             </h2>
             <dl className="mt-gutter-md flex flex-col gap-1 rounded-md bg-background p-gutter-md font-body text-body-md">
               <div className="flex justify-between">
                 <dt className="text-on-surface-variant">From</dt>
-                <dd>
-                  {plan.name} · {formatPrice(price(plan))}/month
-                </dd>
+                <dd>{current && currentPlan ? `${currentPlan.name} · ${formatPrice(current.cycle === "ANNUAL" ? currentPlan.annual : currentPlan.monthly)}/month` : "No paid plan"}</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-on-surface-variant">To</dt>
@@ -313,65 +359,33 @@ export default function PlanSettings() {
                   {target.name} · {formatPrice(price(target))}/month
                 </dd>
               </div>
+              <div className="flex justify-between">
+                <dt className="text-on-surface-variant">Pay now</dt>
+                <dd className="font-label text-label-lg tabular-nums">
+                  {formatPrice(cycle === "ANNUAL" ? target.annual * 12 : target.monthly)}
+                  {cycle === "ANNUAL" ? " for 12 months" : " for 1 month"}
+                </dd>
+              </div>
             </dl>
             <p className="mt-gutter-md font-body text-body-md text-on-surface-variant">
-              {isUpgrade
-                ? "Starts today. You pay the difference for the rest of this billing period, then the new price from your next renewal."
-                : `Takes effect on ${RENEWAL}. You keep your current features until then.`}
+              The new plan starts when the payment is confirmed. You pay for the full period of the new plan; unused time on the old plan is not refunded.
             </p>
+            {decision && !decision.ok && (
+              <p role="alert" className="mt-gutter-md rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
+                {decision.reason}
+              </p>
+            )}
+            {payError && (
+              <p role="alert" className="mt-gutter-md rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
+                {payError}
+              </p>
+            )}
             <div className="mt-gutter-lg flex justify-end gap-gutter-sm">
-              <button type="button" onClick={() => setConfirm(null)} className="rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+              <button type="button" disabled={paying} onClick={() => setConfirm(null)} className="rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
                 Not now
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCurrent(target.key);
-                  setConfirm(null);
-                  setNotice(`You're now on ${target.name}. Payment changes apply once billing is connected.`);
-                }}
-                className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover"
-              >
-                Confirm {isUpgrade ? "upgrade" : "change"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Cancel dialog */}
-      {cancelling && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-on-surface/50 sm:items-center sm:p-gutter-md">
-          <div role="dialog" aria-modal="true" aria-labelledby="cancel-title" className="saas-shadow w-full max-w-md rounded-t-xl border border-outline-variant bg-surface p-gutter-xl sm:rounded-xl">
-            <h2 id="cancel-title" className="font-headline text-headline-md text-on-surface">Cancel your subscription?</h2>
-            <ul className="mt-gutter-md flex flex-col gap-gutter-sm font-body text-body-md text-on-surface">
-              <li className="flex gap-2">
-                <Icon name="check_circle" className="text-title-md text-success" />
-                Full access until {RENEWAL}.
-              </li>
-              <li className="flex gap-2">
-                <Icon name="check_circle" className="text-title-md text-success" />
-                Patient records are kept. You can export everything at any time.
-              </li>
-              <li className="flex gap-2">
-                <Icon name="info" className="text-title-md text-on-surface-variant" />
-                Online booking and reminders stop when the plan ends.
-              </li>
-            </ul>
-            <div className="mt-gutter-lg flex justify-end gap-gutter-sm">
-              <button type="button" onClick={() => setCancelling(false)} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
-                Keep my plan
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCancelAt(RENEWAL);
-                  setCancelling(false);
-                  setNotice(`Your subscription will end on ${RENEWAL}.`);
-                }}
-                className="rounded-sm border border-error/50 px-gutter-lg py-2.5 font-label text-label-lg text-error hover:bg-error-container/50"
-              >
-                Cancel at period end
+              <button type="button" disabled={paying || !decision?.ok} onClick={pay} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+                {paying ? "Opening payment…" : `Pay ${formatPrice(cycle === "ANNUAL" ? target.annual * 12 : target.monthly)}`}
               </button>
             </div>
           </div>

@@ -8,6 +8,7 @@ import { Icon, PageHeader } from "../ui";
 export const settingsNav = [
   { href: "/settings/profile", label: "Profile", icon: "person", group: "You" },
   { href: "/settings/notifications", label: "Notifications", icon: "notifications", group: "You" },
+  { href: "/settings/integrations", label: "Integrations", icon: "link", group: "You" },
   { href: "/settings/clinic", label: "Clinic", icon: "local_hospital", group: "Clinic" },
   { href: "/settings/outlets", label: "Outlets", icon: "storefront", group: "Clinic" },
   { href: "/staff", label: "Team and roles", icon: "badge", group: "Clinic" },

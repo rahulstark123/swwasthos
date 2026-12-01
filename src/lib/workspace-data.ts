@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { ROLE_LABELS, navFor, type WorkspaceBranch, type WorkspaceResponse } from "@/lib/workspace-types";
+import { accessFor, subscriptionRowFrom } from "@/lib/billing/access";
 
 /** Owners and administrators work across every branch of the clinic. Other staff see their own branches. */
 const ALL_BRANCH_ROLES = ["OWNER", "ADMIN"];
@@ -24,12 +25,19 @@ export async function getWorkspaceForUser(profileId: string): Promise<WorkspaceR
   if (!membership) return null;
 
   const workspace = membership.workspace;
-  const outlets = ALL_BRANCH_ROLES.includes(membership.role)
-    ? await db.outlet.findMany({
-        where: { workspaceId: workspace.id, archivedAt: null },
-        orderBy: { createdAt: "asc" },
-      })
-    : membership.outlets.map((link) => link.outlet).filter((o) => o.archivedAt === null);
+  // The branches and the subscription do not depend on each other, so they are read together.
+  const [outlets, subscription] = await Promise.all([
+    ALL_BRANCH_ROLES.includes(membership.role)
+      ? db.outlet.findMany({
+          where: { workspaceId: workspace.id, archivedAt: null },
+          orderBy: { createdAt: "asc" },
+        })
+      : Promise.resolve(membership.outlets.map((link) => link.outlet).filter((o) => o.archivedAt === null)),
+    db.subscription.findUnique({
+      where: { workspaceId: workspace.id },
+      select: { plan: true, status: true, currentPeriodEnd: true },
+    }),
+  ]);
 
   const branches: WorkspaceBranch[] = outlets.map((o) => ({
     id: o.id,
@@ -41,7 +49,10 @@ export async function getWorkspaceForUser(profileId: string): Promise<WorkspaceR
     countryCode: o.countryCode,
   }));
 
+  const access = accessFor({ subscription: subscriptionRowFrom(subscription), createdAt: workspace.createdAt, now: new Date() });
+
   return {
+    access: { state: access.state, label: access.label, daysLeft: access.daysLeft, endsOn: access.endsOn },
     profile: {
       id: membership.profile.id,
       name: membership.profile.fullName,

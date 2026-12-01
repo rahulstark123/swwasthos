@@ -4,12 +4,14 @@ import { currentUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { workspaceIdForUser } from "@/lib/workspace";
 import { deleteObject, encryptDocument, objectKey, publicUrl, putObject, safeFileName, sniffType } from "@/lib/storage";
+import { compressAvatar, compressDocumentImage, packFile, type Compressed } from "@/lib/compress";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
 const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const DOCUMENT_TYPES = ["image/png", "image/jpeg", "application/pdf"];
-const AVATAR_MAX = 2 * 1024 * 1024;
+// Raw upload limit. The server shrinks a profile picture to a 512 px WebP (tens of KB) before storing it.
+const AVATAR_MAX = 10 * 1024 * 1024;
 const DOCUMENT_MAX = 10 * 1024 * 1024;
 const DOCUMENT_KINDS = ["LAB_REPORT", "IMAGING", "REFERRAL_LETTER", "PRESCRIPTION", "OTHER"] as const;
 
@@ -37,13 +39,18 @@ export async function POST(request: NextRequest) {
   const real = sniffType(bytes);
 
   if (kind === "avatar") {
-    if (file.size > AVATAR_MAX) return NextResponse.json({ error: "Profile pictures must be under 2 MB." }, { status: 400, headers: NO_STORE });
+    if (file.size > AVATAR_MAX) return NextResponse.json({ error: "Profile pictures must be under 10 MB." }, { status: 400, headers: NO_STORE });
     if (!real || !AVATAR_TYPES.includes(real)) return NextResponse.json({ error: "Profile pictures must be a PNG, JPEG or WebP image." }, { status: 400, headers: NO_STORE });
 
-    const ext = real === "image/png" ? "png" : real === "image/webp" ? "webp" : "jpg";
-    const path = `public/avatars/${user.id}/${randomUUID()}.${ext}`;
+    let avatar: Compressed;
+    try {
+      avatar = await compressAvatar(bytes);
+    } catch {
+      return NextResponse.json({ error: "That image could not be read. Try a different photo." }, { status: 400, headers: NO_STORE });
+    }
+    const path = `public/avatars/${user.id}/${randomUUID()}.${avatar.ext}`;
     const key = objectKey(path);
-    await putObject(key, bytes, real);
+    await putObject(key, avatar.bytes, avatar.type);
 
     const previous = await db.profile.findUnique({ where: { id: user.id }, select: { avatarPath: true } });
     await db.profile.update({ where: { id: user.id }, data: { avatarPath: key } });
@@ -63,12 +70,25 @@ export async function POST(request: NextRequest) {
     const patient = await db.patient.findFirst({ where: { id: patientId, workspaceId }, select: { id: true } });
     if (!patient) return NextResponse.json({ error: "That patient is not part of this clinic." }, { status: 404, headers: NO_STORE });
 
-    const name = safeFileName(file.name);
+    // Compressed first: images are resized and re-encoded, PDFs are gzipped (lossless). Then encrypted.
+    let stored: Compressed;
+    if (real === "application/pdf") {
+      stored = { bytes: packFile(bytes), type: real, ext: "pdf" };
+    } else {
+      try {
+        stored = await compressDocumentImage(bytes, real);
+      } catch {
+        return NextResponse.json({ error: "That image could not be read. Try a different file." }, { status: 400, headers: NO_STORE });
+      }
+    }
+
+    const baseName = safeFileName(file.name).replace(/\.[^.]+$/, "") || "document";
+    const name = `${baseName}.${stored.ext}`;
     const fileId = randomUUID();
     const path = `workspaces/${workspaceId}/patients/${patientId}/documents/${fileId}-${name}`;
     const key = objectKey(path);
     // Encrypted before it leaves the server. The stored type is the real one, kept in the database.
-    await putObject(key, encryptDocument(bytes), "application/octet-stream");
+    await putObject(key, encryptDocument(stored.bytes), "application/octet-stream");
 
     const document = await db.document.create({
       data: {
@@ -77,8 +97,8 @@ export async function POST(request: NextRequest) {
         kind: documentKind as (typeof DOCUMENT_KINDS)[number],
         name,
         storagePath: key,
-        sizeBytes: file.size,
-        mimeType: real,
+        sizeBytes: stored.bytes.length,
+        mimeType: stored.type,
         uploadedById: user.id,
       },
       select: { id: true, name: true, kind: true, sizeBytes: true, mimeType: true, createdAt: true },

@@ -6,16 +6,18 @@ import { useApi } from "@/lib/use-api";
 import { Avatar, Badge, Card, CardHeader, Icon, PageHeader, StatCard } from "@/components/app/ui";
 import { useCurrentOutlet } from "@/components/app/outlet-switcher";
 import { useWorkspace } from "@/components/app/workspace-context";
-import { formatINR } from "@/lib/mock-data";
+import { formatMoney } from "@/lib/money";
+import { useCurrency, useDateFormatter } from "./workspace-context";
 import type { DashboardData } from "@/lib/dashboard-data";
-
-const dayLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 const invoiceTone = { ISSUED: "error", PARTIALLY_PAID: "warning", PAID: "success", DRAFT: "neutral", VOID: "neutral" } as const;
 const invoiceLabel: Record<string, string> = { ISSUED: "Unpaid", PARTIALLY_PAID: "Partly paid", PAID: "Paid", DRAFT: "Draft", VOID: "Void" };
 
 /** Today's numbers for the selected outlet, all from the database. */
 export default function DashboardView() {
+  const currency = useCurrency();
+  const fmtDate = useDateFormatter();
+  const money = (n: number) => formatMoney(n, currency);
   const outlet = useCurrentOutlet();
   const { load } = useWorkspace();
   // Cached: coming back to the dashboard shows the last numbers at once and refreshes them in the background.
@@ -56,10 +58,10 @@ export default function DashboardView() {
           icon="hourglass_top"
           tone="warning"
         />
-        <StatCard label="Collected today" value={stats ? formatINR(stats.collectedToday) : "–"} hint="Payments received today" icon="payments" tone="success" />
+        <StatCard label="Collected today" value={stats ? money(stats.collectedToday) : "–"} hint="Payments received today" icon="payments" tone="success" />
         <StatCard
           label="Outstanding"
-          value={stats ? formatINR(stats.outstanding) : "–"}
+          value={stats ? money(stats.outstanding) : "–"}
           hint={stats ? `${stats.unpaidInvoices} unpaid invoice${stats.unpaidInvoices === 1 ? "" : "s"}` : "Loading"}
           icon="receipt_long"
         />
@@ -113,7 +115,7 @@ export default function DashboardView() {
                     <Link href={`/patients/${f.patientId}`} className="block truncate font-label text-label-lg text-on-surface hover:text-primary">
                       {f.patientName}
                     </Link>
-                    <p className="font-body text-body-sm text-on-surface-variant">Due {dayLabel(f.dueOn)}</p>
+                    <p className="font-body text-body-sm text-on-surface-variant">Due {fmtDate(f.dueOn)}</p>
                   </div>
                   {f.overdue ? <Badge tone="error">Overdue</Badge> : <Icon name="chevron_right" className="text-title-md text-on-surface-variant" />}
                 </li>
@@ -132,7 +134,7 @@ export default function DashboardView() {
                     <p className="truncate font-body text-body-sm text-on-surface-variant">{inv.patientName}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-label text-label-lg tabular-nums text-on-surface">{formatINR(inv.totalInr)}</p>
+                    <p className="font-label text-label-lg tabular-nums text-on-surface">{money(inv.totalInr)}</p>
                     <Badge tone={invoiceTone[inv.status as keyof typeof invoiceTone] ?? "neutral"}>{invoiceLabel[inv.status] ?? inv.status}</Badge>
                   </div>
                 </li>

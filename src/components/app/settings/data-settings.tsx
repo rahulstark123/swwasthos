@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "../ui";
 import { Field, input, Notice, Section, Toggle } from "./settings-ui";
+import { useToast } from "@/components/toast";
 import { CLINIC_SLUG } from "@/lib/booking-data";
 import { clinic } from "@/lib/mock-data";
 import DeletionRequestSection from "./deletion-request";
@@ -19,7 +20,7 @@ const datasets = [
 export default function DataSettings() {
   const [chosen, setChosen] = useState<string[]>(datasets.map((d) => d.key));
   const [format, setFormat] = useState<"csv" | "json">("csv");
-  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const toast = useToast();
   const [privacy, setPrivacy] = useState(
     `${clinic.name} uses your details only to manage your appointments, treatment and bills. We share them only with people involved in your care, or when the law requires it. You can ask to see, correct or export your information at any time.`,
   );
@@ -63,14 +64,13 @@ export default function DataSettings() {
           <button
             type="button"
             disabled={chosen.length === 0}
-            onClick={() => setExportNotice(`Export requested (${chosen.length} item${chosen.length === 1 ? "" : "s"}, ${format.toUpperCase()}). A secure download link is emailed to you once the backend is connected.`)}
+            onClick={() => toast.success(`Export requested (${chosen.length} item${chosen.length === 1 ? "" : "s"}, ${format.toUpperCase()}). A secure download link is emailed to you once the backend is connected.`)}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
           >
             <Icon name="download" className="text-title-md" />
             Request export
           </button>
         </div>
-        {exportNotice && <Notice tone="success">{exportNotice}</Notice>}
       </Section>
 
       <Section title="Privacy notice for patients" description="Shown on your booking page and patient portal. Have it checked against the privacy law where you practise." onSave={() => {}}>

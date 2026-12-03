@@ -1,10 +1,6 @@
 /** Formatting for the patient portal. Plain functions, safe for the server and the browser. */
 
-import { formatCount } from "@/lib/plans";
 
-export function formatINR(rupees: number): string {
-  return `₹${formatCount(Math.round(rupees))}`;
-}
 
 // Dose codes like "1-0-1" mean morning-afternoon-night. Patients get the plain-language version.
 const doseWords: Record<string, string> = {

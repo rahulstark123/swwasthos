@@ -5,7 +5,7 @@ import { Icon } from "@/components/app/ui";
 import { formatCount, MODULE_ROWS, planByKey, PLAN_ORDER, type ModuleRow, type Plan, type PlanCell, type PlanKey } from "@/lib/plans";
 
 function every(f: (p: Plan) => PlanCell): Record<PlanKey, PlanCell> {
-  return { basic: f(planByKey("basic")), growth: f(planByKey("growth")), max_pro: f(planByKey("max_pro")) };
+  return { free: f(planByKey("free")), basic: f(planByKey("basic")), growth: f(planByKey("growth")), max_pro: f(planByKey("max_pro")) };
 }
 
 /** The limits come from the plan data, so the table and the plan cards cannot disagree. */
@@ -16,7 +16,7 @@ const LIMIT_ROWS: ModuleRow[] = [
     label: "Locations",
     values: every((p) => (p.locationLimit === null ? "Unlimited" : p.locationLimit === 1 ? "1 location" : `Up to ${p.locationLimit}`)),
   },
-  { group: "Plan limits", label: "Staff logins", values: every((p) => (p.staffLimit === null ? "Unlimited" : `Up to ${p.staffLimit}`)) },
+  { group: "Plan limits", label: "Staff logins (doctors are unlimited)", values: every((p) => (p.staffLimit === null ? "Unlimited" : `Up to ${p.staffLimit}`)) },
 ];
 
 function CellValue({ value }: { value: PlanCell }) {

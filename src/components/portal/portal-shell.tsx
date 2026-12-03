@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import { Avatar, Icon } from "@/components/app/ui";
 import ClockTimezone from "@/components/app/clock-timezone";
 import { SignOutButton } from "@/components/app/account-menu";
+import RecordSwitcher from "./record-switcher";
 
 /** Who is signed in, from the server. mrn, clinicName and bookingSlug are empty until the login is linked. */
 export type PortalWho = { name: string; mrn: string | null; clinicName: string | null; bookingSlug: string | null };
@@ -14,13 +15,24 @@ export type PortalWho = { name: string; mrn: string | null; clinicName: string |
 // Same layout as the clinic workspace (sidebar + top bar), with patient-only navigation.
 const nav: { href: string; label: string; short: string; icon: string }[] = [
   { href: "/portal", label: "Home", short: "Home", icon: "home" },
+  { href: "/portal/find-doctor", label: "Find a doctor", short: "Find", icon: "search" },
   { href: "/portal/appointments", label: "Appointments", short: "Visits", icon: "event_available" },
   { href: "/portal/prescriptions", label: "Prescriptions", short: "Medicines", icon: "prescriptions" },
   { href: "/portal/health", label: "Health record", short: "Health", icon: "monitor_heart" },
   { href: "/portal/bills", label: "Bills", short: "Bills", icon: "receipt_long" },
 ];
 
-export default function PortalShell({ children, who }: { children: ReactNode; who: PortalWho }) {
+export default function PortalShell({
+  children,
+  who,
+  records,
+  activeId,
+}: {
+  children: ReactNode;
+  who: PortalWho;
+  records: { patientId: string; clinicName: string }[];
+  activeId: string | null;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const isActive = (href: string) => (href === "/portal" ? pathname === "/portal" : pathname === href || pathname.startsWith(`${href}/`));
@@ -31,6 +43,8 @@ export default function PortalShell({ children, who }: { children: ReactNode; wh
         <BrandMark size={32} />
         <span className="whitespace-nowrap font-headline text-title-md text-on-surface">SWWASTH OS</span>
       </Link>
+
+      {records.length > 0 && <RecordSwitcher records={records} activeId={activeId} />}
 
       <nav aria-label="Patient portal" className="flex flex-col gap-1 px-gutter-sm">
         {nav.map((n) => {
@@ -105,12 +119,14 @@ export default function PortalShell({ children, who }: { children: ReactNode; wh
         </header>
 
         <main id="main" className="flex-1 px-gutter-md py-gutter-xl pb-28 md:px-page-margin lg:pb-gutter-xl">
-          <div className="mx-auto flex max-w-[1200px] flex-col gap-gutter-xl">{children}</div>
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-gutter-xl">
+            {children}
+          </div>
         </main>
 
         {/* Mobile bottom navigation */}
         <nav aria-label="Patient portal shortcuts" className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant bg-surface lg:hidden">
-          <ul className="grid grid-cols-5">
+          <ul className="grid" style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}>
             {nav.map((n) => {
               const active = isActive(n.href);
               return (

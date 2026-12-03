@@ -2,18 +2,19 @@
 
 import { useState } from "react";
 import { invalidateApi, useApi } from "@/lib/use-api";
-import { useWorkspace } from "../workspace-context";
+import { useDateFormatter, useWorkspace } from "../workspace-context";
 import { Badge, Icon } from "../ui";
 import { Pagination, usePagination } from "../pagination";
 import { Field, input, Notice, Section } from "./settings-ui";
 import PlanComparison from "@/components/plans/plan-comparison";
+import { useToast } from "@/components/toast";
 import { formatCount, formatPrice, PLANS, planByKey, type Plan, type PlanKey } from "@/lib/plans";
 import { decideChange, type Cycle } from "@/lib/billing/change";
 import type { PlanUsage } from "@/lib/plan-usage";
 
 type CurrentPlan = { plan: PlanKey; cycle: Cycle; status: string; periodEnd: string | null; planName: string };
 type Transaction = { id: string; date: string; plan: string; cycle: Cycle; amountInr: number; currency: string; periodEnd: string | null };
-type Access = { state: "trial" | "paid" | "expired"; label: string; daysLeft: number | null; endsOn: string | null };
+type Access = { state: "trial" | "paid" | "free"; planKey: PlanKey; label: string; daysLeft: number | null; endsOn: string | null };
 type Summary = { keyId: string; access: Access; current: CurrentPlan | null; transactions: Transaction[] };
 
 type RazorpayResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
@@ -40,8 +41,6 @@ function loadCheckout(): Promise<void> {
     document.body.appendChild(script);
   });
 }
-
-const dateLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 function UsageStat({ label, used, limit, failed }: { label: string; used: number | undefined; limit: number | null; failed: boolean }) {
   const ratio = used !== undefined && limit !== null && limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
@@ -70,8 +69,7 @@ export default function PlanSettings() {
   const [cycle, setCycle] = useState<Cycle>("MONTHLY");
   const [confirm, setConfirm] = useState<PlanKey | null>(null);
   const [paying, setPaying] = useState(false);
-  const [payError, setPayError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
 
   // Both through the shared cache. A non-owner gets 403 from /api/billing, shown as a message.
   const billing = useApi<Summary>("/api/billing");
@@ -85,6 +83,7 @@ export default function PlanSettings() {
 
   /** After a payment: the plan, the payments, the sidebar plan box and the AI allowance all changed. */
   const { reload: reloadWorkspace } = useWorkspace();
+  const fmtDate = useDateFormatter();
   const reloadSummary = async () => {
     invalidateApi("/api/assistant");
     invalidateApi("/api/dashboard");
@@ -94,6 +93,8 @@ export default function PlanSettings() {
 
   const current = summary?.current ?? null;
   const currentPlan = current ? planByKey(current.plan) : null;
+  // The limits that apply now. The trial is unlimited; otherwise the paid plan, or the Free plan's limits.
+  const limitsPlan = summary && summary.access.state !== "trial" ? planByKey(summary.access.planKey) : null;
   const price = (p: Plan) => (cycle === "MONTHLY" ? p.monthly : p.annual);
   const target = confirm ? planByKey(confirm) : null;
   const decision = confirm ? decideChange(current, { plan: confirm, cycle }) : null;
@@ -102,7 +103,6 @@ export default function PlanSettings() {
   const pay = async () => {
     if (!confirm) return;
     setPaying(true);
-    setPayError(null);
     try {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
@@ -139,22 +139,22 @@ export default function PlanSettings() {
             const body = await verify.json().catch(() => null);
             if (!verify.ok) throw new Error(body?.error ?? "The payment could not be confirmed.");
             setConfirm(null);
-            setNotice(`You're now on ${body.planName}. Your plan runs until ${dateLabel(body.periodEnd)}.`);
+            toast.success(`You're now on ${body.planName}. Your plan runs until ${fmtDate(body.periodEnd)}.`);
             await reloadSummary();
           } catch (err) {
-            setPayError(err instanceof Error ? err.message : "The payment could not be confirmed.");
+            toast.error(err instanceof Error ? err.message : "The payment could not be confirmed.");
           } finally {
             setPaying(false);
           }
         },
       });
       razorpay.on("payment.failed", (r) => {
-        setPayError(r.error?.description ?? "The payment did not go through. You were not charged for this plan.");
+        toast.error(r.error?.description ?? "The payment did not go through. You were not charged for this plan.");
         setPaying(false);
       });
       razorpay.open();
     } catch (err) {
-      setPayError(err instanceof Error ? err.message : "The payment could not be started. Try again.");
+      toast.error(err instanceof Error ? err.message : "The payment could not be started. Try again.");
       setPaying(false);
     }
   };
@@ -165,7 +165,6 @@ export default function PlanSettings() {
 
   return (
     <>
-      {notice && <Notice tone="success">{notice}</Notice>}
       {loadError && <Notice tone="warning">{loadError}</Notice>}
 
       {/* Current plan */}
@@ -178,11 +177,17 @@ export default function PlanSettings() {
                 Free trial · {summary.access.daysLeft} {summary.access.daysLeft === 1 ? "day" : "days"} left
               </p>
               <p className="font-body text-body-sm text-soft-mint">
-                Every feature and limit is unlocked until {summary.access.endsOn ? dateLabel(summary.access.endsOn) : "the end of the trial"}. Choose a plan before then to keep going.
+                Every feature and limit is unlocked until {summary.access.endsOn ? fmtDate(summary.access.endsOn) : "the end of the trial"}. Choose a plan before then to keep going.
               </p>
             </>
-          ) : summary?.access.state === "expired" && !current ? (
-            <p className="font-headline text-headline-md text-on-primary">Trial ended. Choose a plan to continue.</p>
+          ) : summary?.access.state === "free" ? (
+            <>
+              <p className="font-headline text-headline-md text-on-primary">Free plan</p>
+              <p className="font-body text-body-sm text-soft-mint">
+                {current?.periodEnd ? `Your paid plan ended on ${fmtDate(current.periodEnd)}. ` : "Your trial has ended. "}
+                You can keep using the essentials for free. Upgrade any time for more patients, locations and features.
+              </p>
+            </>
           ) : currentPlan && current ? (
             <>
               <p className="font-headline text-headline-md text-on-primary">
@@ -190,7 +195,7 @@ export default function PlanSettings() {
                 <span className="font-body text-body-md text-soft-mint">/month{current.cycle === "ANNUAL" ? ", billed yearly" : ""}</span>
               </p>
               <p className="font-body text-body-sm text-soft-mint">
-                {current.periodEnd ? `Current period ends ${dateLabel(current.periodEnd)}. Pay again before then to keep this plan.` : "No period set yet."}
+                {current.periodEnd ? `Current period ends ${fmtDate(current.periodEnd)}. Pay again before then to keep this plan.` : "No period set yet."}
               </p>
             </>
           ) : (
@@ -199,9 +204,9 @@ export default function PlanSettings() {
           <p className="mt-1 font-body text-body-sm text-soft-mint">Active patients are those registered or seen in the last 12 months.</p>
         </div>
         <div className="grid grid-cols-3 gap-gutter-md border-t border-primary-hover pt-gutter-md">
-          <UsageStat label="Active patients" used={usage?.activePatients} limit={currentPlan?.patientLimit ?? null} failed={usageFailed} />
-          <UsageStat label="Locations" used={usage?.activeLocations} limit={currentPlan?.locationLimit ?? null} failed={usageFailed} />
-          <UsageStat label="Staff logins" used={usage?.activeStaff} limit={currentPlan?.staffLimit ?? null} failed={usageFailed} />
+          <UsageStat label="Active patients" used={usage?.activePatients} limit={limitsPlan?.patientLimit ?? null} failed={usageFailed} />
+          <UsageStat label="Locations" used={usage?.activeLocations} limit={limitsPlan?.locationLimit ?? null} failed={usageFailed} />
+          <UsageStat label="Staff logins (not doctors)" used={usage?.activeStaff} limit={limitsPlan?.staffLimit ?? null} failed={usageFailed} />
         </div>
       </section>
 
@@ -225,10 +230,12 @@ export default function PlanSettings() {
           </div>
         }
       >
-        <div className="grid grid-cols-1 gap-gutter-md xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-gutter-md md:grid-cols-2 xl:grid-cols-4">
           {PLANS.map((p) => {
-            const isCurrent = current?.plan === p.key && current?.cycle === cycle;
-            const allowed = decideChange(current, { plan: p.key, cycle });
+            // The Free plan is where a clinic lands when the trial ends. It is not bought, so it has no button.
+            const isFree = p.key === "free";
+            const isCurrent = isFree ? summary?.access.state === "free" : current?.plan === p.key && current?.cycle === cycle;
+            const allowed = isFree ? null : decideChange(current, { plan: p.key, cycle });
             return (
               <article key={p.key} className={`flex flex-col gap-gutter-sm rounded-md border p-gutter-md ${isCurrent ? "border-2 border-primary bg-soft-mint/40" : "border-outline-variant"}`}>
                 <div className="flex items-center justify-between">
@@ -250,12 +257,14 @@ export default function PlanSettings() {
                 </ul>
                 {isCurrent ? (
                   <p className="py-2 text-center font-label text-label-lg text-on-surface-variant">Your plan</p>
-                ) : allowed.ok ? (
+                ) : isFree ? (
+                  <p className="py-2 text-center font-body text-body-sm text-on-surface-variant">Included after the free trial</p>
+                ) : allowed?.ok ? (
                   <button type="button" onClick={() => setConfirm(p.key)} className="rounded-sm bg-primary py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
                     {current ? `Upgrade to ${p.name}` : `Choose ${p.name}`}
                   </button>
                 ) : (
-                  <p className="py-2 text-center font-body text-body-sm text-on-surface-variant">{allowed.reason}</p>
+                  <p className="py-2 text-center font-body text-body-sm text-on-surface-variant">{allowed?.reason}</p>
                 )}
               </article>
             );
@@ -326,12 +335,12 @@ export default function PlanSettings() {
                 {paged.pageItems.map((t) => (
                   <tr key={t.id}>
                     <td className="whitespace-nowrap px-gutter-lg py-gutter-sm font-mono text-mono-md">{t.id.slice(0, 8).toUpperCase()}</td>
-                    <td className="whitespace-nowrap px-gutter-lg py-gutter-sm">{dateLabel(t.date)}</td>
+                    <td className="whitespace-nowrap px-gutter-lg py-gutter-sm">{fmtDate(t.date)}</td>
                     <td className="px-gutter-lg py-gutter-sm">
                       {t.plan} · {t.cycle === "ANNUAL" ? "yearly" : "monthly"}
                     </td>
                     <td className="px-gutter-lg py-gutter-sm text-right tabular-nums">₹{formatCount(t.amountInr)}</td>
-                    <td className="whitespace-nowrap px-gutter-lg py-gutter-sm">{t.periodEnd ? dateLabel(t.periodEnd) : "–"}</td>
+                    <td className="whitespace-nowrap px-gutter-lg py-gutter-sm">{t.periodEnd ? fmtDate(t.periodEnd) : "–"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -373,11 +382,6 @@ export default function PlanSettings() {
             {decision && !decision.ok && (
               <p role="alert" className="mt-gutter-md rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
                 {decision.reason}
-              </p>
-            )}
-            {payError && (
-              <p role="alert" className="mt-gutter-md rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-                {payError}
               </p>
             )}
             <div className="mt-gutter-lg flex justify-end gap-gutter-sm">

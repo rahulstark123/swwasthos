@@ -3,6 +3,7 @@
 export type PatientRow = {
   id: string;
   mrn: string;
+  portalCode: string | null; // permanent 8-digit code the patient enters once to link their login
   name: string;
   sex: string; // "Female", "Male", "Other", or "" when not recorded
   age: number | null;

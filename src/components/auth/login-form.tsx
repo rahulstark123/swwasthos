@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useActionState, useState, type ChangeEvent, type FocusEvent, type FormEvent } from "react";
+import { useActionState, useEffect, useState, type ChangeEvent, type FocusEvent, type FormEvent } from "react";
 import { signInAction } from "@/lib/auth/actions";
 import { emailError, signInPasswordError, validateSignIn, type FieldErrors } from "@/lib/auth/validation";
+import { useToast } from "@/components/toast";
 import { AuthShell, FieldError, fieldLabel, inputClass, primaryButton, type AuthAudience } from "./auth-shell";
 import AuthTransition from "./auth-transition";
 import GoogleButton, { OrDivider } from "./google-button";
@@ -36,7 +37,16 @@ export default function LoginForm({ initialAudience = "clinic", urlError = null 
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
   const [state, formAction, pending] = useActionState(signInAction, null);
   const hydrated = useHydrated();
+  const toast = useToast();
   const isClinic = audience === "clinic";
+
+  // A failed sign-in, and a failure sent back in the URL, are shown as toasts.
+  useEffect(() => {
+    if (state?.error) toast.error(state.error);
+  }, [state, toast]);
+  useEffect(() => {
+    if (urlError && URL_ERRORS[urlError]) toast.error(URL_ERRORS[urlError]);
+  }, [urlError, toast]);
 
   const errorFor = (key: "email" | "password") => clientErrors[key] ?? state?.fieldErrors?.[key];
   const emailMessage = errorFor("email");
@@ -121,13 +131,6 @@ export default function LoginForm({ initialAudience = "clinic", urlError = null 
         </div>
       </fieldset>
 
-      {(state?.error || (urlError && URL_ERRORS[urlError])) && (
-        <p role="alert" className="mb-gutter-md flex items-start gap-2 rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-          <span className="material-symbols-outlined text-title-md" aria-hidden="true">error</span>
-          {state?.error ?? (urlError ? URL_ERRORS[urlError] : "")}
-        </p>
-      )}
-
       <GoogleButton audience={audience} intent="signin" label="Sign in with Google" />
 
       <div className="my-gutter-lg"><OrDivider /></div>
@@ -158,12 +161,7 @@ export default function LoginForm({ initialAudience = "clinic", urlError = null 
 
         <div className="flex flex-col gap-1.5">
           <label className={fieldLabel}>
-            <span className="flex items-center justify-between">
-              {"Password"}
-              <Link href="#" className="font-label text-label-md text-primary underline underline-offset-4">
-                {"Forgot password?"}
-              </Link>
-            </span>
+            {"Password"}
             <span className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -189,6 +187,10 @@ export default function LoginForm({ initialAudience = "clinic", urlError = null 
             </span>
           </label>
           <FieldError id="login-password-error" message={passwordMessage} />
+          {/* Below the password field, so Tab goes from Email straight to Password. */}
+          <Link href="#" className="self-end font-label text-label-md text-primary underline underline-offset-4">
+            {"Forgot password?"}
+          </Link>
         </div>
 
         <button type="submit" disabled={pending || !hydrated} className={primaryButton}>

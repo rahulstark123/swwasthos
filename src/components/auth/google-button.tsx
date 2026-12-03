@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useToast } from "@/components/toast";
 
 /**
  * "Continue with Google". The browser starts Google's sign-in through Supabase, and Google sends the
@@ -9,11 +10,10 @@ import { createClient } from "@/lib/supabase/client";
  */
 export default function GoogleButton({ audience, intent, label }: { audience: "clinic" | "patient"; intent: "signin" | "signup"; label: string }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   const start = async () => {
     setBusy(true);
-    setError(null);
     try {
       const supabase = createClient();
       const redirectTo = `${window.location.origin}/auth/callback?audience=${audience}&intent=${intent}`;
@@ -24,7 +24,7 @@ export default function GoogleButton({ audience, intent, label }: { audience: "c
       if (oauthError || !data.url) throw new Error(oauthError?.message ?? "no url");
       window.location.assign(data.url);
     } catch {
-      setError("Google sign-in is not available right now. Use your email and password, or try again.");
+      toast.error("Google sign-in is not available right now. Use your email and password, or try again.");
       setBusy(false);
     }
   };
@@ -45,11 +45,6 @@ export default function GoogleButton({ audience, intent, label }: { audience: "c
         </svg>
         {busy ? "Opening Google…" : label}
       </button>
-      {error && (
-        <p role="alert" className="font-body text-body-sm text-error">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

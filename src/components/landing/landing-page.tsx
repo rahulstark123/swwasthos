@@ -3,6 +3,7 @@
 import BrandMark from "@/components/brand/brand-mark";
 import Link from "next/link";
 import { useState } from "react";
+import { useToast } from "@/components/toast";
 import { sendDemoRequest } from "./demo-request";
 import {
   faqs,
@@ -99,10 +100,9 @@ export default function LandingPage() {
   const [demoOpen, setDemoOpen] = useState(false);
   const [demoSent, setDemoSent] = useState(false);
   const [heroSent, setHeroSent] = useState(false);
+  const toast = useToast();
   const [heroBusy, setHeroBusy] = useState(false);
-  const [heroError, setHeroError] = useState<string | null>(null);
   const [demoBusy, setDemoBusy] = useState(false);
-  const [demoError, setDemoError] = useState<string | null>(null);
   const [activeSpec, setActiveSpec] = useState<(typeof specialties)[number]["id"]>("gp");
   const [annual, setAnnual] = useState(false);
 
@@ -244,7 +244,6 @@ export default function LandingPage() {
                     if (heroBusy) return;
                     const data = new FormData(e.currentTarget);
                     setHeroBusy(true);
-                    setHeroError(null);
                     const result = await sendDemoRequest({
                       source: "hero",
                       name: String(data.get("firstName") ?? ""),
@@ -252,7 +251,7 @@ export default function LandingPage() {
                     });
                     setHeroBusy(false);
                     if (result.ok) setHeroSent(true);
-                    else setHeroError(result.error);
+                    else toast.error(result.error);
                   }}
                   className="card-shadow flex flex-col items-stretch gap-2 rounded-lg border border-outline-variant bg-surface p-2 focus-within:border-emerald sm:flex-row sm:items-center"
                 >
@@ -285,11 +284,6 @@ export default function LandingPage() {
                     <span>{heroBusy ? "Sending…" : "Get Free Demo"}</span>
                     <MaterialIcon name="arrow_forward" className="text-title-md" />
                   </button>
-                  {heroError && (
-                    <p role="alert" className="basis-full px-3 pb-1 font-body text-body-sm text-error">
-                      {heroError}
-                    </p>
-                  )}
                 </form>
               )}
 
@@ -689,7 +683,7 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 items-stretch gap-gutter-lg lg:grid-cols-3">
+            <div className="grid grid-cols-1 items-stretch gap-gutter-lg md:grid-cols-2 xl:grid-cols-4">
               {plans.map((p) => (
                 <article
                   key={p.key}
@@ -722,17 +716,30 @@ export default function LandingPage() {
                       ))}
                     </ul>
                   </div>
-                  <button
-                    type="button"
-                    onClick={openDemo}
-                    className={`w-full rounded-sm py-3 font-label text-label-lg transition-colors duration-state-change ${
-                      p.featured
-                        ? "bg-primary text-on-primary hover:bg-primary-hover"
-                        : "border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low"
-                    }`}
-                  >
-                    {p.cta}
-                  </button>
+                  {p.href ? (
+                    <Link
+                      href={p.href}
+                      className={`block w-full rounded-sm py-3 text-center font-label text-label-lg transition-colors duration-state-change ${
+                        p.featured
+                          ? "bg-primary text-on-primary hover:bg-primary-hover"
+                          : "border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low"
+                      }`}
+                    >
+                      {p.cta}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={openDemo}
+                      className={`w-full rounded-sm py-3 font-label text-label-lg transition-colors duration-state-change ${
+                        p.featured
+                          ? "bg-primary text-on-primary hover:bg-primary-hover"
+                          : "border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low"
+                      }`}
+                    >
+                      {p.cta}
+                    </button>
+                  )}
                 </article>
               ))}
             </div>
@@ -906,7 +913,6 @@ export default function LandingPage() {
                   if (demoBusy) return;
                   const data = new FormData(e.currentTarget);
                   setDemoBusy(true);
-                  setDemoError(null);
                   const result = await sendDemoRequest({
                     source: "demo-modal",
                     organisation: String(data.get("organisation") ?? ""),
@@ -915,13 +921,13 @@ export default function LandingPage() {
                   });
                   setDemoBusy(false);
                   if (result.ok) setDemoSent(true);
-                  else setDemoError(result.error);
+                  else toast.error(result.error);
                 }}
                 className="flex flex-col gap-gutter-md"
               >
                 <label className="flex flex-col gap-1 font-label text-label-md text-on-surface">
                   Facility or Hospital Name
-                  <input required placeholder="e.g. Sanjeevani Health" className="rounded-sm border border-outline-variant bg-background px-3 py-2 font-body text-body-md text-on-surface focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20" />
+                  <input required name="organisation" placeholder="e.g. Sanjeevani Health" className="rounded-sm border border-outline-variant bg-background px-3 py-2 font-body text-body-md text-on-surface focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20" />
                 </label>
                 <label className="flex flex-col gap-1 font-label text-label-md text-on-surface">
                   Your Name
@@ -934,11 +940,6 @@ export default function LandingPage() {
                 <button type="submit" className="w-full rounded-sm bg-primary py-3 font-label text-label-lg text-on-primary hover:bg-primary-hover">
                   {demoBusy ? "Sending…" : "Request Free Walkthrough"}
                 </button>
-                {demoError && (
-                  <p role="alert" className="font-body text-body-sm text-error">
-                    {demoError}
-                  </p>
-                )}
               </form>
             )}
           </div>

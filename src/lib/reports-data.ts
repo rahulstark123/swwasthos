@@ -2,6 +2,7 @@
  * Reports: the shapes and helpers shared by the server (which counts from clinic records) and the reports
  * screen. No sample data: every number comes from /api/reports.
  */
+import { formatClinicDate } from "@/lib/date-format";
 
 export type ReportTotals = {
   visits: number;
@@ -51,12 +52,10 @@ export function shiftDate(iso: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
-export function dayLabel(iso: string) {
+/** A day in the clinic's date format, e.g. "30/11/2026". */
+export function dayLabel(iso: string, format: string) {
   if (!iso) return "";
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return formatClinicDate(iso, format);
 }
 
-export const formatMoney = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
-export const formatMoneyCompact = (n: number) =>
-  n >= 100000 ? `₹${(n / 100000).toFixed(n >= 1000000 ? 0 : 1)}L` : n >= 1000 ? `₹${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `₹${Math.round(n)}`;
 export const pct = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);

@@ -29,10 +29,12 @@ export function Section({
   description?: string;
   children: ReactNode;
   saveLabel?: string;
-  onSave?: () => void;
+  /** Resolves to false when the save failed, so the "Saved" message is not shown. */
+  onSave?: () => void | Promise<boolean | void>;
   action?: ReactNode;
 }) {
   const [saved, setSaved] = useState(false);
+  const [pending, setPending] = useState(false);
   return (
     <section className="card-shadow rounded-lg border border-outline-variant bg-surface" aria-label={title}>
       <header className="flex flex-col gap-gutter-sm border-b border-outline-variant px-gutter-lg py-gutter-md sm:flex-row sm:items-start sm:justify-between">
@@ -61,13 +63,19 @@ export function Section({
           )}
           <button
             type="button"
-            onClick={() => {
-              onSave();
-              setSaved(true);
+            disabled={pending}
+            onClick={async () => {
+              setPending(true);
+              try {
+                const outcome = await onSave();
+                if (outcome !== false) setSaved(true);
+              } finally {
+                setPending(false);
+              }
             }}
-            className="rounded-sm bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover"
+            className="rounded-sm bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60"
           >
-            {saveLabel}
+            {pending ? "Saving…" : saveLabel}
           </button>
         </footer>
       )}

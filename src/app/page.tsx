@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LandingPage from "@/components/landing/landing-page";
+import TawkChat from "@/components/landing/tawk-chat";
 import { faqs, features } from "@/components/landing/landing-data";
 import { PLANS } from "@/lib/plans";
 import { HOME_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl, jsonLd } from "@/lib/site";
@@ -76,6 +77,7 @@ export default function Page() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
       <LandingPage />
+      <TawkChat />
     </>
   );
 }

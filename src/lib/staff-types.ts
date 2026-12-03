@@ -13,6 +13,7 @@ export type StaffMemberRow = {
   speciality: string | null;
   status: StaffStatus;
   branches: string[];
+  phone: string | null; // E.164, for the edit form
   joinedAt: string; // ISO date
   isYou: boolean;
   canChange: boolean; // whether this person's status can be changed by the viewer

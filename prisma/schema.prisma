@@ -7,7 +7,8 @@
 // - Patients and their clinical records belong to the workspace and are shared across its outlets.
 // - Auth: Supabase Auth owns users (auth.users). Profile.id equals the Supabase auth user id.
 //   Clinic staff join a workspace through Membership (role + outlet access).
-//   Patients sign in to the portal through PatientAccount, linked to exactly one Patient.
+//   Patients sign in to the portal through PatientAccount. One login can be linked to several Patient records,
+//   one per clinic or doctor.
 // - Money is stored as Decimal(12,2) with the workspace's currency.
 // - Signed consultations are never edited; corrections are added as addenda.
 // - Things Prisma cannot express are added later as raw SQL migrations:
@@ -105,6 +106,19 @@ enum PaymentMethod {
   OTHER
 }
 
+/// Online payment for a visit booked on the public page. Only for services set to "pay online when booking".
+enum AppointmentPaymentStatus {
+  NOT_REQUIRED
+  AWAITING_PAYMENT
+  PROOF_SUBMITTED // UPI: the patient uploaded a screenshot; the clinic checks it
+  PAID
+}
+
+enum OnlinePaymentMethod {
+  RAZORPAY
+  UPI
+}
+
 enum DocumentKind {
   LAB_REPORT
   IMAGING
@@ -159,6 +173,7 @@ model Workspace {
   address         String?
   logoPath        String? // Supabase Storage path
   currency        String        @default("INR") @db.Char(3) // ISO 4217
+  dateFormat      String        @default("DD/MM/YYYY") // DD/MM/YYYY, MM/DD/YYYY or YYYY-MM-DD; shown to everyone in the clinic
   timeZone        String        @default("Asia/Kolkata") // IANA zone used for clinic-local times
   bookingSlug     String?       @unique // public booking page address; null until the clinic creates it
   letterhead      Json? // header, footer, showLogo, showSignature, showQr
@@ -167,42 +182,48 @@ model Workspace {
   createdAt       DateTime      @default(now()) @db.Timestamptz(6)
   updatedAt       DateTime      @updatedAt @db.Timestamptz(6)
 
-  outlets            Outlet[]
-  deletionRequests   DeletionRequest[]
-  billingTransactions BillingTransaction[]
+  outlets                Outlet[]
+  supportTickets         SupportTicket[]
+  supportMessages        SupportMessage[]
+  deletionRequests       DeletionRequest[]
+  billingTransactions    BillingTransaction[]
   integrationConnections IntegrationConnection[]
-  patientInvites     PatientInvite[]
-  aiUsage            AiUsage[]
-  memberships        Membership[]
-  invitations        Invitation[]
-  patients           Patient[]
-  encounters         Encounter[]
-  bookingTypes       BookingType[]
-  appointments       Appointment[]
-  queueEntries       QueueEntry[]
-  invoices           Invoice[]
-  auditLogs          AuditLog[]
-  subscription       Subscription?
-  notificationPrefs  NotificationPreference[]
-  membershipOutlets  MembershipOutlet[]
-  doctorProfiles     DoctorProfile[]
-  patientAccounts    PatientAccount[]
-  allergies          Allergy[]
-  problems           Problem[]
-  medications        Medication[]
-  vitalsReadings     VitalsReading[]
-  labResults         LabResult[]
-  documents          Document[]
-  diagnoses          Diagnosis[]
-  prescriptions      Prescription[]
-  prescriptionItems  PrescriptionItem[]
-  addenda            Addendum[]
-  bookingTypeOutlets BookingTypeOutlet[]
-  availabilityRules  AvailabilityRule[]
-  bookingRuleSets    BookingRuleSet[]
-  timeOffs           TimeOff[]
-  invoiceItems       InvoiceItem[]
-  payments           Payment[]
+  patientInvites         PatientInvite[]
+  aiUsage                AiUsage[]
+  memberships            Membership[]
+  invitations            Invitation[]
+  patients               Patient[]
+  encounters             Encounter[]
+  bookingTypes           BookingType[]
+  appointments           Appointment[]
+  queueEntries           QueueEntry[]
+  invoices               Invoice[]
+  auditLogs              AuditLog[]
+  subscription           Subscription?
+  notificationPrefs      NotificationPreference[]
+  membershipOutlets      MembershipOutlet[]
+  doctorProfiles         DoctorProfile[]
+  patientAccounts        PatientAccount[]
+  allergies              Allergy[]
+  problems               Problem[]
+  medications            Medication[]
+  vitalsReadings         VitalsReading[]
+  labResults             LabResult[]
+  documents              Document[]
+  diagnoses              Diagnosis[]
+  prescriptions          Prescription[]
+  prescriptionItems      PrescriptionItem[]
+  addenda                Addendum[]
+  bookingTypeOutlets     BookingTypeOutlet[]
+  availabilityRules      AvailabilityRule[]
+  bookingRuleSets        BookingRuleSet[]
+  timeOffs               TimeOff[]
+  invoiceItems           InvoiceItem[]
+  payments               Payment[]
+  staffNotifications     StaffNotification[]
+  notificationSettings   NotificationSetting[]
+  razorpayAccount        RazorpayAccount?
+  paymentSettings        PaymentSettings?
 
   @@map("workspaces")
 }
@@ -255,7 +276,7 @@ model Profile {
   updatedAt  DateTime @updatedAt @db.Timestamptz(6)
 
   memberships    Membership[]
-  patientAccount PatientAccount?
+  patientAccounts PatientAccount[]
   intake         PatientIntake?
   auditLogs      AuditLog[]
 
@@ -264,19 +285,21 @@ model Profile {
 
 /// A staff member's place in a clinic. One person can belong to several clinics.
 model Membership {
-  workspaceId Int
-  id          String             @id @default(uuid()) @db.Uuid
-  profileId   String             @db.Uuid
-  role        Role
-  status      MembershipStatus   @default(ACTIVE)
-  department  String?
-  onboardedAt DateTime?          @db.Timestamptz(6) // set when the clinic setup wizard is finished
-  createdAt   DateTime           @default(now()) @db.Timestamptz(6)
-  updatedAt   DateTime           @updatedAt @db.Timestamptz(6)
-  workspace   Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  profile     Profile            @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  outlets     MembershipOutlet[]
-  doctor      DoctorProfile?
+  workspaceId   Int
+  id            String              @id @default(uuid()) @db.Uuid
+  profileId     String              @db.Uuid
+  role          Role
+  status        MembershipStatus    @default(ACTIVE)
+  department    String?
+  onboardedAt   DateTime?           @db.Timestamptz(6) // set when the clinic setup wizard is finished
+  createdAt     DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime            @updatedAt @db.Timestamptz(6)
+  workspace     Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  profile       Profile             @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  outlets       MembershipOutlet[]
+  doctor        DoctorProfile?
+  notifications StaffNotification[]
+  notificationSetting NotificationSetting?
 
   @@unique([workspaceId, profileId])
   @@index([profileId])
@@ -352,6 +375,7 @@ model Patient {
   workspaceId       Int
   id                String          @id @default(uuid()) @db.Uuid
   mrn               String // clinic patient ID, e.g. SW-000124
+  portalCode        String?         @unique @db.Char(8) // permanent 8-digit code; the patient enters it once to link their portal login
   fullName          String
   dateOfBirth       DateTime?       @db.Date
   sex               Sex             @default(UNKNOWN)
@@ -390,13 +414,14 @@ model PatientAccount {
   workspaceId Int
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   patientId   String    @id @db.Uuid
-  profileId   String    @unique @db.Uuid
+  profileId   String    @db.Uuid
   createdAt   DateTime  @default(now()) @db.Timestamptz(6)
 
   patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId])
+  @@index([profileId])
   @@map("patient_accounts")
 }
 
@@ -643,6 +668,10 @@ model BookingType {
   requiresApproval Boolean             @default(false)
   active           Boolean             @default(true)
   paymentMode      BookingPaymentMode  @default(AT_CLINIC) // pay online when booking, or at the clinic
+  acceptsRazorpay  Boolean             @default(false) // online payment through the clinic's Razorpay account
+  acceptsUpi       Boolean             @default(false) // patient pays to a UPI ID and/or QR code
+  upiId            String?
+  upiQr            String? // QR code image, compressed, as a data URL
   videoProvider    VideoProvider? // set when the service offers video visits
   createdAt        DateTime            @default(now()) @db.Timestamptz(6)
   updatedAt        DateTime            @updatedAt @db.Timestamptz(6)
@@ -736,6 +765,19 @@ model Appointment {
   note          String?
   consentAt     DateTime?         @db.Timestamptz(6)
   cancelledAt   DateTime?         @db.Timestamptz(6)
+  // Online payment (booked with "pay online"). Unused for visits paid at the clinic.
+  paymentStatus       AppointmentPaymentStatus @default(NOT_REQUIRED)
+  paymentMethod       OnlinePaymentMethod?
+  paymentAmount       Decimal?                 @db.Decimal(12, 2)
+  paymentCurrency     String?                  @db.Char(3)
+  paymentTokenHash    String?                  @unique // SHA-256 of the token the patient's browser holds. The token itself is never stored.
+  razorpayOrderId     String?                  @unique
+  razorpayPaymentId   String?
+  paymentProof        String? // UPI screenshot, compressed, as a data URL
+  paymentReference    String? // UPI transaction reference the patient typed, optional
+  paymentProofAt      DateTime?                @db.Timestamptz(6)
+  paymentReceivedAt   DateTime?                @db.Timestamptz(6)
+  paymentReceivedById String?                  @db.Uuid // Profile id of the person who confirmed the payment
   createdAt     DateTime          @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime          @updatedAt @db.Timestamptz(6)
   workspace     Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -751,6 +793,7 @@ model Appointment {
   @@index([doctorId, startsAt])
   @@index([outletId, startsAt])
   @@index([workspaceId, status, startsAt])
+  @@index([workspaceId, paymentStatus])
   @@index([workspaceId])
   @@map("appointments")
 }
@@ -1030,6 +1073,73 @@ model NotificationPreference {
   @@map("notification_preferences")
 }
 
+/// The clinic's own Razorpay account. Patient payments taken through it settle to the bank account set in that
+/// Razorpay dashboard, so the money goes to the clinic, not to Swwasth. The key secret is encrypted on the server
+/// (AES-256-GCM) and never sent back to the browser. One row per clinic.
+model RazorpayAccount {
+  workspaceId Int       @id
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  keyId       String
+  keySecret   Bytes // encrypted
+  mode        String // "test" or "live", from the key prefix
+  connectedBy String    @db.Uuid // profile id of the owner or administrator who connected it
+  connectedAt DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(6)
+  // Webhook: Razorpay calls /api/webhooks/razorpay/<webhookToken> and signs each event with webhookSecret.
+  webhookToken  String? @unique
+  webhookSecret Bytes? // encrypted
+
+  @@map("razorpay_accounts")
+}
+
+/// The clinic's saved UPI details (Settings > Integrations > UPI). New booking types start with them.
+model PaymentSettings {
+  workspaceId Int       @id
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  upiId       String?
+  upiQr       String? // QR code image, compressed, as a data URL
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@map("payment_settings")
+}
+
+/// Which alerts one staff member wants (Settings > Notifications). No row means the defaults.
+model NotificationSetting {
+  workspaceId  Int
+  workspace    Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  id           String     @id @default(uuid()) @db.Uuid
+  membershipId String     @unique @db.Uuid
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  newBooking   Boolean    @default(true)
+  approval     Boolean    @default(true)
+  cancellation Boolean    @default(true)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(6)
+
+  @@index([workspaceId])
+  @@map("notification_settings")
+}
+
+/// An in-app alert for one staff member, made when something they asked to hear about happens.
+/// Written by the server only. Read state belongs to the recipient.
+model StaffNotification {
+  workspaceId  Int
+  workspace    Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  id           String     @id @default(uuid()) @db.Uuid
+  membershipId String     @db.Uuid
+  kind         String // new_booking or approval
+  title        String
+  body         String?
+  href         String? // where the bell link goes, e.g. /appointments
+  readAt       DateTime?  @db.Timestamptz(6)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(6)
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@index([membershipId, createdAt])
+  @@index([workspaceId])
+  @@map("staff_notifications")
+}
+
 /// Append-only. Writes come from the server; updates and deletes are blocked in SQL.
 model AuditLog {
   workspaceId Int
@@ -1078,4 +1188,57 @@ model PatientIntake {
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@map("patient_intakes")
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_FOR_YOU
+  RESOLVED
+}
+
+enum SupportTicketPriority {
+  LOW
+  NORMAL
+  URGENT
+}
+
+/// A help request a clinic sends to Swwasth OS support. Replies are kept on the ticket.
+model SupportTicket {
+  workspaceId  Int
+  id           String                @id @default(uuid()) @db.Uuid
+  number       String                @unique // e.g. TK-1001, shown to the clinic
+  subject      String
+  category     String
+  priority     SupportTicketPriority @default(NORMAL)
+  status       SupportTicketStatus   @default(OPEN)
+  contactName  String
+  contactPhone String?
+  createdById  String                @db.Uuid // Profile id
+  createdAt    DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime              @updatedAt @db.Timestamptz(6)
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  messages  SupportMessage[]
+
+  @@index([workspaceId, updatedAt])
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  workspaceId     Int
+  id              String         @id @default(uuid()) @db.Uuid
+  ticketId        String         @db.Uuid
+  fromSupport     Boolean        @default(false) // true when Swwasth OS support wrote it
+  authorName      String
+  authorProfileId String?        @db.Uuid
+  body            String
+  createdAt       DateTime       @default(now()) @db.Timestamptz(6)
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@index([workspaceId])
+  @@map("support_messages")
 }

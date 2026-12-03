@@ -9,11 +9,14 @@ import ClockTimezone from "./clock-timezone";
 import { SignOutButton } from "./account-menu";
 import OutletSwitcher from "./outlet-switcher";
 import GlobalSearch from "./global-search";
+import NotificationBell from "./notification-bell";
 import AssistantButton from "./assistant-button";
+import DoctorTools from "./doctor-tools";
 import { PageSkeleton, Skeleton, SkeletonNav } from "./skeleton";
-import { useWorkspace } from "./workspace-context";
+import { useDateFormatter, useWorkspace } from "./workspace-context";
 import { MOBILE_NAV_HREFS } from "@/lib/workspace-types";
 import OfflineBanner from "./offline-banner";
+import HelpMenu from "./help-menu";
 
 type NavItem = { href: string; label: string; icon: string; soon?: boolean };
 
@@ -59,6 +62,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   // The menu comes from the signed-in person's role (see /api/workspace). Skeletons show until it loads.
   const { load, reload } = useWorkspace();
+  const fmtDate = useDateFormatter();
   const ready = load.status === "ready" ? load.data : null;
   const visibleNav = ready ? nav.filter((item) => ready.nav.includes(item.href)) : [];
   const visibleMobile = ready ? nav.filter((item) => MOBILE_NAV_HREFS.includes(item.href) && ready.nav.includes(item.href)) : [];
@@ -93,9 +97,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         {ready && (
           <Link
             href="/settings/plan"
-            className={`flex flex-col gap-0.5 rounded-md border px-gutter-md py-2 hover:border-outline ${
-              ready.access.state === "expired" ? "border-error/50 bg-error-container/40" : "border-outline-variant bg-surface-container-low"
-            }`}
+            className="flex flex-col gap-0.5 rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-2 hover:border-outline"
           >
             <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Your plan</span>
             <span className="font-label text-label-lg text-on-surface">{ready.access.label}</span>
@@ -103,8 +105,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
               {ready.access.state === "trial" && ready.access.daysLeft !== null
                 ? `${ready.access.daysLeft} ${ready.access.daysLeft === 1 ? "day" : "days"} left · no limits`
                 : ready.access.state === "paid" && ready.access.endsOn
-                  ? `Runs until ${new Date(`${ready.access.endsOn}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`
-                  : "Choose a plan to keep going"}
+                  ? `Runs until ${fmtDate(ready.access.endsOn)}`
+                  : "Upgrade for more patients and features"}
             </span>
           </Link>
         )}
@@ -185,14 +187,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <ClockTimezone />
           </div>
           <div className="flex items-center gap-gutter-sm">
-            <Link
-              href="/support"
-              aria-label="Support"
-              title="Support"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:bg-surface-container-low hover:text-on-surface"
-            >
-              <Icon name="support_agent" className="text-title-md" />
-            </Link>
+            <HelpMenu />
+            <NotificationBell />
             <GlobalSearch />
             {ready && <AssistantButton />}
             <Link
@@ -209,6 +205,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <main id="main" className="flex-1 px-gutter-md py-gutter-xl pb-28 md:px-page-margin lg:pb-gutter-xl">
           <div className="mx-auto flex max-w-[1200px] flex-col gap-gutter-xl">{content}</div>
         </main>
+
+        {ready && <DoctorTools />}
 
         {/* Mobile bottom navigation */}
         <nav aria-label="Mobile" aria-busy={!ready} className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant bg-surface lg:hidden">

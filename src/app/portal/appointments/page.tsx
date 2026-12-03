@@ -20,6 +20,7 @@ export default async function PortalAppointmentsPage() {
       doctors={view.doctors}
       upcoming={view.upcoming}
       past={view.past}
+      dateFormat={view.patient.dateFormat}
     />
   );
 }

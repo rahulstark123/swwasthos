@@ -19,8 +19,13 @@ import {
   type BookingType,
   type VisitMode,
 } from "@/lib/booking-data";
-import { formatINR } from "@/lib/mock-data";
-import type { PublicBookingPage, PublicBusyTime } from "@/lib/public-booking-types";
+import { formatMoney } from "@/lib/money";
+import type { PublicBookingPage, PublicBusyTime, PublicPaymentStart } from "@/lib/public-booking-types";
+import { PhoneField } from "@/components/onboarding/ui";
+import BookingPayment from "./booking-payment";
+import { emailError } from "@/lib/auth/validation";
+import { DEFAULT_COUNTRY, phoneError } from "@/lib/phone";
+import { useToast } from "@/components/toast";
 
 const input =
   "w-full rounded-sm border border-outline bg-surface px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20";
@@ -35,6 +40,7 @@ function Logo() {
 }
 
 export default function BookingFlow({ page }: { page: PublicBookingPage }) {
+  const money = (n: number) => formatMoney(n, page.currency);
   const query = useSearchParams();
   // The clinic's live data from the server. Local names keep the rest of this file readable.
   const clinic = { name: page.clinicName };
@@ -55,16 +61,21 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
   const [locationId, setLocationId] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
-  const [details, setDetails] = useState({ name: "", email: "", phone: "", reason: "", returning: "new", consent: false });
+  const [details, setDetails] = useState({ name: "", email: "", phone: "", phoneCountry: DEFAULT_COUNTRY as string, reason: "", returning: "new", consent: false });
   // Times booked during this visit, added to the busy times the server sent.
   const [booked, setBooked] = useState<PublicBusyTime[]>([]);
   const [done, setDone] = useState<Booking | null>(null);
+  // A visit paid online waits here, as the last step, until the patient has paid or sent the screenshot.
+  const [paying, setPaying] = useState<{ visitId: string; start: PublicPaymentStart; booking: Booking } | null>(null);
+  const [paidVia, setPaidVia] = useState<"razorpay" | "upi" | null>(null);
   const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
+  const toast = useToast();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const type = bookingTypes.find((t) => t.id === typeId);
-  const locs = type && mode ? locationsFor(type, mode, page.availability) : [];
+  // A service paid online adds a payment step at the end.
+  const stepLabels: readonly string[] = type?.onlinePayment ? [...steps, "Payment"] : steps;
+  const locs =type && mode ? locationsFor(type, mode, page.availability) : [];
   const loc = mode === "in-clinic" ? (locs.includes(locationId) ? locationId : "") : locs[0] ?? "";
 
   // 14 days of slots is cheap to work out on every render.
@@ -91,11 +102,36 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
     setStep(1);
   };
 
+  // Clears one field's message as soon as the patient edits that field.
+  const clearFieldError = (key: string) =>
+    setFieldErrors((errs) => {
+      if (!errs[key]) return errs;
+      const next = { ...errs };
+      delete next[key];
+      return next;
+    });
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!type || !mode || !loc || !time || sending) return;
+
+    // Same rules as the server, so the patient sees a problem before the request is sent.
+    const problems: Record<string, string> = {};
+    const emailProblem = emailError(details.email);
+    if (emailProblem) problems.email = emailProblem;
+    const phone = details.phone.trim();
+    if (phone) {
+      const phoneProblem = phoneError(details.phoneCountry, phone);
+      if (phoneProblem) problems.phone = phoneProblem;
+    } else {
+      problems.phone = mode === "phone" ? "Enter a phone number so the doctor can call you." : "Enter your phone number.";
+    }
+    if (Object.keys(problems).length > 0) {
+      setFieldErrors(problems);
+      return;
+    }
+
     setSending(true);
-    setSendError(null);
     setFieldErrors({});
     try {
       const res = await fetch(`/api/book/${page.slug}`, {
@@ -110,6 +146,7 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
           name: details.name,
           email: details.email,
           phone: details.phone,
+          phoneCountry: details.phoneCountry,
           note: details.reason,
           consent: details.consent,
         }),
@@ -117,8 +154,13 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        setFieldErrors(body?.fieldErrors ?? {});
-        setSendError(body?.error ?? "Could not book this visit. Try again.");
+        const serverFieldErrors: Record<string, string> = body?.fieldErrors ?? {};
+        setFieldErrors(serverFieldErrors);
+        // Email and phone problems show under their fields. Any other field problem is listed in the message.
+        const elsewhere = Object.entries(serverFieldErrors)
+          .filter(([key]) => key !== "email" && key !== "phone")
+          .map(([, message]) => message);
+        toast.error([body?.error ?? "Could not book this visit. Try again.", ...elsewhere].join(" "));
         if (res.status === 409) {
           // The time was taken meanwhile: send the patient back to pick another.
           setTime("");
@@ -127,7 +169,7 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
         return;
       }
       setBooked((list) => [...list, { doctorId: type.doctorId, date: activeDate, time, durationMin: type.durationMin, status: "confirmed" }]);
-      setDone({
+      const booking: Booking = {
         id: body.id,
         date: activeDate,
         time,
@@ -141,9 +183,15 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
         source: "online",
         status: body.status === "PENDING_APPROVAL" ? "pending" : "confirmed",
         note: details.reason.trim() || undefined,
-      });
+      };
+      if (type.onlinePayment && body.payment) {
+        setPaying({ visitId: body.id, start: body.payment, booking });
+        setStep(4);
+        return;
+      }
+      setDone(booking);
     } catch {
-      setSendError("Oops, looks like your internet is not working. Check the connection and try again.");
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setSending(false);
     }
@@ -171,6 +219,8 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
 
   const reset = () => {
     setDone(null);
+    setPaying(null);
+    setPaidVia(null);
     setStep(0);
     setTypeId("");
     setMode("");
@@ -225,15 +275,17 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
             <div>
               <dt className="font-label text-label-md text-on-surface-variant">When</dt>
               <dd className="text-on-surface">
-                {dayLabelLong(activeDate)}, {formatTime12(time)}
+                {dayLabelLong(activeDate, page.dateFormat)}, {formatTime12(time)}
               </dd>
             </div>
           )}
           <div className="flex items-center justify-between border-t border-outline-variant pt-gutter-sm">
             <dt className="font-label text-label-lg text-on-surface">Fee</dt>
-            <dd className="font-label text-label-lg tabular-nums text-on-surface">{formatINR(type.price)}</dd>
+            <dd className="font-label text-label-lg tabular-nums text-on-surface">{money(type.price)}</dd>
           </div>
-          <p className="font-body text-body-sm text-on-surface-variant">Pay at the clinic{mode && mode !== "in-clinic" ? " or by the link sent before your visit" : ""}.</p>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            {type.onlinePayment ? "Pay online to confirm your visit." : `Pay at the clinic${mode && mode !== "in-clinic" ? " or by the link sent before your visit" : ""}.`}
+          </p>
         </dl>
       )}
     </aside>
@@ -259,21 +311,25 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
       <main id="main" className="mx-auto w-full max-w-[1100px] flex-1 px-gutter-md py-gutter-xl md:px-page-margin">
         {done ? (
           <section className="card-shadow mx-auto flex max-w-xl flex-col items-center gap-gutter-md rounded-xl border border-outline-variant bg-surface p-gutter-xl text-center" aria-live="polite">
-            <span className={`flex h-14 w-14 items-center justify-center rounded-full ${done.status === "pending" ? "bg-warning-container text-on-warning-container" : "bg-success-container text-on-success-container"}`}>
-              <Icon name={done.status === "pending" ? "hourglass_top" : "event_available"} className="text-headline-md" />
+            <span className={`flex h-14 w-14 items-center justify-center rounded-full ${done.status === "pending" || paidVia === "upi" ? "bg-warning-container text-on-warning-container" : "bg-success-container text-on-success-container"}`}>
+              <Icon name={paidVia === "upi" ? "receipt_long" : done.status === "pending" ? "hourglass_top" : "event_available"} className="text-headline-md" />
             </span>
-            <h1 className="font-headline text-headline-md text-on-surface">{done.status === "pending" ? "Request sent" : "You're booked"}</h1>
+            <h1 className="font-headline text-headline-md text-on-surface">
+              {paidVia === "upi" ? "Payment sent" : done.status === "pending" ? "Request sent" : "You're booked"}
+            </h1>
             <p className="font-body text-body-md text-on-surface-variant">
-              {done.status === "pending"
-                ? `${clinic.name} will confirm your time and email ${done.patientEmail}.`
-                : `A confirmation goes to ${done.patientEmail}.`}{" "}
+              {paidVia === "upi"
+                ? `We have your payment screenshot. ${clinic.name} will check it and confirm your visit.`
+                : done.status === "pending"
+                  ? `${clinic.name} will confirm your time and email ${done.patientEmail}.`
+                  : `A confirmation goes to ${done.patientEmail}.`}{" "}
               Emails are sent once messaging is connected.
             </p>
             <dl className="w-full rounded-md bg-background p-gutter-md text-left font-body text-body-md">
               <div className="flex justify-between gap-gutter-md py-1">
                 <dt className="text-on-surface-variant">When</dt>
                 <dd className="text-right text-on-surface">
-                  {dayLabelLong(done.date)}, {formatTime12(done.time)}
+                  {dayLabelLong(done.date, page.dateFormat)}, {formatTime12(done.time)}
                 </dd>
               </div>
               <div className="flex justify-between gap-gutter-md py-1">
@@ -287,6 +343,12 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                   {done.locationId !== ONLINE ? ` · ${locationName(done.locationId)}` : ""}
                 </dd>
               </div>
+              {paidVia && (
+                <div className="flex justify-between gap-gutter-md py-1">
+                  <dt className="text-on-surface-variant">Payment</dt>
+                  <dd className="text-right text-on-surface">{paidVia === "razorpay" ? "Paid online with Razorpay" : "Screenshot sent, waiting for the clinic"}</dd>
+                </div>
+              )}
             </dl>
             <p className="font-body text-body-sm text-on-surface-variant">{modeMeta[done.mode].hint}. To change or cancel, use the link in your email.</p>
             <div className="flex flex-wrap justify-center gap-gutter-sm">
@@ -308,7 +370,7 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
 
             {/* Progress */}
             <ol className="flex flex-wrap items-center gap-x-gutter-md gap-y-1" aria-label="Booking steps">
-              {steps.map((s, i) => {
+              {stepLabels.map((s, i) => {
                 const reachable = i <= step;
                 return (
                   <li key={s} className="flex items-center gap-1.5">
@@ -324,7 +386,7 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                       </span>
                       {s}
                     </button>
-                    {i < steps.length - 1 && <span className="hidden h-px w-6 bg-outline-variant sm:block" aria-hidden="true" />}
+                    {i < stepLabels.length - 1 && <span className="hidden h-px w-6 bg-outline-variant sm:block" aria-hidden="true" />}
                   </li>
                 );
               })}
@@ -373,10 +435,11 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                                       </span>
                                     ))}
                                     {t.requiresApproval && <span>· Clinic confirms</span>}
+                                    {t.onlinePayment && <span>· Pay online</span>}
                                   </span>
                                 </span>
                                 <span className="flex shrink-0 items-center gap-gutter-sm">
-                                  <span className="font-label text-label-lg tabular-nums text-on-surface">{formatINR(t.price)}</span>
+                                  <span className="font-label text-label-lg tabular-nums text-on-surface">{money(t.price)}</span>
                                   <Icon name="chevron_right" className="text-title-lg text-on-surface-variant" />
                                 </span>
                               </button>
@@ -498,7 +561,7 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                       </div>
                     </div>
                     <div>
-                      <p className="font-title text-title-md text-on-surface">{activeDate ? `Times on ${dayLabelLong(activeDate)}` : "No free times in the next two weeks"}</p>
+                      <p className="font-title text-title-md text-on-surface">{activeDate ? `Times on ${dayLabelLong(activeDate, page.dateFormat)}` : "No free times in the next two weeks"}</p>
                       <p className="font-body text-body-sm text-on-surface-variant">
                         Times are in the clinic&apos;s local time{mode === "video" || mode === "phone" ? ". If you're abroad, check the time difference" : ""}.
                       </p>
@@ -542,6 +605,24 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                   </div>
                 )}
 
+                {/* Step 5: payment, for a service paid online */}
+                {step === 4 && paying && (
+                  <div className="card-shadow rounded-lg border border-outline-variant bg-surface p-gutter-lg">
+                    <BookingPayment
+                      slug={page.slug}
+                      clinicName={clinic.name}
+                      visitId={paying.visitId}
+                      start={paying.start}
+                      money={money}
+                      onPaid={(via) => {
+                        setPaidVia(via);
+                        setDone(paying.booking);
+                        setPaying(null);
+                      }}
+                    />
+                  </div>
+                )}
+
                 {/* Step 4: details */}
                 {step === 3 && type && (
                   <form onSubmit={submit} className="card-shadow flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface p-gutter-lg">
@@ -567,16 +648,44 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                       Full name
                       <input required autoComplete="name" value={details.name} onChange={(e) => setDetails({ ...details, name: e.target.value })} className={input} />
                     </label>
-                    <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
-                      <label className={label}>
-                        Email
-                        <input required type="email" autoComplete="email" value={details.email} onChange={(e) => setDetails({ ...details, email: e.target.value })} placeholder="For your confirmation" className={input} />
-                      </label>
-                      <label className={label}>
-                        Phone {mode === "phone" ? "" : "(optional)"}
-                        <input type="tel" required={mode === "phone"} autoComplete="tel" value={details.phone} onChange={(e) => setDetails({ ...details, phone: e.target.value })} placeholder={mode === "phone" ? "The doctor will call this number" : "With country code"} className={input} />
-                      </label>
-                    </div>
+                    <label className={label}>
+                      Email
+                      <input
+                        required
+                        type="email"
+                        autoComplete="email"
+                        value={details.email}
+                        onChange={(e) => {
+                          setDetails({ ...details, email: e.target.value });
+                          clearFieldError("email");
+                        }}
+                        placeholder="name@example.com"
+                        aria-invalid={fieldErrors.email ? true : undefined}
+                        aria-describedby={fieldErrors.email ? "booking-email-error" : undefined}
+                        className={input}
+                      />
+                      {fieldErrors.email && (
+                        <span id="booking-email-error" className="font-body text-body-sm text-error">
+                          {fieldErrors.email}
+                        </span>
+                      )}
+                    </label>
+                    <PhoneField
+                      id="booking-phone"
+                      label="Phone"
+                      country={details.phoneCountry}
+                      national={details.phone}
+                      onCountry={(code) => {
+                        setDetails({ ...details, phoneCountry: code });
+                        clearFieldError("phone");
+                      }}
+                      onNational={(value) => {
+                        setDetails({ ...details, phone: value });
+                        clearFieldError("phone");
+                      }}
+                      error={fieldErrors.phone}
+                      hint={mode === "phone" ? "The doctor will call this number." : undefined}
+                    />
                     <label className={label}>
                       Reason for visit (optional)
                       <textarea rows={3} value={details.reason} onChange={(e) => setDetails({ ...details, reason: e.target.value })} placeholder="A few words help the doctor prepare" className={`${input} resize-y`} />
@@ -591,14 +700,6 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                         .
                       </span>
                     </label>
-                    {sendError && (
-                      <div role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-                        <p>{sendError}</p>
-                        {Object.values(fieldErrors).map((msg) => (
-                          <p key={msg}>{msg}</p>
-                        ))}
-                      </div>
-                    )}
                     <p className="rounded-sm bg-surface-container-low px-gutter-md py-2 font-body text-body-sm text-on-surface-variant">
                       If this is an emergency, do not book online. Call your local emergency number.
                     </p>
@@ -609,7 +710,7 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                       </button>
                       <button type="submit" disabled={sending} className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
                         <Icon name="event_available" className="text-title-md" />
-                        {type.requiresApproval ? "Send booking request" : "Confirm booking"}
+                        {type.onlinePayment ? "Continue to payment" : type.requiresApproval ? "Send booking request" : "Confirm booking"}
                       </button>
                     </div>
                   </form>

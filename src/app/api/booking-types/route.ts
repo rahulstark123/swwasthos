@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth/session";
 import { canManageTeam, viewerFor } from "@/lib/staff-data";
 import { createService, listServices } from "@/lib/services-data";
-import type { PaymentMode, VideoProviderKey, VisitModeKey } from "@/lib/services-shared";
+import { readServiceInput } from "@/lib/services-shared";
+import { prepareUpiQr } from "@/lib/payment-settings";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -14,9 +15,6 @@ export async function GET() {
   if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
   return NextResponse.json(await listServices(viewer.workspaceId, canManageTeam(viewer.role)), { headers: NO_STORE });
 }
-
-const text = (v: unknown) => (typeof v === "string" ? v : "");
-const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
 /** POST /api/booking-types: create a service. Owners and administrators only. */
 export async function POST(request: NextRequest) {
@@ -31,19 +29,9 @@ export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ error: "Send the service as JSON." }, { status: 400, headers: NO_STORE });
 
-  const video = text(body.videoProvider);
-  const result = await createService(viewer.workspaceId, {
-    name: text(body.name),
-    description: text(body.description),
-    providerId: text(body.providerId),
-    durationMin: Number(body.durationMin),
-    price: Number(body.price),
-    modes: list(body.modes) as VisitModeKey[],
-    outletIds: list(body.outletIds),
-    requiresApproval: body.requiresApproval === true,
-    paymentMode: body.paymentMode === "ONLINE" ? "ONLINE" : ("AT_CLINIC" as PaymentMode),
-    videoProvider: video === "BUILT_IN" || video === "GOOGLE_MEET" || video === "ZOHO_MEETING" ? (video as VideoProviderKey) : null,
-  });
+  const qr = await prepareUpiQr(body.upiQr);
+  if (!qr.ok) return NextResponse.json({ error: qr.error, fieldErrors: { upiQr: qr.error } }, { status: 400, headers: NO_STORE });
+  const result = await createService(viewer.workspaceId, { ...readServiceInput(body), upiQr: qr.value });
   if (!result.ok) return NextResponse.json({ error: result.error, fieldErrors: result.fieldErrors }, { status: result.status, headers: NO_STORE });
   return NextResponse.json({ id: result.id }, { status: 201, headers: NO_STORE });
 }

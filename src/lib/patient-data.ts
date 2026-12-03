@@ -65,6 +65,7 @@ export async function listPatients(workspaceId: number, query: PatientQuery): Pr
   const items: PatientRow[] = patients.map((p) => ({
     id: p.id,
     mrn: p.mrn,
+    portalCode: p.portalCode,
     name: p.fullName,
     sex: SEX_LABEL[p.sex] ?? "",
     age: ageFrom(p.dateOfBirth),

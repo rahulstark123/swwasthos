@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Greeting } from "@/components/app/clock-timezone";
 import { Badge, Card, CardHeader, Icon } from "@/components/app/ui";
-import { shortDate } from "@/components/app/patient/clinical-helpers";
 import { currentUser } from "@/lib/auth/session";
 import { portalFor } from "@/lib/portal-data";
-import { formatINR, plainFrequency } from "@/lib/portal-format";
+import { plainFrequency } from "@/lib/portal-format";
+import { formatMoney } from "@/lib/money";
+import { formatClinicDate } from "@/lib/date-format";
 
 export const metadata = { title: "Home | Patient portal" };
 
@@ -15,6 +16,8 @@ export default async function PortalHome() {
   const user = await currentUser();
   const view = user ? await portalFor(user.id) : null;
   if (!view) return null;
+  const money = (n: number) => formatMoney(n, view.patient.currency);
+  const fmt = (iso: string) => formatClinicDate(iso, view.patient.dateFormat);
 
   const firstName = view.patient.name.split(" ")[0];
   const next = view.upcoming[0];
@@ -50,7 +53,7 @@ export default async function PortalHome() {
                   {next.date === view.todayISO ? "Your appointment today" : "Your next appointment"}
                 </p>
                 <p className="font-headline text-headline-md text-on-primary">
-                  {shortDate(next.date)} at {next.time}
+                  {fmt(next.date)} at {next.time}
                 </p>
                 <p className="font-body text-body-md text-soft-mint">
                   {next.doctorName}, {next.speciality}
@@ -96,7 +99,7 @@ export default async function PortalHome() {
           </span>
           {latestRx ? (
             <>
-              <span className="font-title text-title-md text-on-surface">{shortDate(latestRx.date)}</span>
+              <span className="font-title text-title-md text-on-surface">{fmt(latestRx.date)}</span>
               <span className="font-body text-body-sm text-on-surface-variant">
                 {latestRx.items.length} medicine{latestRx.items.length === 1 ? "" : "s"} · {latestRx.doctorName}
               </span>
@@ -110,7 +113,7 @@ export default async function PortalHome() {
             <Icon name="receipt_long" className="text-title-md text-primary" />
             Amount due
           </span>
-          <span className="font-title text-title-md tabular-nums text-on-surface">{formatINR(due)}</span>
+          <span className="font-title text-title-md tabular-nums text-on-surface">{money(due)}</span>
           <span className="font-body text-body-sm text-on-surface-variant">{due > 0 ? "See your bills" : "You're all paid up"}</span>
         </Link>
         <Link href="/portal/health" className="card-shadow flex flex-col gap-1 rounded-lg border border-outline-variant bg-surface p-gutter-lg transition-colors hover:border-emerald">
@@ -123,7 +126,7 @@ export default async function PortalHome() {
               <span className="font-title text-title-md text-on-surface">
                 {latestLab.lab.test}: {latestLab.result.value} {latestLab.lab.unit}
               </span>
-              <span className="font-body text-body-sm text-on-surface-variant">{shortDate(latestLab.result.date)}</span>
+              <span className="font-body text-body-sm text-on-surface-variant">{fmt(latestLab.result.date)}</span>
             </>
           ) : (
             <span className="font-body text-body-md text-on-surface-variant">No results yet</span>
@@ -145,7 +148,7 @@ export default async function PortalHome() {
                   </p>
                   <p className="font-body text-body-md text-on-surface-variant">{m.how ? plainFrequency(m.how) : "As directed"}</p>
                 </div>
-                {m.since && <span className="font-body text-body-sm text-on-surface-variant">Since {shortDate(m.since)}</span>}
+                {m.since && <span className="font-body text-body-sm text-on-surface-variant">Since {fmt(m.since)}</span>}
               </li>
             ))}
           </ul>

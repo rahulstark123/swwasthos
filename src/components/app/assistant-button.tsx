@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 import { invalidateApi, useApi } from "@/lib/use-api";
 import { areaForPath } from "@/lib/assistant/questions";
+import { useDateFormatter } from "./workspace-context";
+import { useToast } from "@/components/toast";
 
 type Question = { id: string; label: string; credits: number };
 type Menu = {
@@ -33,6 +35,8 @@ export default function AssistantButton() {
   // the background when the page opens, so the modal shows it straight away.
   const { data: menu, error: loadError } = useApi<Menu>(`/api/assistant?area=${areaForPath(pathname)}`, 60_000);
   const [asking, setAsking] = useState<string | null>(null);
+  const fmtDate = useDateFormatter();
+  const toast = useToast();
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
@@ -50,7 +54,6 @@ export default function AssistantButton() {
   /** Sends either a question picked from the list, or a typed one. */
   const send = async (request: { questionId: string } | { text: string }, key: string, label: string) => {
     setAsking(key);
-    setError(null);
     setAnswer(null);
     try {
       const res = await fetch("/api/assistant", {
@@ -61,7 +64,7 @@ export default function AssistantButton() {
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(body?.error ?? "The assistant could not answer. Try again.");
+        toast.error(body?.error ?? "The assistant could not answer. Try again.");
         return;
       }
       setAnswer({
@@ -75,7 +78,7 @@ export default function AssistantButton() {
       // The balance changed: refresh the cached menus (the one on screen reloads now).
       invalidateApi("/api/assistant");
     } catch {
-      setError("Oops, looks like your internet is not working. Check the connection and try again.");
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setAsking(null);
     }
@@ -132,7 +135,7 @@ export default function AssistantButton() {
                           {menu.balance} of {menu.allowance} {noun(menu.allowance)} left
                         </span>{" "}
                         this month · resets{" "}
-                        {new Date(`${menu.resetsOn}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}
+                        {fmtDate(menu.resetsOn)}
                       </>
                     )}
                   </p>
@@ -210,7 +213,10 @@ export default function AssistantButton() {
                   maxLength={maxChars}
                   value={typed}
                   disabled={!!asking || cannotAffordTyped}
-                  onChange={(e) => setTyped(e.target.value)}
+                  onChange={(e) => {
+                    setTyped(e.target.value);
+                    setError(null);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -220,6 +226,11 @@ export default function AssistantButton() {
                   placeholder="e.g. How many new patients came in last week?"
                   className="w-full rounded-sm border border-outline bg-surface px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20 disabled:opacity-50"
                 />
+                {error && (
+                  <p role="alert" className="font-body text-body-sm text-error">
+                    {error}
+                  </p>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <p className="font-body text-body-sm text-on-surface-variant">
                     {cannotAffordTyped
@@ -237,12 +248,6 @@ export default function AssistantButton() {
                   </button>
                 </div>
               </section>
-            )}
-
-            {error && (
-              <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-                {error}
-              </p>
             )}
 
             {answer && (

@@ -7,8 +7,7 @@ import { Notice } from "./settings-ui";
 import { Skeleton } from "../skeleton";
 import OutletDialog from "./outlet-dialog";
 import type { OutletRow } from "@/lib/outlet-form";
-
-type Message = { tone: "success" | "warning"; text: string };
+import { useToast } from "@/components/toast";
 
 const LOAD_FAILED = "Could not load locations. Check your connection and try again.";
 
@@ -19,8 +18,8 @@ const LOAD_FAILED = "Could not load locations. Check your connection and try aga
 export default function OutletSettings() {
   const [showArchived, setShowArchived] = useState(false);
   const [dialog, setDialog] = useState<{ outlet: OutletRow | null } | null>(null);
-  const [message, setMessage] = useState<Message | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const toast = useToast();
 
   // Through the shared cache: coming back to this page shows the list at once and refreshes it.
   const { data, error, reload } = useApi<{ outlets: OutletRow[]; canManage: boolean }>(`/api/outlets${showArchived ? "?archived=1" : ""}`);
@@ -34,12 +33,11 @@ export default function OutletSettings() {
   const onSaved = (_saved: OutletRow, text: string) => {
     refreshLists();
     setDialog(null);
-    setMessage({ tone: "success", text });
+    toast.success(text);
   };
 
   const toggleArchive = async (o: OutletRow) => {
     setBusyId(o.id);
-    setMessage(null);
     try {
       const res = await fetch(`/api/outlets/${o.id}`, {
         method: "PATCH",
@@ -49,17 +47,14 @@ export default function OutletSettings() {
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        setMessage({ tone: "warning", text: body?.error ?? "Could not update this location. Try again." });
+        toast.error(body?.error ?? "Could not update this location. Try again.");
         return;
       }
       const updated = body as OutletRow;
       refreshLists();
-      setMessage({
-        tone: "success",
-        text: updated.archived ? `Archived ${updated.branch}. Its records stay, but it takes no new bookings.` : `Restored ${updated.branch}.`,
-      });
+      toast.success(updated.archived ? `Archived ${updated.branch}. Its records stay, but it takes no new bookings.` : `Restored ${updated.branch}.`);
     } catch {
-      setMessage({ tone: "warning", text: "Oops, looks like your internet is not working. Check the connection and try again." });
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setBusyId(null);
     }
@@ -78,10 +73,7 @@ export default function OutletSettings() {
           <button
             type="button"
             disabled={outlets === null || busy}
-            onClick={() => {
-              setMessage(null);
-              setDialog({ outlet: null });
-            }}
+            onClick={() => setDialog({ outlet: null })}
             className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
           >
             <Icon name="add_business" className="text-title-md" />
@@ -91,7 +83,6 @@ export default function OutletSettings() {
       </header>
 
       <div className="flex flex-col gap-gutter-md px-gutter-lg pt-gutter-md empty:hidden">
-        {message && <Notice tone={message.tone}>{message.text}</Notice>}
         {!canManage && outlets && <Notice>Only the clinic owner or an administrator can add or change locations.</Notice>}
       </div>
 
@@ -163,10 +154,7 @@ export default function OutletSettings() {
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => {
-                          setMessage(null);
-                          setDialog({ outlet: o });
-                        }}
+                        onClick={() => setDialog({ outlet: o })}
                         className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
                       >
                         <Icon name="edit" className="text-title-md" />

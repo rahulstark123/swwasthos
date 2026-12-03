@@ -10,6 +10,7 @@ import { COUNTRY_OPTIONS } from "@/lib/phone";
 import { lookupPostalCode } from "@/lib/postal-lookup";
 import { outletRecord, validateOutlet, type OutletErrors, type OutletInput, type OutletRow } from "@/lib/outlet-form";
 import { defaultHours } from "@/lib/opening-hours";
+import { useToast } from "@/components/toast";
 
 const EMPTY_HOURS = defaultHours([1, 2, 3, 4, 5, 6]);
 
@@ -45,7 +46,7 @@ export default function OutletDialog({
 }) {
   const [values, setValues] = useState<OutletInput>(() => fromRow(outlet));
   const [errors, setErrors] = useState<OutletErrors>({});
-  const [serverError, setServerError] = useState<string | null>(null);
+  const toast = useToast();
   const [saving, setSaving] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
   const [postalNote, setPostalNote] = useState<string | null>(null);
@@ -87,7 +88,6 @@ export default function OutletDialog({
     e.preventDefault();
     const found = validateOutlet(values);
     setErrors(found);
-    setServerError(null);
     if (Object.keys(found).length > 0) {
       const first = FIELD_ORDER.find((k) => found[k as string]);
       if (first) requestAnimationFrame(() => document.getElementById(`outlet-${first}`)?.focus());
@@ -104,12 +104,12 @@ export default function OutletDialog({
       const body = await res.json().catch(() => null);
       if (!res.ok) {
         if (body?.fieldErrors) setErrors(body.fieldErrors);
-        setServerError(body?.error ?? "Could not save the location. Try again.");
+        toast.error(body?.error ?? "Could not save the location. Try again.");
         return;
       }
       onSaved(body as OutletRow, outlet ? `Saved ${body.branch}.` : `Added ${body.branch}. Set each doctor's hours in Appointments.`);
     } catch {
-      setServerError("Oops, looks like your internet is not working. Check the connection and try again.");
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setSaving(false);
     }
@@ -223,12 +223,6 @@ export default function OutletDialog({
             </div>
 
             <OpeningHoursEditor value={values.openingHours} onChange={(v) => set("openingHours", v)} error={errors.openingHours} />
-
-            {serverError && (
-              <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-                {serverError}
-              </p>
-            )}
           </div>
 
           <div className="flex flex-col-reverse gap-gutter-sm border-t border-outline-variant bg-background px-gutter-lg py-gutter-md sm:flex-row sm:justify-end">

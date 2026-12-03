@@ -1,7 +1,8 @@
 import { Badge, Card, CardHeader, Icon } from "../ui";
 import TrendChart from "./trend-chart";
-import { bmiCategory, bpFlag, dobLabel, flagClass, flagIcon, pulseFlag, shortDate, spo2Flag, tempFlag, type Flag } from "./clinical-helpers";
+import { bmiCategory, bpFlag, dobLabel, flagClass, flagIcon, pulseFlag, spo2Flag, tempFlag, type Flag } from "./clinical-helpers";
 import { bmi, type Patient } from "@/lib/mock-data";
+import { useDateFormatter } from "../workspace-context";
 
 const severityTone = { severe: "error", moderate: "warning", mild: "neutral" } as const;
 const problemTone = { active: "warning", controlled: "success", resolved: "neutral" } as const;
@@ -17,6 +18,7 @@ function FlagText({ flag }: { flag: Flag }) {
 }
 
 export default function SummaryPanel({ patient }: { patient: Patient }) {
+  const fmtDate = useDateFormatter();
   const latest = patient.vitals[patient.vitals.length - 1];
   const b = latest ? bmi(latest.weightKg, latest.heightCm) : 0;
   const activeProblems = patient.problems.filter((p) => p.status !== "resolved");
@@ -84,7 +86,7 @@ export default function SummaryPanel({ patient }: { patient: Patient }) {
                 </p>
                 <p className="font-body text-body-sm text-on-surface-variant">
                   {m.frequency}
-                  {m.since ? ` · since ${shortDate(m.since)}` : ""}
+                  {m.since ? ` · since ${fmtDate(m.since)}` : ""}
                 </p>
               </li>
             ))}
@@ -94,7 +96,7 @@ export default function SummaryPanel({ patient }: { patient: Patient }) {
 
       {latest && (
         <Card>
-          <CardHeader title="Last recorded vitals" action={<span className="font-body text-body-sm text-on-surface-variant">{shortDate(latest.date)}, {latest.time}</span>} />
+          <CardHeader title="Last recorded vitals" action={<span className="font-body text-body-sm text-on-surface-variant">{fmtDate(latest.date)}, {latest.time}</span>} />
           <dl className="grid grid-cols-2 gap-px bg-outline-variant">
             {[
               { label: "Blood pressure", value: `${latest.systolic}/${latest.diastolic}`, unit: "mmHg", flag: bpFlag(latest.systolic, latest.diastolic) },
@@ -118,7 +120,7 @@ export default function SummaryPanel({ patient }: { patient: Patient }) {
             <div className="border-t border-outline-variant p-gutter-lg">
               <p className="mb-gutter-sm font-label text-label-lg text-on-surface">Blood pressure trend (mmHg)</p>
               <TrendChart
-                labels={patient.vitals.map((v) => shortDate(v.date))}
+                labels={patient.vitals.map((v) => fmtDate(v.date))}
                 series={[
                   { name: "Systolic", color: "#2a78d6", values: patient.vitals.map((v) => v.systolic) },
                   { name: "Diastolic", color: "#eb6834", values: patient.vitals.map((v) => v.diastolic) },
@@ -135,8 +137,7 @@ export default function SummaryPanel({ patient }: { patient: Patient }) {
         <CardHeader title="Contact and identity" />
         <dl className="flex flex-col gap-gutter-sm px-gutter-lg py-gutter-md font-body text-body-md">
           {[
-            ["Patient ID", patient.mrn],
-            ["Date of birth", dobLabel(patient.dob, patient.age)],
+            ["Date of birth", dobLabel(patient.dob, patient.age, fmtDate)],
             ["Phone", patient.phone],
             ["Email", patient.email],
             ["Emergency contact", `${patient.emergencyContact.name} (${patient.emergencyContact.relation}) · ${patient.emergencyContact.phone}`],

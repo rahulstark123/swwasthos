@@ -5,53 +5,57 @@ import { Avatar, Badge, Icon } from "../ui";
 import { Field, input, Notice, Section } from "./settings-ui";
 import { PhoneField } from "@/components/onboarding/ui";
 import { Skeleton } from "../skeleton";
-import SignaturePad from "./signature-pad";
-import { DATE_FORMATS, MAX_SIGNATURE_CHARS } from "@/lib/profile-form";
-import { compressImageFile, fileToDataUrl } from "@/lib/image-compress-client";
-import { SPECIALITIES } from "@/lib/onboarding/validation";
+import { compressImageFile } from "@/lib/image-compress-client";
+import { OTHER_SPECIALITY, SPECIALITY_GROUPS, currentSpeciality, splitChoice, SPECIALITIES } from "@/lib/onboarding/validation";
+import { QualificationsInput } from "./qualifications-input";
 import type { ProfileView } from "@/lib/profile-data";
+import { useToast } from "@/components/toast";
 
 type Form = {
   fullName: string;
   phoneCountry: string;
   phone: string;
-  dateFormat: string;
+  /** The dropdown choice: a speciality from the list, or OTHER_SPECIALITY. */
   speciality: string;
+  /** Text for the speciality when "Other" is chosen. */
+  specialityOther: string;
   qualifications: string;
   registrationNumber: string;
   registeringBody: string;
   yearsExperience: string;
 };
 
-const fromView = (v: ProfileView): Form => ({
-  fullName: v.fullName,
-  phoneCountry: v.phoneCountry,
-  phone: v.phone,
-  dateFormat: v.dateFormat,
-  speciality: v.doctor?.speciality ?? "",
-  qualifications: v.doctor?.qualifications ?? "",
-  registrationNumber: v.doctor?.registrationNumber ?? "",
-  registeringBody: v.doctor?.registeringBody ?? "",
-  yearsExperience: v.doctor?.yearsExperience ?? "",
-});
+const fromView = (v: ProfileView): Form => {
+  const speciality = splitChoice(currentSpeciality(v.doctor?.speciality), SPECIALITIES, OTHER_SPECIALITY);
+  return {
+    fullName: v.fullName,
+    phoneCountry: v.phoneCountry,
+    phone: v.phone,
+    speciality: speciality.choice,
+    specialityOther: speciality.otherText,
+    qualifications: v.doctor?.qualifications ?? "",
+    registrationNumber: v.doctor?.registrationNumber ?? "",
+    registeringBody: v.doctor?.registeringBody ?? "",
+    yearsExperience: v.doctor?.yearsExperience ?? "",
+  };
+};
 
-type Notice = { section: string; tone: "success" | "error"; text: string } | null;
-
+const NETWORK_ERROR = "Oops, looks like your internet is not working. Check the connection and try again.";
 const SUPPORT_EMAIL = "support@swwasthos.online";
 
 /**
  * Your profile. Loads from /api/profile and saves each section on its own. The sign-in email is shown
- * but cannot be changed here.
+ * but cannot be changed here. Clinic-wide settings (currency, date display, prescription signature) are
+ * on the clinic settings page.
  */
 export default function ProfileSettings() {
   const [view, setView] = useState<ProfileView | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [signatureTab, setSignatureTab] = useState<"draw" | "upload">("draw");
   const [reloadKey, setReloadKey] = useState(0);
+  const toast = useToast();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -80,7 +84,6 @@ export default function ProfileSettings() {
   // Saves some of the fields. Each section sends only its own fields.
   const save = async (section: string, fields: Partial<Form>) => {
     setBusy(section);
-    setNotice(null);
     setErrors({});
     try {
       const res = await fetch("/api/profile", {
@@ -92,50 +95,17 @@ export default function ProfileSettings() {
       const body = await res.json().catch(() => null);
       if (!res.ok) {
         setErrors((body?.fieldErrors as Record<string, string>) ?? {});
-        setNotice({ section, tone: "error", text: body?.error ?? "Could not save. Try again." });
-        return;
+        toast.error(body?.error ?? "Could not save. Try again.");
+        return false;
       }
       const v = body as ProfileView;
       setView(v);
       setForm((prev) => ({ ...(prev ?? fromView(v)), ...fromView(v) }));
-      setNotice({ section, tone: "success", text: "Saved." });
+      toast.success("Saved.");
+      return true;
     } catch {
-      setNotice({ section, tone: "error", text: "Oops, looks like your internet is not working. Check the connection and try again." });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const saveSignature = async (method: "DRAWN" | "UPLOADED", image: string) => {
-    setBusy("signature");
-    setNotice(null);
-    try {
-      const res = await fetch("/api/profile/signature", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ method, image }),
-        cache: "no-store",
-      });
-      const body = await res.json().catch(() => null);
-      if (!res.ok) {
-        setNotice({ section: "signature", tone: "error", text: body?.error ?? "Could not save the signature." });
-        return;
-      }
-      setReloadKey((n) => n + 1);
-      setNotice({ section: "signature", tone: "success", text: "Signature saved. It will appear on prescriptions you sign." });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const removeSignature = async () => {
-    setBusy("signature");
-    try {
-      const res = await fetch("/api/profile/signature", { method: "DELETE", cache: "no-store" });
-      if (res.ok) {
-        setReloadKey((n) => n + 1);
-        setNotice({ section: "signature", tone: "success", text: "Signature removed." });
-      }
+      toast.error(NETWORK_ERROR);
+      return false;
     } finally {
       setBusy(null);
     }
@@ -146,7 +116,6 @@ export default function ProfileSettings() {
     e.target.value = "";
     if (!file) return;
     setBusy("photo");
-    setNotice(null);
     try {
       // Shrunk in the browser first (the server compresses again), so large phone photos upload quickly.
       const small = await compressImageFile(file, { maxEdge: 1024, type: "image/webp", quality: 0.85 });
@@ -156,35 +125,16 @@ export default function ProfileSettings() {
       const res = await fetch("/api/uploads", { method: "POST", body: data, cache: "no-store" });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        setNotice({ section: "photo", tone: "error", text: body?.error ?? "Could not upload the photo. Try again." });
+        toast.error(body?.error ?? "Could not upload the photo. Try again.");
         return;
       }
       setReloadKey((n) => n + 1);
-      setNotice({ section: "photo", tone: "success", text: "Photo updated." });
+      toast.success("Photo updated.");
     } catch {
-      setNotice({ section: "photo", tone: "error", text: "Oops, looks like your internet is not working. Check the connection and try again." });
+      toast.error(NETWORK_ERROR);
     } finally {
       setBusy(null);
     }
-  };
-
-  const onUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    if (!["image/png", "image/jpeg"].includes(file.type)) {
-      setNotice({ section: "signature", tone: "error", text: "Upload a PNG or JPEG image." });
-      return;
-    }
-    // A signature only needs to be about 800 px wide. Shrinking it here lets a phone photo of a signature
-    // be used directly; the server trims and compresses it again.
-    const small = await compressImageFile(file, { maxEdge: 800, type: "image/png" });
-    const result = await fileToDataUrl(small).catch(() => "");
-    if (!result || result.length > MAX_SIGNATURE_CHARS * 10) {
-      setNotice({ section: "signature", tone: "error", text: "That image is too large. Use a smaller photo of the signature." });
-      return;
-    }
-    void saveSignature("UPLOADED", result);
   };
 
   if (loadError) {
@@ -216,7 +166,6 @@ export default function ProfileSettings() {
     );
   }
 
-  const msg = (section: string) => (notice?.section === section ? <Notice tone={notice.tone === "error" ? "warning" : "success"}>{notice.text}</Notice> : null);
   const fieldError = (k: string) => (errors[k] ? <span className="font-body text-body-sm font-normal text-error">{errors[k]}</span> : null);
 
   return (
@@ -240,7 +189,6 @@ export default function ProfileSettings() {
           </label>
           <p className="font-body text-body-sm text-on-surface-variant sm:ml-auto">PNG, JPEG or WebP, under 2 MB.</p>
         </div>
-        {msg("photo")}
         <div className="grid grid-cols-1 gap-gutter-md xl:grid-cols-2">
           <Field label="Full name" className="xl:col-span-1">
             <input value={form.fullName} onChange={set("fullName")} autoComplete="name" className={input} />
@@ -271,7 +219,6 @@ export default function ProfileSettings() {
             <input value={view.roleLabel} disabled readOnly className={input} />
           </Field>
         </div>
-        {msg("profile")}
         {busy === "profile" && <p className="font-body text-body-sm text-on-surface-variant">Saving…</p>}
       </Section>
 
@@ -279,7 +226,7 @@ export default function ProfileSettings() {
         title="Professional details"
         description={view.isDoctor ? "Printed on prescriptions and shown on your booking page." : "Only doctors have professional details."}
         onSave={view.isDoctor ? () => save("professional", {
-          speciality: form.speciality,
+          speciality: form.speciality === OTHER_SPECIALITY ? form.specialityOther.trim() : form.speciality,
           qualifications: form.qualifications,
           registrationNumber: form.registrationNumber,
           registeringBody: form.registeringBody,
@@ -290,16 +237,40 @@ export default function ProfileSettings() {
           <>
             <div className="grid grid-cols-1 gap-gutter-md xl:grid-cols-2">
               <Field label="Speciality">
-                <input list="specialities" value={form.speciality} onChange={set("speciality")} className={input} />
-                <datalist id="specialities">
-                  {SPECIALITIES.map((s) => (
-                    <option key={s} value={s} />
+                <select value={form.speciality} onChange={set("speciality")} className={input}>
+                  <option value="">Choose your speciality</option>
+                  {SPECIALITY_GROUPS.map((g) => (
+                    <optgroup key={g.label} label={g.label}>
+                      {g.options.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
-                </datalist>
+                </select>
                 {fieldError("speciality")}
+                {form.speciality === OTHER_SPECIALITY && (
+                  <input
+                    value={form.specialityOther}
+                    onChange={set("specialityOther")}
+                    placeholder="Describe your speciality"
+                    aria-label="Describe your speciality"
+                    className={`${input} mt-1`}
+                  />
+                )}
+                {form.speciality === OTHER_SPECIALITY && fieldError("specialityOther")}
               </Field>
-              <Field label="Qualifications">
-                <input value={form.qualifications} onChange={set("qualifications")} className={input} />
+              <Field label="Qualifications" hint="Type one, then press Enter or a comma to add it. For example, MBBS, MD (General Medicine).">
+                <QualificationsInput
+                  id="qualifications"
+                  value={form.qualifications}
+                  invalid={!!errors.qualifications}
+                  onChange={(next) => {
+                    setForm((prev) => (prev ? { ...prev, qualifications: next } : prev));
+                    if (errors.qualifications) setErrors({ ...errors, qualifications: "" });
+                  }}
+                />
                 {fieldError("qualifications")}
               </Field>
               <Field label="Medical registration number">
@@ -320,88 +291,10 @@ export default function ProfileSettings() {
                 ? "Your registration is verified."
                 : "Your registration is checked by our team before it is marked verified. Changing the number or authority starts the check again."}
             </Notice>
-            {msg("professional")}
           </>
         ) : (
-          <Notice>Doctors add their speciality, registration and signature here. You can see your role above.</Notice>
+          <Notice>Doctors add their speciality and registration here. You can see your role above.</Notice>
         )}
-      </Section>
-
-      <Section title="Prescription signature" description="Added to prescriptions you sign. Only you can use it.">
-        {!view.isDoctor ? (
-          <Notice>Only doctors can add a signature.</Notice>
-        ) : (
-          <div className="flex flex-col gap-gutter-md">
-            {view.signature && (
-              <div className="flex flex-col gap-gutter-sm sm:flex-row sm:items-center">
-                <div className="flex h-24 w-72 items-center justify-center rounded-md border border-outline-variant bg-surface p-2">
-                  {/* Signature preview from the database; a data URL, not a remote image. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={view.signature.image} alt="Your saved signature" className="max-h-full max-w-full object-contain" />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <p className="font-label text-label-lg text-on-surface">Saved signature</p>
-                  <p className="font-body text-body-sm text-on-surface-variant">{view.signature.method === "DRAWN" ? "Drawn here" : "Uploaded"}</p>
-                  <button type="button" onClick={removeSignature} disabled={busy === "signature"} className="w-fit font-label text-label-lg text-error underline underline-offset-4 disabled:opacity-50">
-                    Remove signature
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div role="tablist" aria-label="How to add your signature" className="flex gap-gutter-sm">
-              {(["draw", "upload"] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  role="tab"
-                  aria-selected={signatureTab === t}
-                  onClick={() => setSignatureTab(t)}
-                  className={`rounded-full px-gutter-md py-1.5 font-label text-label-lg transition-colors duration-state-change ${
-                    signatureTab === t ? "bg-primary text-on-primary" : "border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface"
-                  }`}
-                >
-                  {t === "draw" ? "Draw signature" : "Upload image"}
-                </button>
-              ))}
-            </div>
-
-            {signatureTab === "draw" ? (
-              <SignaturePad onSave={(img) => saveSignature("DRAWN", img)} saving={busy === "signature"} />
-            ) : (
-              <div className="flex flex-col gap-gutter-sm">
-                <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-outline-variant bg-background px-gutter-lg py-gutter-lg text-center hover:border-emerald focus-within:border-emerald">
-                  <Icon name="upload" className="text-title-lg text-primary" />
-                  <span className="font-label text-label-lg text-on-surface">Choose a PNG or JPEG image</span>
-                  <span className="font-body text-body-sm text-on-surface-variant">A clear signature on white paper works best. Under 250 KB.</span>
-                  <input type="file" accept="image/png,image/jpeg" onChange={onUpload} disabled={busy === "signature"} className="sr-only" />
-                </label>
-              </div>
-            )}
-            {msg("signature")}
-          </div>
-        )}
-      </Section>
-
-      <Section
-        title="Display preferences"
-        description="Only affects how dates look for you."
-        onSave={() => save("display", { dateFormat: form.dateFormat })}
-      >
-        <div className="grid grid-cols-1 gap-gutter-md xl:grid-cols-2">
-          <Field label="Date format">
-            <select value={form.dateFormat} onChange={set("dateFormat")} className={input}>
-              {DATE_FORMATS.map((f) => (
-                <option key={f} value={f}>
-                  {f === "DD/MM/YYYY" ? "DD/MM/YYYY (30/11/2026)" : f === "MM/DD/YYYY" ? "MM/DD/YYYY (11/30/2026)" : "YYYY-MM-DD (2026-11-30)"}
-                </option>
-              ))}
-            </select>
-            {fieldError("dateFormat")}
-          </Field>
-        </div>
-        <Notice>Your time zone is set from the clock in the top bar.</Notice>
-        {msg("display")}
       </Section>
     </>
   );

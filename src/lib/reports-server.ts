@@ -28,6 +28,8 @@ export async function getReports(workspaceId: number, opts: { outletId: string |
   const days = opts.days;
 
   const tz = await workspaceZone(workspaceId);
+  const clinic = await db.workspace.findUnique({ where: { id: workspaceId }, select: { dateFormat: true } });
+  const dateFormat = clinic?.dateFormat ?? "DD/MM/YYYY";
   const today = partsIn(new Date(), tz).date;
   const curFrom = shiftDate(today, -(days - 1));
   const prevFrom = shiftDate(curFrom, -days);
@@ -129,7 +131,7 @@ export async function getReports(workspaceId: number, opts: { outletId: string |
   for (let b = Math.ceil(days / size) - 1; b >= 0; b--) {
     const to = shiftDate(today, -b * size);
     const from = shiftDate(to, -(size - 1));
-    buckets.push({ ...totalsFor(from, to, doctorId), label: size === 1 ? dayLabel(to) : `w/e ${dayLabel(to)}`, from, to });
+    buckets.push({ ...totalsFor(from, to, doctorId), label: size === 1 ? dayLabel(to, dateFormat) : `w/e ${dayLabel(to, dateFormat)}`, from, to });
   }
 
   const byMethod = new Map<string, number>();

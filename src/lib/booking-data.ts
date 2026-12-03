@@ -3,6 +3,7 @@
 // slot generation runs on the server so two patients can never take the same slot.
 
 import { clinic, doctors, outlets } from "./mock-data";
+import { formatClinicDate } from "./date-format";
 
 export type VisitMode = "in-clinic" | "video" | "phone";
 /** Where a doctor is available: an outlet id, or "online" for video and phone visits. */
@@ -22,6 +23,8 @@ export type BookingType = {
   price: number;
   requiresApproval: boolean; // clinic confirms before the slot is final
   active: boolean;
+  /** Set for a service paid online when booking: which ways the patient can pay right now. */
+  onlinePayment?: { razorpay: boolean; upi: boolean };
 };
 
 export const bookingTypes: BookingType[] = [
@@ -166,8 +169,10 @@ export function formatTime12(t: string) {
   return `${((h + 11) % 12) + 1}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
-export function dayLabelLong(iso: string) {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+/** "Monday, 30/11/2026", in the clinic's date format. */
+export function dayLabelLong(iso: string, format: string) {
+  const weekday = new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+  return `${weekday}, ${formatClinicDate(iso, format)}`;
 }
 
 export const locationName = (id: LocationId) => {

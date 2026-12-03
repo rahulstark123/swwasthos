@@ -2,8 +2,10 @@
 
 import { useState, type ChangeEvent } from "react";
 import { Icon } from "../ui";
-import { Field, input, Notice, Section, Toggle } from "./settings-ui";
+import { Field, input, Section, Toggle } from "./settings-ui";
 import { CLINIC_SLUG } from "@/lib/booking-data";
+import DisplayPreferencesSection from "./display-preferences-section";
+import PrescriptionSignatureSection from "./prescription-signature-section";
 
 export default function ClinicSettings() {
   const [logo, setLogo] = useState<string | null>(null);
@@ -16,7 +18,6 @@ export default function ClinicSettings() {
     phone: "+44 20 7946 0000",
     website: "https://sanjeevani.example",
     address: "12 Park Street",
-    currency: "INR",
     slug: CLINIC_SLUG,
   });
   const [lh, setLh] = useState({ showLogo: true, header: "Sanjeevani Clinic · 12 Park Street", footer: "For emergencies call your local emergency number. Not valid for controlled medicines without a stamp.", signature: true, qr: false });
@@ -80,15 +81,6 @@ export default function ClinicSettings() {
 
       <Section title="Money and booking page" onSave={() => {}}>
         <div className="grid grid-cols-1 gap-gutter-md xl:grid-cols-2">
-          <Field label="Currency" hint="Used on bills, the booking page and reports.">
-            <select value={c.currency} onChange={set("currency")} className={input}>
-              <option value="INR">Indian rupee (₹)</option>
-              <option value="USD">US dollar ($)</option>
-              <option value="EUR">Euro (€)</option>
-              <option value="GBP">British pound (£)</option>
-              <option value="AED">UAE dirham (AED)</option>
-            </select>
-          </Field>
           <Field label="Booking page address" hint={slugOk ? "Lowercase letters, numbers and hyphens." : "Use 3–40 lowercase letters, numbers or hyphens."}>
             <span className={`flex items-center rounded-sm border bg-surface focus-within:border-emerald focus-within:ring-[3px] focus-within:ring-emerald/20 ${slugOk ? "border-outline" : "border-error"}`}>
               <span className="whitespace-nowrap pl-gutter-md font-mono text-mono-md text-on-surface-variant">…/book/</span>
@@ -96,8 +88,9 @@ export default function ClinicSettings() {
             </span>
           </Field>
         </div>
-        {c.currency !== "INR" && <Notice tone="warning">The sample data still shows amounts in ₹. Your currency applies to real bills once billing is connected.</Notice>}
       </Section>
+
+      <DisplayPreferencesSection />
 
       <Section title="Prescription letterhead" description="How printed and PDF prescriptions look." onSave={() => {}}>
         <div className="grid grid-cols-1 gap-gutter-lg lg:grid-cols-2">
@@ -144,6 +137,8 @@ export default function ClinicSettings() {
           </div>
         </div>
       </Section>
+
+      <PrescriptionSignatureSection />
     </>
   );
 }

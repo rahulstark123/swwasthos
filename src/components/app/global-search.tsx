@@ -1,89 +1,30 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Icon } from "./ui";
-import { invoices, patients, patientName, staff, formatINR, invoiceTotal, roleLabels } from "@/lib/mock-data";
+import { useApi } from "@/lib/use-api";
 
 type Result = { id: string; group: "Patients" | "Invoices" | "Staff" | "Pages"; title: string; detail: string; href: string; icon: string };
 
-// Pages the search can jump to. Patients, invoices and staff come from the data files below.
-const pages: { label: string; href: string; icon: string }[] = [
-  { label: "Dashboard", href: "/dashboard", icon: "dashboard" },
-  { label: "Queue", href: "/queue", icon: "confirmation_number" },
-  { label: "Appointments", href: "/appointments", icon: "calendar_month" },
-  { label: "Patients", href: "/patients", icon: "group" },
-  { label: "Billing", href: "/billing", icon: "receipt_long" },
-  { label: "Reports", href: "/reports", icon: "bar_chart" },
-  { label: "Staff", href: "/staff", icon: "badge" },
-  { label: "Settings", href: "/settings/profile", icon: "settings" },
-  { label: "Plan and billing", href: "/settings/plan", icon: "credit_card" },
-  { label: "Outlets", href: "/settings/outlets", icon: "storefront" },
-];
+/** Pause after the last keystroke before searching, so each word does not send a request. */
+const DEBOUNCE_MS = 200;
 
-const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
-
-/** Everything searchable. Built once; with the backend this becomes a server-side search per clinic. */
-const index: Result[] = [
-  ...patients.map((p) => ({
-    id: `patient-${p.id}`,
-    group: "Patients" as const,
-    title: p.name,
-    detail: [p.mrn, p.email, ...p.problems.filter((x) => x.status !== "resolved").map((x) => x.name)].join(" · "),
-    href: `/patients/${p.id}`,
-    icon: "person",
-  })),
-  ...invoices.map((inv) => ({
-    id: `invoice-${inv.id}`,
-    group: "Invoices" as const,
-    title: inv.id,
-    detail: `${patientName(inv.patientId)} · ${formatINR(invoiceTotal(inv))} · ${inv.date}`,
-    href: "/billing",
-    icon: "receipt_long",
-  })),
-  ...staff.map((s) => ({
-    id: `staff-${s.id}`,
-    group: "Staff" as const,
-    title: s.name,
-    detail: `${roleLabels[s.role]} · ${s.dept}`,
-    href: "/staff",
-    icon: "badge",
-  })),
-  ...pages.map((p) => ({
-    id: `page-${p.href}`,
-    group: "Pages" as const,
-    title: p.label,
-    detail: "Go to page",
-    href: p.href,
-    icon: p.icon,
-  })),
-];
-
-function search(query: string): Result[] {
-  const q = norm(query);
-  if (!q) return [];
-  const scored = index
-    .map((r) => {
-      const title = norm(r.title);
-      const detail = norm(r.detail);
-      if (title.startsWith(q)) return { r, score: 0 };
-      if (title.includes(q)) return { r, score: 1 };
-      if (detail.includes(q)) return { r, score: 2 };
-      return null;
-    })
-    .filter((x): x is { r: Result; score: number } => x !== null)
-    .sort((a, b) => a.score - b.score);
-  // Keep the top results from each group so no single group crowds out the others.
-  const perGroup: Record<Result["group"], number> = { Patients: 0, Invoices: 0, Staff: 0, Pages: 0 };
-  return scored
-    .filter(({ r }) => {
-      perGroup[r.group] += 1;
-      return perGroup[r.group] <= 4;
-    })
-    .map((x) => x.r);
-}
-
-function ResultList({ results, activeIndex, onPick, query }: { results: Result[]; activeIndex: number; onPick: (r: Result) => void; query: string }) {
+function ResultList({
+  results,
+  activeIndex,
+  onPick,
+  query,
+  searching,
+  error,
+}: {
+  results: Result[];
+  activeIndex: number;
+  onPick: (r: Result) => void;
+  query: string;
+  searching: boolean;
+  error: string | null;
+}) {
   if (!query.trim()) {
     return (
       <div className="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-variant">
@@ -92,6 +33,8 @@ function ResultList({ results, activeIndex, onPick, query }: { results: Result[]
     );
   }
   if (results.length === 0) {
+    if (error) return <div className="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-error">{error}</div>;
+    if (searching) return <div className="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-variant">Searching…</div>;
     return <div className="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-variant">No results for &ldquo;{query}&rdquo;.</div>;
   }
   const groups = ["Patients", "Invoices", "Staff", "Pages"] as const;
@@ -137,9 +80,19 @@ export default function GlobalSearch() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // The text actually searched: the query after a short pause.
+  const [term, setTerm] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const results = useMemo(() => search(query), [query]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setTerm(query.trim()), DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  const api = useApi<{ results: Result[] }>(term ? `/api/search?q=${encodeURIComponent(term)}` : null, 60_000);
+  const results = term ? (api.data?.results ?? []) : [];
+  const searching = !!query.trim() && (term !== query.trim() || api.loading);
 
   const close = () => {
     setOpen(false);
@@ -224,7 +177,7 @@ export default function GlobalSearch() {
                 Esc
               </button>
             </div>
-            <ResultList results={results} activeIndex={active} onPick={pick} query={query} />
+            <ResultList results={results} activeIndex={active} onPick={pick} query={query} searching={searching} error={term ? api.error : null} />
             <div className="flex items-center justify-between gap-gutter-md border-t border-outline-variant bg-background px-gutter-lg py-2 font-body text-body-sm text-on-surface-variant">
               <span>
                 <kbd className="rounded border border-outline-variant px-1 font-mono text-mono-md">↑</kbd>{" "}

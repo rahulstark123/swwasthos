@@ -74,3 +74,31 @@ export async function compressSignature(dataUrl: string): Promise<string> {
     return dataUrl;
   }
 }
+
+/**
+ * A screenshot of a UPI payment (a data URL): at most 1600 px, JPEG. Screenshots are read for amount and
+ * receiver, so the size keeps text legible. Throws if the image cannot be read.
+ */
+export async function compressPaymentProof(dataUrl: string): Promise<string> {
+  const match = /^data:image\/(png|jpeg);base64,(.+)$/.exec(dataUrl);
+  if (!match) throw new Error("Not an image.");
+  const out = await img(Buffer.from(match[2], "base64"))
+    .flatten({ background: "#ffffff" })
+    .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+    .jpeg({ quality: 80, mozjpeg: true })
+    .toBuffer();
+  return `data:image/jpeg;base64,${out.toString("base64")}`;
+}
+
+/**
+ * A UPI QR code (a data URL): kept sharp, at most 600 px, as a small palette PNG. Throws if the image cannot be read.
+ */
+export async function compressQr(dataUrl: string): Promise<string> {
+  const match = /^data:image\/(png|jpeg);base64,(.+)$/.exec(dataUrl);
+  if (!match) throw new Error("Not an image.");
+  const out = await img(Buffer.from(match[2], "base64"))
+    .resize({ width: 600, height: 600, fit: "inside", withoutEnlargement: true })
+    .png({ compressionLevel: 9, palette: true, colours: 32, effort: 8 })
+    .toBuffer();
+  return `data:image/png;base64,${out.toString("base64")}`;
+}

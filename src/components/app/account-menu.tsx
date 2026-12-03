@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Avatar, Icon } from "./ui";
 import AuthTransition from "@/components/auth/auth-transition";
+import { useToast } from "@/components/toast";
 import { signOutAction } from "@/lib/auth/actions";
 import { clearApiCache } from "@/lib/use-api";
 
@@ -13,18 +14,25 @@ import { clearApiCache } from "@/lib/use-api";
  */
 export function useSignOut(to: string) {
   const [pending, setPending] = useState(false);
+  const toast = useToast();
   const signOut = async () => {
     if (pending) return;
     setPending(true);
     try {
-      sessionStorage.clear();
+      try {
+        sessionStorage.clear();
+      } catch {
+        /* storage unavailable: nothing to clear */
+      }
+      // Clinic data cached in memory for fast page changes is dropped too.
+      clearApiCache();
+      // The server action clears the session cookie and redirects, so the loader stays up until the new page loads.
+      await signOutAction(to);
     } catch {
-      /* storage unavailable: nothing to clear */
+      // Without this the loader would stay on screen with no way out. Put the screen back and say what happened.
+      setPending(false);
+      toast.error("Could not sign you out. Check the connection and try again.");
     }
-    // Clinic data cached in memory for fast page changes is dropped too.
-    clearApiCache();
-    // The server action clears the session cookie and redirects, so the loader stays up until the new page loads.
-    await signOutAction(to);
   };
   const overlay = pending ? <AuthTransition title={"Signing you out"} detail={"Clearing your session on this device."} /> : null;
   return { signOut, pending, overlay };

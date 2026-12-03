@@ -268,3 +268,28 @@ select:focus-visible {
 .brand-slide {
   animation: brand-slide-in 600ms ease-out both;
 }
+
+/* Scrollable panels (menus and popovers): smooth scrolling and a slim, rounded scrollbar. */
+.smooth-scroll {
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-outline-variant) transparent;
+}
+.smooth-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.smooth-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 8px;
+}
+.smooth-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-outline-variant);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.smooth-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--color-outline);
+  background-clip: padding-box;
+}

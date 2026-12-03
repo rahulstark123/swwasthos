@@ -13,13 +13,13 @@ import {
   pulseFlag,
   rxAlerts,
   sexLabel,
-  shortDate,
   spo2Flag,
   tempFlag,
   type Flag,
   type RxAlert,
   type RxLine,
 } from "./clinical-helpers";
+import { useDateFormatter } from "../workspace-context";
 
 type Vitals = { systolic: string; diastolic: string; pulse: string; tempF: string; spo2: string; weightKg: string; heightCm: string };
 
@@ -122,6 +122,7 @@ export default function ConsultationWizard({
   onClose: () => void;
   onSigned: (visit: Visit) => void;
 }) {
+  const fmtDate = useDateFormatter();
   const key = draftKey(patient.id);
   const [form, setForm] = useState<FormState>(() => initialState(patient));
   const [step, setStep] = useState(0);
@@ -504,7 +505,7 @@ export default function ConsultationWizard({
             <input aria-label="Follow-up date" type="date" min={clinic.todayISO} value={form.followUp} onChange={(e) => set("followUp", e.target.value)} className={`${input} max-w-[180px]`} />
           </div>
           <p className="font-body text-body-sm text-on-surface-variant">
-            {form.followUp ? `Follow-up on ${shortDate(form.followUp)}. A reminder can be sent once messaging is connected.` : "No follow-up scheduled."}
+            {form.followUp ? `Follow-up on ${fmtDate(form.followUp)}. A reminder can be sent once messaging is connected.` : "No follow-up scheduled."}
           </p>
         </div>
       </div>
@@ -665,7 +666,7 @@ export default function ConsultationWizard({
             ["Diagnosis", form.diagnoses.length ? form.diagnoses.map((d) => `${d.label}${d.code ? ` (${d.code})` : ""}`).join("; ") : "None yet"],
             ["Medicines", prescribed.length ? prescribed.map((m) => `${m.name} ${m.strength}`).join(", ") : "None"],
             ["Tests", form.investigations.length ? form.investigations.join(", ") : "None"],
-            ["Follow-up", form.followUp ? shortDate(form.followUp) : "None"],
+            ["Follow-up", form.followUp ? fmtDate(form.followUp) : "None"],
           ].map(([k, val]) => (
             <div key={k}>
               <dt className="font-label text-label-md text-on-surface-variant">{k}</dt>

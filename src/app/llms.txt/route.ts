@@ -22,7 +22,7 @@ export function GET() {
     ...specialties.map((s) => `- **${s.label}**: ${s.desc}`),
     "",
     "## Pricing (INR, per month)",
-    "Every plan includes unlimited doctors and a 7-day free trial. Plans are priced by active patients (registered or seen in the last 12 months).",
+    "Every plan includes unlimited doctors. Every new clinic gets a 7-day free trial, then can stay on the Free plan or buy a paid plan. Plans are priced by active patients (registered or seen in the last 12 months).",
     ...PLANS.map((p) => `- **${p.name}**: ${formatPrice(p.monthly)} billed monthly, or ${formatPrice(p.annual)} per month billed yearly. ${p.tagline}.`),
     "",
     "## Frequently asked questions",

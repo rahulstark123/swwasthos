@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * database row-level security. This check only decides which page to show.
  */
 
-const CLINIC_PATHS = ["/dashboard", "/queue", "/appointments", "/patients", "/billing", "/reports", "/staff", "/settings", "/support", "/onboarding"];
+const CLINIC_PATHS = ["/dashboard", "/queue", "/appointments", "/patients", "/billing", "/reports", "/staff", "/settings", "/support", "/help", "/onboarding"];
 // /onboarding/patient is listed here too, so it sends people to the patient sign-in tab.
 const PATIENT_PATHS = ["/portal", "/onboarding/patient"];
 
@@ -65,6 +65,7 @@ export const config = {
     "/staff/:path*",
     "/settings/:path*",
     "/support/:path*",
+    "/help/:path*",
     "/portal/:path*",
     "/onboarding/:path*",
     "/login",

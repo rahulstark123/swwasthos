@@ -7,6 +7,7 @@ import CalendarTab from "./calendar-tab";
 import BookingTypesTab, { bookingLink } from "./booking-types-tab";
 import AvailabilityTab from "./availability-tab";
 import { useBookingSlug, useWorkspace } from "../workspace-context";
+import { useToast } from "@/components/toast";
 
 const tabs = [
   { id: "calendar", label: "Calendar", icon: "calendar_month" },
@@ -22,9 +23,9 @@ const CAN_CREATE_ROLES = ["OWNER", "ADMIN"];
 function ShareCard() {
   const { load, reload } = useWorkspace();
   const slug = useBookingSlug();
+  const toast = useToast();
   const [copied, setCopied] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   if (load.status !== "ready") return null;
   const canCreate = CAN_CREATE_ROLES.includes(load.data.profile.role);
@@ -36,6 +37,7 @@ function ShareCard() {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      toast.success("Booking link copied.");
       setTimeout(() => setCopied(false), 2000);
     } catch {
       window.prompt("Copy your booking link", url);
@@ -56,18 +58,17 @@ function ShareCard() {
   };
   const create = async () => {
     setCreating(true);
-    setError(null);
     try {
       const res = await fetch("/api/workspace/booking-page", { method: "POST", cache: "no-store" });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(body?.error ?? "Could not create the booking page. Try again.");
+        toast.error(body?.error ?? "Could not create the booking page. Try again.");
         setCreating(false);
         return;
       }
       reload();
     } catch {
-      setError("Oops, looks like your internet is not working. Check the connection and try again.");
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     }
     setCreating(false);
   };
@@ -90,11 +91,6 @@ function ShareCard() {
               {canCreate
                 ? "Create your booking page to get a link for your website, social media and a printed QR. The address is your clinic name with a 6-character code, for example sanjeevani-k7p2qx."
                 : "Your clinic has no booking page yet. Ask the clinic owner or an administrator to create one."}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="mt-2 rounded-sm bg-error-container px-gutter-sm py-1 font-body text-body-sm text-on-error-container">
-              {error}
             </p>
           )}
         </div>

@@ -99,7 +99,9 @@ export const plans = PLANS.map((p) => ({
   monthly: formatPrice(p.monthly),
   annual: formatPrice(p.annual),
   featured: p.featured,
-  cta: `Book Demo for ${p.name}`,
+  // The Free plan starts with sign-up. The paid plans ask for a demo first.
+  cta: p.key === "free" ? "Start for free" : `Book Demo for ${p.name}`,
+  href: p.key === "free" ? "/signup" : null,
   features: p.highlights,
 }));
 
@@ -115,6 +117,10 @@ export const faqs = [
   {
     q: "Can I add more than one doctor?",
     a: "Yes. Every plan includes unlimited doctors, each with their own schedule and queue. Plans are priced by active patients: people registered or seen in the last 12 months. Groups above 50,000 active patients can talk to us about a custom plan.",
+  },
+  {
+    q: "Is there a free plan?",
+    a: "Every new clinic gets a 7-day free trial with every feature unlocked. After that, the Free plan keeps the essentials running: up to 200 active patients, one location and one staff login. Upgrade any time for more.",
   },
   {
     q: "Can I create digital prescriptions?",

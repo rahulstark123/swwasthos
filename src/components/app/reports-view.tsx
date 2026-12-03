@@ -7,7 +7,9 @@ import { Card, CardHeader, Icon } from "./ui";
 import { Pagination, usePagination } from "./pagination";
 import { useCurrentOutlet } from "./outlet-switcher";
 import { useApi } from "@/lib/use-api";
-import { dayLabel, emptyTotals, formatMoney, formatMoneyCompact, pct, ranges, type RangeKey, type ReportBucket, type ReportsResponse } from "@/lib/reports-data";
+import { dayLabel, emptyTotals, pct, ranges, type RangeKey, type ReportBucket, type ReportsResponse } from "@/lib/reports-data";
+import { formatMoney as fmtMoney, formatMoneyCompact as fmtMoneyShort } from "@/lib/money";
+import { useCurrency, useDateFormat } from "./workspace-context";
 
 const BLUE = "#2a78d6";
 const ORANGE = "#eb6834";
@@ -77,6 +79,10 @@ function HBar({ label, sub, value, display, max }: { label: string; sub?: string
 
 /** The clinic's reports, counted on the server from its records (queue, bookings, invoices, payments, consultations). */
 export default function ReportsView() {
+  const currency = useCurrency();
+  const dateFormat = useDateFormat();
+  const money = (n: number) => fmtMoney(n, currency);
+  const moneyShort = (n: number) => fmtMoneyShort(n, currency);
   const [range, setRange] = useState<RangeKey>("30d");
   const [doctorId, setDoctorId] = useState("all");
   const outlet = useCurrentOutlet();
@@ -153,7 +159,7 @@ export default function ReportsView() {
         </div>
         <div className="flex items-center gap-gutter-md">
           <p className="whitespace-nowrap font-body text-body-sm text-on-surface-variant">
-            {data ? `To ${dayLabel(data.today)} · ${scope}` : loading ? "Loading reports…" : scope}
+            {data ? `To ${dayLabel(data.today, dateFormat)} · ${scope}` : loading ? "Loading reports…" : scope}
           </p>
           <button
             type="button"
@@ -185,8 +191,8 @@ export default function ReportsView() {
         <Kpi
           label="Revenue collected"
           icon="payments"
-          value={formatMoney(cur.collected)}
-          hint={`${formatMoney(cur.billed)} billed · ${formatMoney(outstanding)} outstanding${data?.moneyIsOutletWide ? " · whole outlet" : ""}`}
+          value={money(cur.collected)}
+          hint={`${money(cur.billed)} billed · ${money(outstanding)} outstanding${data?.moneyIsOutletWide ? " · whole outlet" : ""}`}
           delta={percentDelta(cur.collected, prev.collected, true, period)}
         />
         <Kpi label="Collection rate" icon="price_check" value={`${collectionRate.toFixed(1)}%`} hint="Collected as a share of billed" delta={pointDelta(collectionRate, pct(prev.collected, prev.billed), true, period)} />
@@ -234,7 +240,7 @@ export default function ReportsView() {
           ) : (
             <ul className="flex flex-col gap-gutter-md p-gutter-lg">
               {payments.map((p) => (
-                <HBar key={p.method} label={p.label} value={p.amount} max={payments[0].amount} display={`${formatMoney(p.amount)} · ${pct(p.amount, paymentTotal).toFixed(0)}%`} />
+                <HBar key={p.method} label={p.label} value={p.amount} max={payments[0].amount} display={`${money(p.amount)} · ${pct(p.amount, paymentTotal).toFixed(0)}%`} />
               ))}
             </ul>
           )}
@@ -251,9 +257,9 @@ export default function ReportsView() {
                   { name: "Collected", color: ORANGE, values: openBuckets.map((b) => b.collected) },
                 ]}
                 unit=""
-                format={formatMoneyCompact}
+                format={moneyShort}
                 height={200}
-                ariaLabel={`Billed and collected revenue for ${r.label.toLowerCase()}. ${formatMoney(cur.billed)} billed, ${formatMoney(cur.collected)} collected. Data table below.`}
+                ariaLabel={`Billed and collected revenue for ${r.label.toLowerCase()}. ${money(cur.billed)} billed, ${money(cur.collected)} collected. Data table below.`}
               />
             ) : (
               <p className="font-body text-body-md text-on-surface-variant">Not enough data in this range.</p>
@@ -343,8 +349,8 @@ export default function ReportsView() {
                   <td className="px-gutter-lg py-gutter-sm text-right">{b.visits}</td>
                   <td className="px-gutter-lg py-gutter-sm text-right">{b.newPatients}</td>
                   <td className="px-gutter-lg py-gutter-sm text-right">{b.visits - b.newPatients}</td>
-                  <td className="px-gutter-lg py-gutter-sm text-right">{formatMoney(b.billed)}</td>
-                  <td className="px-gutter-lg py-gutter-sm text-right">{formatMoney(b.collected)}</td>
+                  <td className="px-gutter-lg py-gutter-sm text-right">{money(b.billed)}</td>
+                  <td className="px-gutter-lg py-gutter-sm text-right">{money(b.collected)}</td>
                   <td className="px-gutter-lg py-gutter-sm text-right">{b.noShows}</td>
                 </tr>
               ))}

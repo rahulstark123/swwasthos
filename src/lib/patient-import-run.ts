@@ -3,6 +3,7 @@ import { createPatient, findPatientByContact } from "@/lib/patient-write";
 import { BLOOD_GROUP_CHOICES, parseList, phoneToStore, validateRegisterPatient, type RegisterPatientInput } from "@/lib/patient-form";
 import { parseImportDate, parseImportSex } from "@/lib/patient-import";
 import { DEFAULT_COUNTRY } from "@/lib/phone";
+import { patientRoom } from "@/lib/billing/capacity";
 
 export type ImportLineResult = {
   line: number;
@@ -31,6 +32,9 @@ export async function runPatientImport(workspaceId: number, rows: Record<string,
   const seenPhones = new Set<string>();
   const seenEmails = new Set<string>();
   const results: ImportLineResult[] = [];
+  // Rows that fit the plan's active-patient limit. Checked in the preview too, so the clinic sees the cut-off first.
+  const room = await patientRoom(workspaceId);
+  let remaining = room.left;
 
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index];
@@ -87,7 +91,12 @@ export async function runPatientImport(workspaceId: number, rows: Record<string,
 
     if (phone) seenPhones.add(phone);
     if (email) seenEmails.add(email);
+    if (remaining !== null && remaining <= 0) {
+      results.push(fail(room.message));
+      continue;
+    }
     if (!commit) {
+      if (remaining !== null) remaining -= 1;
       results.push({ line, name, status: "ready", message: "Ready to import." });
       continue;
     }
@@ -111,6 +120,7 @@ export async function runPatientImport(workspaceId: number, rows: Record<string,
         allergies: parseList(input.allergies),
         conditions: parseList(input.conditions),
       });
+      if (remaining !== null) remaining -= 1;
       results.push({ line, name, status: "imported", message: `Saved as ${created.mrn}.` });
     } catch {
       results.push(fail("Could not save this row. Try again."));

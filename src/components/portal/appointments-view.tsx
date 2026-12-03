@@ -4,8 +4,10 @@ import Link from "next/link";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Badge, Card, CardHeader, Icon } from "@/components/app/ui";
-import { addDays, shortDate } from "@/components/app/patient/clinical-helpers";
+import { addDays } from "@/components/app/patient/clinical-helpers";
+import { formatClinicDate } from "@/lib/date-format";
 import type { PortalAppointment } from "@/lib/portal-data";
+import { useToast } from "@/components/toast";
 
 const statusBadge = {
   confirmed: { tone: "success", label: "Confirmed" },
@@ -119,7 +121,7 @@ function RequestDialog({
   );
 }
 
-function AppointmentRow({ a, action }: { a: PortalAppointment; action?: ReactNode }) {
+function AppointmentRow({ a, action, dateFormat }: { a: PortalAppointment; action?: ReactNode; dateFormat: string }) {
   const s = statusBadge[a.status];
   return (
     <li className="flex flex-col gap-gutter-sm px-gutter-lg py-gutter-md sm:flex-row sm:items-center sm:justify-between">
@@ -130,7 +132,7 @@ function AppointmentRow({ a, action }: { a: PortalAppointment; action?: ReactNod
         </span>
         <div>
           <p className="font-label text-label-lg text-on-surface">
-            {shortDate(a.date)} · {a.time}
+            {formatClinicDate(a.date, dateFormat)} · {a.time}
           </p>
           <p className="font-body text-body-md text-on-surface">{a.reason}</p>
           <p className="font-body text-body-sm text-on-surface-variant">
@@ -154,6 +156,7 @@ export default function AppointmentsView({
   doctors,
   upcoming,
   past,
+  dateFormat,
 }: {
   clinicName: string;
   bookingSlug: string | null;
@@ -161,10 +164,12 @@ export default function AppointmentsView({
   doctors: Doctor[];
   upcoming: PortalAppointment[];
   past: PortalAppointment[];
+  /** The clinic's date format. */
+  dateFormat: string;
 }) {
   const [items, setItems] = useState(upcoming);
   const [dialog, setDialog] = useState<{ reason: string } | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
 
   // A request is not saved yet: sending requests to the clinic is not connected. The screen says so.
   const submit = (d: Draft) => {
@@ -181,7 +186,7 @@ export default function AppointmentsView({
     };
     setItems((list) => [...list, req].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)));
     setDialog(null);
-    setNotice(`Request shown for ${shortDate(d.date)} (${d.slot.toLowerCase()}). It has not been sent to ${clinicName} yet.`);
+    toast.error(`Request shown for ${formatClinicDate(d.date, dateFormat)} (${d.slot.toLowerCase()}). It has not been sent to ${clinicName} yet.`);
   };
 
   return (
@@ -199,15 +204,6 @@ export default function AppointmentsView({
         )}
       </div>
 
-      {notice && (
-        <p role="status" className="flex items-start justify-between gap-gutter-md rounded-md bg-warning-container px-gutter-lg py-gutter-md font-body text-body-md text-on-warning-container">
-          {notice}
-          <button type="button" onClick={() => setNotice(null)} className="shrink-0 font-label text-label-md underline underline-offset-4">
-            Dismiss
-          </button>
-        </p>
-      )}
-
       <Card>
         <CardHeader title="Upcoming" />
         {items.length === 0 ? (
@@ -218,10 +214,11 @@ export default function AppointmentsView({
               <AppointmentRow
                 key={a.id}
                 a={a}
+                dateFormat={dateFormat}
                 action={
                   <button
                     type="button"
-                    onClick={() => setDialog({ reason: `Change my appointment on ${shortDate(a.date)}` })}
+                    onClick={() => setDialog({ reason: `Change my appointment on ${formatClinicDate(a.date, dateFormat)}` })}
                     className="rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
                   >
                     Request a change
@@ -240,7 +237,7 @@ export default function AppointmentsView({
         ) : (
           <ul className="divide-y divide-outline-variant">
             {past.map((a) => (
-              <AppointmentRow key={a.id} a={a} />
+              <AppointmentRow key={a.id} a={a} dateFormat={dateFormat} />
             ))}
           </ul>
         )}

@@ -4,21 +4,21 @@ import { planByKey, type PlanKey } from "@/lib/plans";
  * What a clinic can use right now, from one rule:
  * - Free trial: 7 days from the clinic's sign-up. Everything is unlimited, AI credits included.
  * - Paid: the plan it has bought, until the end of the period it paid for.
- * - Expired: the trial has ended and no paid period is running. The clinic keeps its data and falls back to
- *   its last plan's limits until it pays again.
+ * - Free: the trial has ended and no paid period is running (including a paid period that has run out). The clinic
+ *   keeps its data and gets the Free plan's limits until it buys a plan.
  * Pure function, so the server, the sidebar and the billing screen all show the same answer.
  */
 
 export const TRIAL_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type AccessState = "trial" | "paid" | "expired";
+export type AccessState = "trial" | "paid" | "free";
 
 export type Access = {
   state: AccessState;
-  /** The limits that apply: the trial uses the top plan's features; expired uses the last plan's limits. */
+  /** The limits that apply: the trial uses the top plan's features; Free uses the Free plan's limits. */
   planKey: PlanKey;
-  /** The name shown to people: "Free trial", "Max Pro", and so on. */
+  /** The name shown to people: "Free trial", "Max Pro", "Free plan". */
   label: string;
   /** Whole days left in the trial or the paid period. Null when expired. */
   daysLeft: number | null;
@@ -61,11 +61,11 @@ export function accessFor(input: { subscription: SubscriptionRow; createdAt: Dat
   }
 
   return {
-    state: "expired",
-    planKey: subscription?.plan ?? "basic",
-    label: `${planByKey(subscription?.plan ?? "basic").name} · trial ended`,
+    state: "free",
+    planKey: "free",
+    label: "Free plan",
     daysLeft: null,
-    endsOn: trialEnd.toISOString().slice(0, 10),
+    endsOn: null,
     unlimited: false,
   };
 }

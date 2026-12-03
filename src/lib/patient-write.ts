@@ -1,6 +1,7 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { newPatientCode } from "@/lib/patient-code";
 
 /** Everything needed to create a patient record. Values are already validated and normalised. */
 export type NewPatient = {
@@ -55,6 +56,7 @@ export async function createPatient(input: NewPatient): Promise<PatientRef> {
         data: {
           workspaceId: input.workspaceId,
           mrn,
+          portalCode: newPatientCode(),
           fullName: input.fullName,
           dateOfBirth: input.dateOfBirth,
           sex: input.sex,

@@ -4,6 +4,7 @@ import { DEFAULT_PATIENT_PAGE_SIZE } from "@/lib/patient-types";
 import { listPatients } from "@/lib/patient-data";
 import { parseList, phoneToStore, validateRegisterPatient, type RegisterPatientInput } from "@/lib/patient-form";
 import { createPatient, findPatientByContact } from "@/lib/patient-write";
+import { patientRoom } from "@/lib/billing/capacity";
 import { workspaceIdForUser } from "@/lib/workspace";
 
 // Patient records are personal health data: never cached by browsers or proxies.
@@ -97,6 +98,9 @@ export async function POST(request: NextRequest) {
         phone: phoneToStore(input.emergencyPhoneCountry, input.emergencyPhone) ?? "",
       }
     : null;
+
+  const room = await patientRoom(workspaceId);
+  if (room.left !== null && room.left <= 0) return NextResponse.json({ error: room.message }, { status: 409, headers: NO_STORE });
 
   const created = await createPatient({
     workspaceId,

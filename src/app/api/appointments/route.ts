@@ -2,9 +2,19 @@ import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth/session";
 import { bookAppointment, type BookingInput } from "@/lib/appointment-write";
 import { phoneToStore } from "@/lib/patient-form";
+import { calendarFor } from "@/lib/appointments-list";
 import { workspaceIdForUser } from "@/lib/workspace";
 
 const NO_STORE = { "Cache-Control": "no-store" };
+
+/** GET /api/appointments?date=YYYY-MM-DD: the clinic's appointments for the Monday to Sunday week containing the date (default: this week). */
+export async function GET(request: NextRequest) {
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
+  const workspaceId = await workspaceIdForUser(user.id);
+  if (workspaceId === null) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  return NextResponse.json(await calendarFor(workspaceId, request.nextUrl.searchParams.get("date")), { headers: NO_STORE });
+}
 const MODES = ["IN_CLINIC", "VIDEO", "PHONE"] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

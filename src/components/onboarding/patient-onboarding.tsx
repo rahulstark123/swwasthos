@@ -15,6 +15,7 @@ import {
   type PatientStepId,
 } from "@/lib/onboarding/validation";
 import { Field, PhoneField, StepFrame, a11y, textInput, type StepInfo } from "./ui";
+import { useToast } from "@/components/toast";
 
 const steps: (StepInfo & { id: PatientStepId })[] = [
   { id: "personal", title: "About you", description: "Basic details your clinic uses to identify your records." },
@@ -27,7 +28,7 @@ export default function PatientOnboarding({ fullName, initial }: { fullName: str
   const [index, setIndex] = useState(0);
   const [values, setValues] = useState<PatientIntakeInput>(initial);
   const [errors, setErrors] = useState<Errors>({});
-  const [serverError, setServerError] = useState<string | null>(null);
+  const toast = useToast();
   const [pending, startTransition] = useTransition();
 
   const current = steps[index].id;
@@ -46,7 +47,6 @@ export default function PatientOnboarding({ fullName, initial }: { fullName: str
 
   const goTo = (i: number) => {
     setErrors({});
-    setServerError(null);
     setIndex(i);
   };
 
@@ -62,12 +62,13 @@ export default function PatientOnboarding({ fullName, initial }: { fullName: str
     startTransition(async () => {
       const result = await completePatientIntake(values);
       if (!result) return;
-      if (result.error) setServerError(result.error);
       if (result.errors) {
         const i = PATIENT_STEPS.findIndex((s) => Object.keys(validatePatientStep(s, values)).length > 0);
         if (i >= 0) setIndex(i);
         setErrors(result.errors);
-        setServerError("Some details need fixing. Check the highlighted fields.");
+        toast.error("Some details need fixing. Check the highlighted fields.");
+      } else if (result.error) {
+        toast.error(result.error);
       }
     });
   };
@@ -220,18 +221,7 @@ export default function PatientOnboarding({ fullName, initial }: { fullName: str
         onNext={next}
         busy={pending}
         nextLabel={current === "consent" ? "Finish setup" : "Continue"}
-        banner={
-          <>
-            {index === 0 && (
-              <p className="font-body text-body-md text-on-surface-variant">Hi {firstName}. This takes about two minutes.</p>
-            )}
-            {serverError && (
-              <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-                {serverError}
-              </p>
-            )}
-          </>
-        }
+        banner={index === 0 ? <p className="font-body text-body-md text-on-surface-variant">Hi {firstName}. This takes about two minutes.</p> : undefined}
       >
         {body}
       </StepFrame>

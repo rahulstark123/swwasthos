@@ -1,7 +1,9 @@
 import "server-only";
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { plainFrequency } from "@/lib/portal-format";
+import { ACTIVE_RECORD_COOKIE } from "@/lib/portal-records";
 
 /**
  * The signed-in patient's own record, read from the database. A patient only ever sees the record
@@ -29,7 +31,7 @@ export type PortalPrescription = {
 };
 
 export type PortalView = {
-  patient: { id: string; name: string; mrn: string; clinicName: string; bookingSlug: string | null };
+  patient: { id: string; name: string; mrn: string; clinicName: string; bookingSlug: string | null; currency: string; dateFormat: string };
   todayISO: string;
   upcoming: PortalAppointment[];
   past: PortalAppointment[];
@@ -79,19 +81,38 @@ const problemWords: Record<string, "active" | "controlled" | "resolved"> = { ACT
 
 const dayOf = (d: Date | null | undefined, tz: string) => (d ? zoned(d, tz).date : null);
 
-export const portalFor = cache(async (profileId: string): Promise<PortalView | null> => {
-  const account = await db.patientAccount.findUnique({
+/** Every patient record linked to this login, oldest link first. */
+export const linkedRecordsFor = cache(async (profileId: string): Promise<{ patientId: string; clinicName: string; mrn: string }[]> => {
+  const accounts = await db.patientAccount.findMany({
     where: { profileId },
+    orderBy: { createdAt: "asc" },
+    select: { patientId: true, workspace: { select: { name: true } }, patient: { select: { mrn: true } } },
+  });
+  return accounts.map((a) => ({ patientId: a.patientId, clinicName: a.workspace.name, mrn: a.patient.mrn }));
+});
+
+/** The record to show: the one the patient picked, or the first linked record. */
+async function activePatientIdFor(profileId: string): Promise<string | null> {
+  const records = await linkedRecordsFor(profileId);
+  if (records.length === 0) return null;
+  const picked = (await cookies()).get(ACTIVE_RECORD_COOKIE)?.value;
+  return records.find((r) => r.patientId === picked)?.patientId ?? records[0].patientId;
+}
+
+export const portalFor = cache(async (profileId: string): Promise<PortalView | null> => {
+  const patientId = await activePatientIdFor(profileId);
+  if (!patientId) return null;
+  const account = await db.patientAccount.findFirst({
+    where: { profileId, patientId },
     select: {
       workspaceId: true,
-      workspace: { select: { name: true, timeZone: true, bookingSlug: true } },
+      workspace: { select: { name: true, timeZone: true, bookingSlug: true, currency: true, dateFormat: true } },
       patient: { select: { id: true, fullName: true, mrn: true } },
     },
   });
   if (!account) return null;
 
   const { workspaceId, workspace } = account;
-  const patientId = account.patient.id;
   const tz = workspace.timeZone;
   const now = new Date();
   const todayISO = zoned(now, tz).date;
@@ -188,7 +209,7 @@ export const portalFor = cache(async (profileId: string): Promise<PortalView | n
   }
 
   return {
-    patient: { id: patientId, name: account.patient.fullName, mrn: account.patient.mrn, clinicName: workspace.name, bookingSlug: workspace.bookingSlug },
+    patient: { id: patientId, name: account.patient.fullName, mrn: account.patient.mrn, clinicName: workspace.name, bookingSlug: workspace.bookingSlug, currency: workspace.currency, dateFormat: workspace.dateFormat },
     todayISO,
     upcoming,
     past,

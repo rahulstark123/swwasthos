@@ -5,6 +5,9 @@ import { splitPhone } from "@/lib/phone";
 import type { ProfileInput } from "@/lib/profile-form";
 import { phoneToStoreProfile } from "@/lib/profile-form";
 import { publicUrl } from "@/lib/storage";
+import { DEFAULT_CURRENCY } from "@/lib/money";
+
+const CURRENCY_MANAGER_ROLES = ["OWNER", "ADMIN"];
 
 export type ProfileView = {
   id: string;
@@ -14,6 +17,10 @@ export type ProfileView = {
   phone: string; // national part, for the form
   phoneE164: string | null;
   dateFormat: string;
+  /** The clinic's currency, used for every amount. */
+  currency: string;
+  /** Only owners and administrators can change the clinic's currency. */
+  canEditCurrency: boolean;
   role: string;
   roleLabel: string;
   isDoctor: boolean;
@@ -36,7 +43,7 @@ export async function getProfileView(profileId: string): Promise<ProfileView | n
 
   const membership = await db.membership.findFirst({
     where: { profileId, status: "ACTIVE" },
-    include: { doctor: true },
+    include: { doctor: true, workspace: { select: { currency: true, dateFormat: true } } },
   });
   const doctor = membership?.doctor ?? null;
   const phone = splitPhone(profile.phone);
@@ -48,7 +55,10 @@ export async function getProfileView(profileId: string): Promise<ProfileView | n
     phoneCountry: phone.country,
     phone: phone.national,
     phoneE164: profile.phone,
-    dateFormat: profile.dateFormat,
+    // The date format belongs to the clinic, so it comes from the workspace.
+    dateFormat: membership?.workspace.dateFormat ?? "DD/MM/YYYY",
+    currency: membership?.workspace.currency ?? DEFAULT_CURRENCY,
+    canEditCurrency: !!membership && CURRENCY_MANAGER_ROLES.includes(membership.role),
     avatarUrl: profile.avatarPath ? publicUrl(profile.avatarPath) : null,
     role: membership?.role ?? "",
     roleLabel: membership ? ROLE_LABELS[membership.role] ?? membership.role : "",
@@ -87,7 +97,6 @@ export async function updateProfile(profileId: string, input: ProfileInput): Pro
     data: {
       fullName: input.fullName.trim(),
       phone,
-      dateFormat: input.dateFormat,
     },
   });
 

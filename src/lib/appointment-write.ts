@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { createPatient, findPatientByContact, type PatientRef } from "@/lib/patient-write";
+import { patientRoom } from "@/lib/billing/capacity";
 
 export type BookingInput = {
   doctorId: string; // DoctorProfile id
@@ -74,6 +75,8 @@ export async function bookAppointment(workspaceId: number, input: BookingInput):
     if (matched) {
       patient = { ...matched, created: false };
     } else if (input.isNewPatient) {
+      const room = await patientRoom(workspaceId);
+      if (room.left !== null && room.left <= 0) return { ok: false, status: 409, error: room.message };
       const created = await createPatient({
         workspaceId,
         fullName: input.guestName,

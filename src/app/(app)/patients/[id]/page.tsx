@@ -7,8 +7,12 @@ import { useApi } from "@/lib/use-api";
 import { Avatar, Badge, Icon } from "@/components/app/ui";
 import ConsultationWizard, { draftKey, readDraft, subscribeStorage } from "@/components/app/patient/consultation-wizard";
 import SummaryPanel from "@/components/app/patient/summary-panel";
+import PortalCodeChip from "@/components/app/patient/portal-code-chip";
 import { AuditTab, DocumentsTab, LabsTab, TimelineTab } from "@/components/app/patient/record-sections";
-import { sexLabel, shortDate } from "@/components/app/patient/clinical-helpers";
+import PatientBills from "@/components/app/patient/patient-bills";
+import { sexLabel } from "@/components/app/patient/clinical-helpers";
+import { useDateFormatter, useWorkspace } from "@/components/app/workspace-context";
+import { useToast } from "@/components/toast";
 import { clinic, doctors, getPatient, type Patient, type Visit } from "@/lib/mock-data";
 
 const tabs = [
@@ -17,20 +21,26 @@ const tabs = [
   { id: "documents", label: "Documents", icon: "folder_open" },
   { id: "audit", label: "Audit log", icon: "manage_history" },
 ] as const;
-type TabId = (typeof tabs)[number]["id"];
+/** Shown only for patients saved in this clinic, to people whose menu includes billing. */
+const billsTab = { id: "bills", label: "Bills", icon: "receipt_long" } as const;
+type TabId = (typeof tabs)[number]["id"] | typeof billsTab.id;
 
-function followUpBadge(p: Patient) {
+function followUpBadge(p: Patient, fmtDate: (iso: string) => string) {
   if (!p.nextFollowUp) return null;
-  if (p.nextFollowUp < clinic.todayISO) return <Badge tone="error">Follow-up overdue since {shortDate(p.nextFollowUp)}</Badge>;
+  if (p.nextFollowUp < clinic.todayISO) return <Badge tone="error">Follow-up overdue since {fmtDate(p.nextFollowUp)}</Badge>;
   if (p.nextFollowUp === clinic.todayISO) return <Badge tone="warning">Follow-up due today</Badge>;
-  return <Badge tone="neutral">Follow-up {shortDate(p.nextFollowUp)}</Badge>;
+  return <Badge tone="neutral">Follow-up {fmtDate(p.nextFollowUp)}</Badge>;
 }
 
-function PatientRecord({ patient }: { patient: Patient }) {
+function PatientRecord({ patient, saved }: { patient: Patient; saved: boolean }) {
+  const fmtDate = useDateFormatter();
+  const { load } = useWorkspace();
+  const canBill = load.status === "ready" && load.data.nav.includes("/billing");
+  const shownTabs: ReadonlyArray<{ id: TabId; label: string; icon: string }> = saved && canBill ? [...tabs, billsTab] : tabs;
   const [tab, setTab] = useState<TabId>("timeline");
   const [consultOpen, setConsultOpen] = useState(false);
   const [visits, setVisits] = useState<Visit[]>(patient.visits);
-  const [justSigned, setJustSigned] = useState(false);
+  const toast = useToast();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const openButtonRef = useRef<HTMLButtonElement>(null);
   const doctor = doctors[0];
@@ -44,18 +54,21 @@ function PatientRecord({ patient }: { patient: Patient }) {
     requestAnimationFrame(() => openButtonRef.current?.focus());
   }, []);
 
-  const onSigned = useCallback((visit: Visit) => {
-    setVisits((list) => [visit, ...list]);
-    setTab("timeline");
-    setJustSigned(true);
-  }, []);
+  const onSigned = useCallback(
+    (visit: Visit) => {
+      setVisits((list) => [visit, ...list]);
+      setTab("timeline");
+      toast.success("Today's consultation was signed and added to the timeline.");
+    },
+    [toast],
+  );
 
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (!dir) return;
     e.preventDefault();
-    const next = (index + dir + tabs.length) % tabs.length;
-    setTab(tabs[next].id);
+    const next = (index + dir + shownTabs.length) % shownTabs.length;
+    setTab(shownTabs[next].id);
     tabRefs.current[next]?.focus();
   };
 
@@ -74,10 +87,10 @@ function PatientRecord({ patient }: { patient: Patient }) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-baseline gap-x-gutter-sm">
                 <h1 className="font-headline text-headline-md text-on-surface">{patient.name}</h1>
-                <span className="font-mono text-mono-md text-on-surface-variant">{patient.mrn}</span>
+                {patient.portalCode && <PortalCodeChip code={patient.portalCode} />}
               </div>
               <p className="font-body text-body-md text-on-surface-variant">
-                {patient.age !== null ? `${patient.age} y` : "Age not recorded"} · {sexLabel(patient.sex)} · DOB {patient.dob ? shortDate(patient.dob) : "not recorded"} · Blood group{" "}
+                {patient.age !== null ? `${patient.age} y` : "Age not recorded"} · {sexLabel(patient.sex)} · DOB {patient.dob ? fmtDate(patient.dob) : "not recorded"} · Blood group{" "}
                 {patient.bloodGroup || "not recorded"}
               </p>
               <div className="mt-gutter-xs flex flex-wrap items-center gap-gutter-sm">
@@ -89,7 +102,7 @@ function PatientRecord({ patient }: { patient: Patient }) {
                 ) : (
                   <Badge tone="success">No known allergies</Badge>
                 )}
-                {followUpBadge(patient)}
+                {followUpBadge(patient, fmtDate)}
               </div>
             </div>
           </div>
@@ -106,7 +119,7 @@ function PatientRecord({ patient }: { patient: Patient }) {
         </div>
 
         <div role="tablist" aria-label="Patient record sections" className="flex gap-1 overflow-x-auto border-t border-outline-variant px-gutter-md">
-          {tabs.map((t, i) => {
+          {shownTabs.map((t, i) => {
             const active = tab === t.id;
             return (
               <button
@@ -134,18 +147,6 @@ function PatientRecord({ patient }: { patient: Patient }) {
         </div>
       </section>
 
-      {justSigned && (
-        <div role="status" className="flex items-center justify-between gap-gutter-md rounded-md bg-success-container px-gutter-lg py-gutter-md text-on-success-container">
-          <p className="flex items-center gap-2 font-label text-label-lg">
-            <Icon name="verified" className="text-title-lg" />
-            Today&apos;s consultation was signed and added to the timeline.
-          </p>
-          <button type="button" onClick={() => setJustSigned(false)} className="font-label text-label-md underline underline-offset-4">
-            Dismiss
-          </button>
-        </div>
-      )}
-
       <div className="grid grid-cols-1 items-start gap-gutter-lg xl:grid-cols-12">
         <aside className="order-2 xl:order-none xl:col-span-4" aria-label="Patient summary">
           <SummaryPanel patient={patient} />
@@ -156,6 +157,7 @@ function PatientRecord({ patient }: { patient: Patient }) {
           {tab === "labs" && <LabsTab patient={record} />}
           {tab === "documents" && <DocumentsTab patient={record} />}
           {tab === "audit" && <AuditTab patient={record} viewer={`${doctor.name} (Doctor)`} />}
+          {tab === "bills" && saved && canBill && <PatientBills patientId={patient.id} />}
         </div>
       </div>
 
@@ -181,7 +183,7 @@ export default function PatientPage() {
   const sample = getPatient(id);
   if (sample) {
     // key resets all record state when moving between patients
-    return <PatientRecord key={sample.id} patient={sample} />;
+    return <PatientRecord key={sample.id} patient={sample} saved={false} />;
   }
   return <SavedPatient key={id} id={id} />;
 }
@@ -193,7 +195,7 @@ export default function PatientPage() {
 function SavedPatient({ id }: { id: string }) {
   const { data: patient, error, errorStatus } = useApi<Patient>(`/api/patients/${encodeURIComponent(id)}`);
 
-  if (patient) return <PatientRecord key={patient.id} patient={patient} />;
+  if (patient) return <PatientRecord key={patient.id} patient={patient} saved />;
   if (errorStatus === 404) return <NotFound />;
   if (error) {
     return (

@@ -68,6 +68,7 @@ export async function getWorkspaceForUser(profileId: string): Promise<WorkspaceR
       facilityType: workspace.facilityType,
       timeZone: workspace.timeZone,
       currency: workspace.currency,
+      dateFormat: workspace.dateFormat,
       bookingSlug: workspace.bookingSlug,
     },
     branches,

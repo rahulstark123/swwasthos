@@ -1,7 +1,7 @@
 import { Badge, Card, Icon } from "@/components/app/ui";
-import { shortDate } from "@/components/app/patient/clinical-helpers";
 import { currentUser } from "@/lib/auth/session";
 import { portalFor } from "@/lib/portal-data";
+import { formatClinicDate } from "@/lib/date-format";
 
 export const metadata = { title: "Prescriptions | Patient portal" };
 
@@ -13,6 +13,7 @@ export default async function PortalPrescriptionsPage() {
   const view = user ? await portalFor(user.id) : null;
   if (!view) return null;
   const prescriptions = view.prescriptions;
+  const fmt = (iso: string) => formatClinicDate(iso, view.patient.dateFormat);
 
   return (
     <>
@@ -33,7 +34,7 @@ export default async function PortalPrescriptionsPage() {
                 <div className="flex flex-col gap-gutter-sm border-b border-outline-variant px-gutter-lg py-gutter-md sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="flex flex-wrap items-center gap-gutter-sm font-title text-title-md text-on-surface">
-                      {shortDate(rx.date)}
+                      {fmt(rx.date)}
                       {i === 0 && <Badge tone="success">Most recent</Badge>}
                     </p>
                     <p className="font-body text-body-sm text-on-surface-variant">
@@ -52,7 +53,7 @@ export default async function PortalPrescriptionsPage() {
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[480px] text-left">
-                    <caption className="sr-only">Medicines prescribed on {shortDate(rx.date)}</caption>
+                    <caption className="sr-only">Medicines prescribed on {fmt(rx.date)}</caption>
                     <thead className="bg-background font-label text-label-md text-on-surface-variant">
                       <tr>
                         <th scope="col" className="px-gutter-lg py-gutter-sm font-semibold">Medicine</th>

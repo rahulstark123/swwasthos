@@ -3,6 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { WorkspaceResponse } from "@/lib/workspace-types";
 import { setApiCacheOwner } from "@/lib/use-api";
+import { DEFAULT_CURRENCY } from "@/lib/money";
+import { DEFAULT_TIME_ZONE, formatClinicDate, formatClinicDateTime } from "@/lib/date-format";
+
+const DEFAULT_DATE_FORMAT = "DD/MM/YYYY";
 
 export type WorkspaceLoad =
   | { status: "loading" }
@@ -54,6 +58,34 @@ export function useWorkspace(): WorkspaceContextValue {
   const ctx = useContext(WorkspaceContext);
   if (!ctx) throw new Error("useWorkspace must be used inside WorkspaceProvider.");
   return ctx;
+}
+
+/** The clinic's currency code (e.g. "INR"). Falls back to the default until the clinic has loaded. */
+export function useCurrency(): string {
+  const { load } = useWorkspace();
+  return load.status === "ready" ? load.data.workspace.currency : DEFAULT_CURRENCY;
+}
+
+/** The clinic's date format (e.g. "DD/MM/YYYY"). Falls back to the default until the clinic has loaded. */
+export function useDateFormat(): string {
+  const { load } = useWorkspace();
+  return load.status === "ready" ? load.data.workspace.dateFormat : DEFAULT_DATE_FORMAT;
+}
+
+/** Formats a date the way the clinic has chosen, in the clinic's time zone: fmtDate(new Date()) → "30/11/2026". */
+export function useDateFormatter(): (value: Date | string) => string {
+  const { load } = useWorkspace();
+  const format = load.status === "ready" ? load.data.workspace.dateFormat : DEFAULT_DATE_FORMAT;
+  const timeZone = load.status === "ready" ? load.data.workspace.timeZone : DEFAULT_TIME_ZONE;
+  return useCallback((value: Date | string) => formatClinicDate(value, format, timeZone), [format, timeZone]);
+}
+
+/** Formats a date and time the way the clinic has chosen, in the clinic's time zone: "30/11/2026, 4:30 pm". */
+export function useDateTimeFormatter(): (value: Date) => string {
+  const { load } = useWorkspace();
+  const format = load.status === "ready" ? load.data.workspace.dateFormat : DEFAULT_DATE_FORMAT;
+  const timeZone = load.status === "ready" ? load.data.workspace.timeZone : DEFAULT_TIME_ZONE;
+  return useCallback((value: Date) => formatClinicDateTime(value, format, timeZone), [format, timeZone]);
 }
 
 /** The clinic's public booking page address (e.g. "sanjeevani-k7p2qx"), or null until it is created. */

@@ -4,11 +4,11 @@ import PortalShell, { type PortalWho } from "@/components/portal/portal-shell";
 import LinkRecord from "@/components/portal/link-record";
 import { currentUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { portalFor } from "@/lib/portal-data";
+import { linkedRecordsFor, portalFor } from "@/lib/portal-data";
 
 /**
- * The patient portal needs a signed-in patient whose health details are complete and whose login is
- * linked to their clinic record. Until it is linked, the patient sees the screen to enter their code.
+ * The patient portal needs a signed-in patient whose health details are complete. Until the login is linked to
+ * a clinic record, the patient sees the screen to enter their code. Once linked, they can link more doctors.
  */
 export default async function PortalGate({ children }: { children: ReactNode }) {
   const user = await currentUser();
@@ -17,12 +17,12 @@ export default async function PortalGate({ children }: { children: ReactNode }) 
   const intake = await db.patientIntake.findUnique({ where: { profileId: user.id }, select: { completedAt: true } });
   if (!intake?.completedAt) redirect("/onboarding/patient");
 
-  const view = await portalFor(user.id);
+  const [records, view] = await Promise.all([linkedRecordsFor(user.id), portalFor(user.id)]);
   if (!view) {
     const profile = await db.profile.findUnique({ where: { id: user.id }, select: { fullName: true } });
     const who: PortalWho = { name: profile?.fullName || user.email || "Patient", mrn: null, clinicName: null, bookingSlug: null };
     return (
-      <PortalShell who={who}>
+      <PortalShell who={who} records={[]} activeId={null}>
         <LinkRecord />
       </PortalShell>
     );
@@ -34,5 +34,9 @@ export default async function PortalGate({ children }: { children: ReactNode }) 
     clinicName: view.patient.clinicName,
     bookingSlug: view.patient.bookingSlug,
   };
-  return <PortalShell who={who}>{children}</PortalShell>;
+  return (
+    <PortalShell who={who} records={records} activeId={view.patient.id}>
+      {children}
+    </PortalShell>
+  );
 }

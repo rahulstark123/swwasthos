@@ -5,6 +5,7 @@ export type PlanUsage = {
   /** Patients registered or with a non-cancelled appointment in the last 12 months. */
   activePatients: number;
   activeLocations: number;
+  /** Active staff logins, not counting doctors (doctors are unlimited on every plan). */
   activeStaff: number;
 };
 
@@ -24,7 +25,7 @@ export async function planUsage(workspaceId: number): Promise<PlanUsage> {
       },
     }),
     db.outlet.count({ where: { workspaceId, archivedAt: null } }),
-    db.membership.count({ where: { workspaceId, status: "ACTIVE" } }),
+    db.membership.count({ where: { workspaceId, status: "ACTIVE", role: { not: "DOCTOR" } } }),
   ]);
 
   return { activePatients, activeLocations, activeStaff };

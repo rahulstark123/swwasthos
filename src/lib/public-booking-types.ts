@@ -13,9 +13,25 @@ export type PublicOutlet = { id: string; name: string; branch: string; address: 
 export type PublicBusyTime = { doctorId: string; date: string; time: string; durationMin: number; status: "confirmed" };
 export type PublicDayOff = { doctorId: string; date: string };
 
+/**
+ * Returned once a visit paid online is booked. The token lets this browser pay for that visit and upload the
+ * screenshot; it is not kept on the server in readable form.
+ */
+export type PublicPaymentStart = {
+  token: string;
+  amount: number;
+  currency: string;
+  razorpay: boolean;
+  upi: { id: string | null; qr: string | null } | null;
+};
+
 export type PublicBookingPage = {
   slug: string;
   clinicName: string;
+  /** The clinic's currency (ISO code). Every price on the page uses it. */
+  currency: string;
+  /** The clinic's date format (for example DD/MM/YYYY). Every date on the page uses it. */
+  dateFormat: string;
   timeZone: string;
   /** The clinic's current date (YYYY-MM-DD) and minutes past midnight, in the clinic's time zone. */
   now: { date: string; minutes: number };

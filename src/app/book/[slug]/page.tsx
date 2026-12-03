@@ -73,7 +73,7 @@ export default async function BookPage({ params }: Props) {
             name: s.name,
             ...(s.description ? { description: s.description } : {}),
             price: s.price,
-            priceCurrency: "INR",
+            priceCurrency: seo.currency,
             url,
           })),
         }

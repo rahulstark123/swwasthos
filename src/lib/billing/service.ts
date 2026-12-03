@@ -1,13 +1,13 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
-import { planByKey, type PlanKey } from "@/lib/plans";
+import { planByKey, type PaidPlanKey, type PlanKey } from "@/lib/plans";
 import { createOrder, publicKeyId, signatureMatches } from "@/lib/billing/razorpay";
 import { amountPaise, decideChange, periodEndFrom, type Cycle, type Subscription } from "@/lib/billing/change";
 import { accessFor, subscriptionRowFrom } from "@/lib/billing/access";
 
 const PLAN_FROM_DB: Record<string, PlanKey> = { BASIC: "basic", GROWTH: "growth", MAX_PRO: "max_pro", CUSTOM: "max_pro" };
-const PLAN_TO_DB: Record<PlanKey, "BASIC" | "GROWTH" | "MAX_PRO"> = { basic: "BASIC", growth: "GROWTH", max_pro: "MAX_PRO" };
+const PLAN_TO_DB: Record<PaidPlanKey, "BASIC" | "GROWTH" | "MAX_PRO"> = { basic: "BASIC", growth: "GROWTH", max_pro: "MAX_PRO" };
 
 export type CurrentSubscription = Subscription & { status: string; periodEnd: string | null; planName: string };
 
@@ -42,7 +42,7 @@ export async function billingSummary(workspaceId: number) {
   const access = accessFor({ subscription: subscriptionRowFrom(subscription), createdAt: workspace?.createdAt ?? new Date(), now: new Date() });
   return {
     keyId: publicKeyId(),
-    access: { state: access.state, label: access.label, daysLeft: access.daysLeft, endsOn: access.endsOn },
+    access: { state: access.state, planKey: access.planKey, label: access.label, daysLeft: access.daysLeft, endsOn: access.endsOn },
     current,
     transactions: transactions.map((t) => ({
       id: t.id,
@@ -62,7 +62,7 @@ type Failure = { ok: false; status: 400 | 404 | 409 | 500; error: string };
  * Starts a payment for a plan. Refuses any change the rule forbids (no downgrades), records the order as
  * CREATED, and returns what Razorpay Checkout needs. Nothing is charged until the customer pays.
  */
-export async function startCheckout(input: { workspaceId: number; profileId: string; plan: PlanKey; cycle: Cycle }): Promise<
+export async function startCheckout(input: { workspaceId: number; profileId: string; plan: PaidPlanKey; cycle: Cycle }): Promise<
   | { ok: true; orderId: string; amountPaise: number; currency: string; keyId: string; planName: string; cycle: Cycle }
   | Failure
 > {

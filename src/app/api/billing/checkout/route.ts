@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { currentUserStrict as currentUser } from "@/lib/auth/session";
 import { viewerFor } from "@/lib/staff-data";
 import { startCheckout } from "@/lib/billing/service";
-import { PLAN_ORDER, type PlanKey } from "@/lib/plans";
+import { PAID_PLAN_ORDER, type PaidPlanKey } from "@/lib/plans";
 import type { Cycle } from "@/lib/billing/change";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -16,9 +16,9 @@ export async function POST(request: NextRequest) {
   if (viewer.role !== "OWNER") return NextResponse.json({ error: "Only the clinic owner can change the plan." }, { status: 403, headers: NO_STORE });
 
   const body = (await request.json().catch(() => null)) as { plan?: unknown; cycle?: unknown } | null;
-  const plan = body?.plan as PlanKey;
+  const plan = body?.plan as PaidPlanKey;
   const cycle = body?.cycle === "ANNUAL" ? "ANNUAL" : body?.cycle === "MONTHLY" ? "MONTHLY" : null;
-  if (!PLAN_ORDER.includes(plan) || !cycle) {
+  if (!PAID_PLAN_ORDER.includes(plan) || !cycle) {
     return NextResponse.json({ error: "Choose a plan and a billing cycle." }, { status: 400, headers: NO_STORE });
   }
 

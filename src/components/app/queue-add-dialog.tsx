@@ -4,6 +4,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "./ui";
 import PatientPicker, { type PickedPatient } from "./patient-picker";
 import type { QueueDoctor, ScheduledRow } from "@/lib/queue-types";
+import { useDateFormatter } from "./workspace-context";
+import { useToast } from "@/components/toast";
 
 export type QueueDialogMode = { kind: "walk-in" } | { kind: "check-in"; visit: ScheduledRow };
 
@@ -33,12 +35,13 @@ export default function QueueAddDialog({
   onDone: () => void;
 }) {
   const isFuture = serviceDate > today;
-  const dateText = new Date(`${serviceDate}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const fmtDate = useDateFormatter();
+  const dateText = `${new Date(`${serviceDate}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })}, ${fmtDate(serviceDate)}`;
   const [patient, setPatient] = useState<PickedPatient | null>(null);
   const [doctorId, setDoctorId] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
   const isWalkIn = mode.kind === "walk-in";
 
   useEffect(() => {
@@ -52,11 +55,10 @@ export default function QueueAddDialog({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!patient) {
-      setError("Choose a patient first.");
+      toast.error("Choose a patient first.");
       return;
     }
     setBusy(true);
-    setError(null);
     try {
       const body = isWalkIn
         ? { action: "walk-in", outletId, patientId: patient.id, doctorId: doctorId || null, reason, date: serviceDate }
@@ -69,12 +71,13 @@ export default function QueueAddDialog({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(data?.error ?? "Could not add to the queue. Try again.");
+        toast.error(data?.error ?? "Could not add to the queue. Try again.");
         return;
       }
+      toast.success(isWalkIn ? "Added to the queue." : "Checked in and added to the queue.");
       onDone();
     } catch {
-      setError("Oops, looks like your internet is not working. Check the connection and try again.");
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -141,12 +144,6 @@ export default function QueueAddDialog({
                 <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Fever, follow-up" maxLength={200} className={input} />
               </label>
             </>
-          )}
-
-          {error && (
-            <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-              {error}
-            </p>
           )}
 
           <div className="flex justify-end gap-gutter-sm">

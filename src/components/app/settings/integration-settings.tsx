@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invalidateApi, useApi } from "@/lib/use-api";
 import { Badge, Icon } from "../ui";
 import { Notice } from "./settings-ui";
 import { Skeleton } from "../skeleton";
+import { useDateFormatter } from "../workspace-context";
+import { useToast } from "@/components/toast";
+import RazorpayCard from "./razorpay-card";
+import UpiCard from "./upi-card";
 
 type Status = { configured: boolean; connected: boolean; accountEmail: string | null; connectedAt: string | null };
 type Integrations = { google: Status; zoho: Status };
@@ -26,38 +30,48 @@ const RESULT_TEXT: Record<string, { tone: "success" | "warning"; text: string }>
   "error=unknown": { tone: "warning", text: "Unknown connection." },
 };
 
-const dateLabel = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-
 /**
  * Settings, Integrations: each clinician connects their own Google or Zoho account, so the video
  * services they provide can use it. Without one, video visits use Swwasth's built-in video.
  */
 export default function IntegrationSettings({ result }: { result: string | null }) {
   const { data, error, reload } = useApi<Integrations>("/api/integrations");
-  const [message, setMessage] = useState(result ? (RESULT_TEXT[result] ?? null) : null);
+  const fmtDate = useDateFormatter();
+  const toast = useToast();
+  const shownResult = useRef<string | null>(null);
   const [busy, setBusy] = useState<Key | null>(null);
+
+  // The outcome of a connect attempt, sent back from the provider, is announced once per arrival.
+  useEffect(() => {
+    if (!result || shownResult.current === result) return;
+    shownResult.current = result;
+    const r = RESULT_TEXT[result];
+    if (!r) return;
+    if (r.tone === "success") toast.success(r.text);
+    else toast.error(r.text);
+  }, [result, toast]);
 
   const disconnect = async (key: Key, name: string) => {
     setBusy(key);
-    setMessage(null);
     try {
       const res = await fetch(`/api/integrations/${key}`, { method: "DELETE", cache: "no-store" });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        setMessage({ tone: "warning", text: body?.error ?? "Could not disconnect. Try again." });
+        toast.error(body?.error ?? "Could not disconnect. Try again.");
         return;
       }
-      setMessage({ tone: "success", text: `${name} disconnected. Video services set to it now use Swwasth video.` });
+      toast.success(`${name} disconnected. Video services set to it now use Swwasth video.`);
       invalidateApi("/api/booking-types");
       await reload();
     } catch {
-      setMessage({ tone: "warning", text: "Oops, looks like your internet is not working. Check the connection and try again." });
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setBusy(null);
     }
   };
 
   return (
+    <>
     <section className="card-shadow rounded-lg border border-outline-variant bg-surface" aria-label="Integrations">
       <header className="border-b border-outline-variant px-gutter-lg py-gutter-md">
         <h2 className="font-title text-title-md text-on-surface">Video call accounts</h2>
@@ -67,7 +81,6 @@ export default function IntegrationSettings({ result }: { result: string | null 
       </header>
 
       <div className="flex flex-col gap-gutter-md p-gutter-lg">
-        {message && <Notice tone={message.tone}>{message.text}</Notice>}
         {error && !data && <Notice tone="warning">{error}</Notice>}
 
         <ul className="flex flex-col gap-gutter-md">
@@ -86,7 +99,7 @@ export default function IntegrationSettings({ result }: { result: string | null 
                       {s && !s.connected && !s.configured && <Badge tone="neutral">Coming soon</Badge>}
                     </div>
                     <p className="font-body text-body-sm text-on-surface-variant">
-                      {s?.connected ? `${s.accountEmail ?? "Account"} · connected ${s.connectedAt ? dateLabel(s.connectedAt) : ""}` : blurb}
+                      {s?.connected ? `${s.accountEmail ?? "Account"} · connected ${s.connectedAt ? fmtDate(new Date(s.connectedAt)) : ""}` : blurb}
                     </p>
                   </div>
                 </div>
@@ -126,5 +139,8 @@ export default function IntegrationSettings({ result }: { result: string | null 
         </p>
       </div>
     </section>
+    <RazorpayCard />
+    <UpiCard />
+    </>
   );
 }

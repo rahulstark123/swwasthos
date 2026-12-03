@@ -6,6 +6,8 @@ import { FieldError, inputClass, primaryButton } from "@/components/auth/auth-sh
 import { PhoneField, a11y, Field } from "@/components/onboarding/ui";
 import { BLOOD_GROUP_CHOICES, SEX_CHOICES, validateRegisterPatient, type PatientFormErrors, type RegisterPatientInput } from "@/lib/patient-form";
 import { Icon } from "./ui";
+import ChipInput from "./chip-input";
+import { useToast } from "@/components/toast";
 
 export type RegisteredPatient = { id: string; mrn: string; fullName: string };
 
@@ -34,9 +36,9 @@ const FIELD_ORDER: (keyof RegisterPatientInput)[] = ["fullName", "dateOfBirth", 
 export default function RegisterPatientModal({ onClose, onRegistered }: { onClose: () => void; onRegistered: (p: RegisteredPatient) => void }) {
   const [values, setValues] = useState<RegisterPatientInput>(EMPTY);
   const [errors, setErrors] = useState<PatientFormErrors>({});
-  const [serverError, setServerError] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState<RegisteredPatient | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const toast = useToast();
 
   // Escape closes the dialog.
   useEffect(() => {
@@ -56,13 +58,11 @@ export default function RegisterPatientModal({ onClose, onRegistered }: { onClos
     const found = validateRegisterPatient(values);
     if (Object.keys(found).length > 0) {
       setErrors(found);
-      setServerError(null);
       const first = FIELD_ORDER.find((k) => found[k]);
       if (first) requestAnimationFrame(() => document.getElementById(first)?.focus());
       return;
     }
     setSubmitting(true);
-    setServerError(null);
     try {
       const res = await fetch("/api/patients", {
         method: "POST",
@@ -82,9 +82,9 @@ export default function RegisterPatientModal({ onClose, onRegistered }: { onClos
       if (res.status === 400) {
         setErrors((body?.fieldErrors as PatientFormErrors) ?? {});
       }
-      setServerError(body?.error ?? "Could not register the patient. Try again.");
+      toast.error(body?.error ?? "Could not register the patient. Try again.");
     } catch {
-      setServerError("Oops, looks like your internet is not working. Check the connection and try again.");
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setSubmitting(false);
     }
@@ -193,19 +193,13 @@ export default function RegisterPatientModal({ onClose, onRegistered }: { onClos
 
               <section className="flex flex-col gap-gutter-md">
                 <h3 className="font-label text-label-lg uppercase tracking-wider text-on-surface-variant">Health (optional)</h3>
-                <Field id="allergies" label="Allergies" hint="Separate with commas, for example penicillin, peanuts.">
-                  <textarea rows={2} value={values.allergies} onChange={(e) => set("allergies", e.target.value)} className={`${inputClass(false)} resize-y`} />
+                <Field id="allergies" label="Allergies" hint="Type one and press Enter or a comma. For example, penicillin.">
+                  <ChipInput id="allergies" value={values.allergies} onChange={(v) => set("allergies", v)} placeholder="Type an allergy" />
                 </Field>
-                <Field id="conditions" label="Long-term conditions" hint="For example, diabetes, asthma.">
-                  <textarea rows={2} value={values.conditions} onChange={(e) => set("conditions", e.target.value)} className={`${inputClass(false)} resize-y`} />
+                <Field id="conditions" label="Long-term conditions" hint="Type one and press Enter or a comma. For example, diabetes.">
+                  <ChipInput id="conditions" value={values.conditions} onChange={(v) => set("conditions", v)} placeholder="Type a condition" />
                 </Field>
               </section>
-
-              {serverError && (
-                <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-                  {serverError}
-                </p>
-              )}
             </div>
 
             <div className="flex flex-col-reverse gap-gutter-sm border-t border-outline-variant bg-background px-gutter-lg py-gutter-md sm:flex-row sm:items-center sm:justify-end">

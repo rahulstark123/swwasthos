@@ -29,13 +29,14 @@ export type WorkspaceResponse = {
     facilityType: string | null;
     timeZone: string;
     currency: string;
+    dateFormat: string; // DD/MM/YYYY, MM/DD/YYYY or YYYY-MM-DD
     bookingSlug: string | null; // null until the clinic creates its booking page
   };
   branches: WorkspaceBranch[];
-  /** What the clinic can use now: the free trial, its paid plan, or expired. Shown in the sidebar. */
+  /** What the clinic can use now: the free trial, its paid plan, or the Free plan. Shown in the sidebar. */
   access: {
-    state: "trial" | "paid" | "expired";
-    label: string; // "Free trial", "Max Pro", "Basic · trial ended"
+    state: "trial" | "paid" | "free";
+    label: string; // "Free trial", "Max Pro", "Free plan"
     daysLeft: number | null;
     endsOn: string | null; // YYYY-MM-DD
   };

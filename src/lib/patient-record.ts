@@ -87,6 +87,7 @@ export async function getPatientRecord(workspaceId: number, patientId: string): 
   return {
     id: p.id,
     mrn: p.mrn,
+    portalCode: p.portalCode ?? "",
     name: p.fullName,
     dob: p.dateOfBirth ? isoDay(p.dateOfBirth) : "",
     age: ageFrom(p.dateOfBirth),

@@ -3,11 +3,12 @@
 import { useState, type ChangeEvent } from "react";
 import { Badge, Card, CardHeader, Icon } from "../ui";
 import TrendChart from "./trend-chart";
-import { shortDate } from "./clinical-helpers";
 import { Pagination, usePagination } from "../pagination";
+import { useDateFormatter } from "../workspace-context";
 import { bmi, getDoctor, type Patient, type PatientDocument } from "@/lib/mock-data";
 
 export function TimelineTab({ patient }: { patient: Patient }) {
+  const fmtDate = useDateFormatter();
   const visitsPaged = usePagination(patient.visits, 5, [5, 10, 25]);
   const vitalsPaged = usePagination([...patient.vitals].reverse(), 10);
   return (
@@ -22,7 +23,7 @@ export function TimelineTab({ patient }: { patient: Patient }) {
               <li key={v.date + v.diagnosis} className="relative border-l-2 border-emerald pl-gutter-lg">
                 <span className="absolute -left-[7px] top-1 h-3 w-3 rounded-full border-2 border-surface bg-emerald" aria-hidden="true" />
                 <p className="font-label text-label-md text-on-surface-variant">
-                  {shortDate(v.date)} · {getDoctor(v.doctorId)?.name}
+                  {fmtDate(v.date)} · {getDoctor(v.doctorId)?.name}
                 </p>
                 <p className="font-title text-title-md text-on-surface">
                   {v.diagnosis} <span className="font-mono text-mono-md text-primary">{v.icd}</span>
@@ -66,7 +67,7 @@ export function TimelineTab({ patient }: { patient: Patient }) {
             <tbody className="divide-y divide-outline-variant font-body text-body-md tabular-nums text-on-surface">
               {vitalsPaged.pageItems.map((r) => (
                 <tr key={r.date + r.time}>
-                  <td className="px-gutter-lg py-gutter-sm">{shortDate(r.date)}, {r.time}</td>
+                  <td className="px-gutter-lg py-gutter-sm">{fmtDate(r.date)}, {r.time}</td>
                   <td className="px-gutter-lg py-gutter-sm">{r.systolic}/{r.diastolic}</td>
                   <td className="px-gutter-lg py-gutter-sm">{r.pulse}</td>
                   <td className="px-gutter-lg py-gutter-sm">{r.tempF.toFixed(1)}</td>
@@ -91,6 +92,7 @@ function rangeStatus(value: number, low: number, high: number) {
 }
 
 function LabResultsTable({ lab }: { lab: Patient["labs"][number] }) {
+  const fmtDate = useDateFormatter();
   const paged = usePagination([...lab.results].reverse(), 5, [5, 10, 25]);
   return (
     <div>
@@ -108,7 +110,7 @@ function LabResultsTable({ lab }: { lab: Patient["labs"][number] }) {
             const rs = rangeStatus(r.value, lab.low, lab.high);
             return (
               <tr key={r.date}>
-                <td className="py-1.5">{shortDate(r.date)}</td>
+                <td className="py-1.5">{fmtDate(r.date)}</td>
                 <td className="py-1.5 text-right">
                   {r.value} {lab.unit}
                 </td>
@@ -129,6 +131,7 @@ function LabResultsTable({ lab }: { lab: Patient["labs"][number] }) {
 }
 
 export function LabsTab({ patient }: { patient: Patient }) {
+  const fmtDate = useDateFormatter();
   if (patient.labs.length === 0) {
     return (
       <Card>
@@ -148,14 +151,14 @@ export function LabsTab({ patient }: { patient: Patient }) {
               <div className="flex items-baseline gap-2">
                 <span className="font-headline text-headline-md tabular-nums text-on-surface">{latest.value}</span>
                 <span className="font-body text-body-md text-on-surface-variant">{lab.unit}</span>
-                <span className="font-body text-body-sm text-on-surface-variant">· {shortDate(latest.date)}</span>
+                <span className="font-body text-body-sm text-on-surface-variant">· {fmtDate(latest.date)}</span>
               </div>
               <p className="font-body text-body-sm text-on-surface-variant">
                 Reference range {lab.low}–{lab.high} {lab.unit}
               </p>
               {lab.results.length > 1 && (
                 <TrendChart
-                  labels={lab.results.map((r) => shortDate(r.date))}
+                  labels={lab.results.map((r) => fmtDate(r.date))}
                   series={[{ name: lab.test, color: "#2a78d6", values: lab.results.map((r) => r.value) }]}
                   unit={lab.unit}
                   band={{ low: lab.low, high: lab.high, label: "Reference range" }}
@@ -181,6 +184,7 @@ const kindIcon: Record<PatientDocument["kind"], string> = {
 };
 
 export function DocumentsTab({ patient }: { patient: Patient }) {
+  const fmtDate = useDateFormatter();
   const [docs, setDocs] = useState<PatientDocument[]>(patient.documents);
 
   const onUpload = (e: ChangeEvent<HTMLInputElement>) => {
@@ -219,7 +223,7 @@ export function DocumentsTab({ patient }: { patient: Patient }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-label text-label-lg text-on-surface">{d.name}</p>
                 <p className="font-body text-body-sm text-on-surface-variant">
-                  {d.kind} · {shortDate(d.date)} · {d.size}
+                  {d.kind} · {fmtDate(d.date)} · {d.size}
                 </p>
               </div>
               <button type="button" disabled title="Opens once storage is connected" className="rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface disabled:opacity-50">

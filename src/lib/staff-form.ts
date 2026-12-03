@@ -46,6 +46,42 @@ export function validateNewStaff(input: NewStaffInput): Record<string, string> {
   return errors;
 }
 
+/**
+ * The details that can be changed for a team member after they are added. The email and password are not
+ * here: the email is their sign-in, and the password is theirs to change.
+ */
+export type StaffDetailsInput = {
+  fullName: string;
+  phoneCountry: string;
+  phone: string;
+  role: string;
+  speciality: string;
+  department: string;
+};
+
+/** `roleLocked` is true for the clinic owner, whose role cannot be changed here. */
+export function validateStaffDetails(input: StaffDetailsInput, roleLocked: boolean): Record<string, string> {
+  const errors: Record<string, string> = {};
+
+  const name = input.fullName.trim();
+  if (name.length < 2) errors.fullName = "Enter their full name.";
+  else if (name.length > 80) errors.fullName = "Use 80 characters or fewer.";
+
+  const phone = phoneError(input.phoneCountry, input.phone);
+  if (phone) errors.phone = phone;
+
+  if (!roleLocked && !INVITABLE_ROLES.includes(input.role as StaffRole)) errors.role = "Choose a role.";
+
+  if (!roleLocked && input.role === "DOCTOR") {
+    const speciality = input.speciality.trim();
+    if (!speciality) errors.speciality = "Enter the doctor's speciality.";
+    else if (speciality.length > 80) errors.speciality = "Use 80 characters or fewer.";
+  }
+
+  if (input.department.trim().length > 60) errors.department = "Use 60 characters or fewer.";
+  return errors;
+}
+
 /** A strong random password that meets every sign-up rule, for the "Suggest a password" button. */
 export function suggestPassword(): string {
   const sets = ["ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnpqrstuvwxyz", "23456789", "!#$%&*+?@"];

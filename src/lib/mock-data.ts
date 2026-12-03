@@ -25,6 +25,7 @@ export type Visit = { date: string; doctorId: string; complaint: string; diagnos
 export type Patient = {
   id: string;
   mrn: string;
+  portalCode?: string; // permanent 8-digit code the patient enters once to link their login; empty when not set
   name: string;
   dob: string; // "" when not recorded
   age: number | null; // null when the date of birth is not recorded
@@ -444,7 +445,6 @@ export const getPatient = (id: string) => patients.find((p) => p.id === id);
 export const getDoctor = (id: string) => doctors.find((d) => d.id === id);
 export const patientName = (id: string) => getPatient(id)?.name ?? "Unknown patient";
 export const invoiceTotal = (inv: Invoice) => inv.items.reduce((sum, i) => sum + i.amount, 0);
-export const formatINR = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 export const bmi = (weightKg: number, heightCm: number) => (heightCm > 0 ? weightKg / (heightCm / 100) ** 2 : 0);
 
 export type RoleKey = "owner" | "doctor" | "reception" | "admin";

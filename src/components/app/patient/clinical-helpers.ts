@@ -111,17 +111,12 @@ export function addDays(iso: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
-export function shortDate(iso: string) {
-  const d = new Date(`${iso}T00:00:00Z`);
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-}
-
 export function sexLabel(sex: Patient["sex"]) {
   return sex === "M" ? "Male" : sex === "F" ? "Female" : sex === "O" ? "Other" : "Not recorded";
 }
 
-/** "12 Jun 1990 (34 y)", or "Not recorded" when the date of birth is missing. */
-export function dobLabel(dob: string, age: number | null) {
+/** "30/11/1990 (34 y)", or "Not recorded" when the date of birth is missing. `fmtDate` is the clinic's date formatter. */
+export function dobLabel(dob: string, age: number | null, fmtDate: (iso: string) => string) {
   if (!dob) return "Not recorded";
-  return age === null ? shortDate(dob) : `${shortDate(dob)} (${age} y)`;
+  return age === null ? fmtDate(dob) : `${fmtDate(dob)} (${age} y)`;
 }

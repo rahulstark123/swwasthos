@@ -3,9 +3,13 @@ import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { emailError } from "@/lib/auth/validation";
+import { DEFAULT_COUNTRY, isCountry, phoneError, toE164 } from "@/lib/phone";
 import { addDaysISO, slotsFor, toMinutes, toTime, type Availability, type BookingRules, type BookingType, type VisitMode } from "@/lib/booking-data";
-import { ONLINE_LOCATION, type PublicBookingPage, type PublicBusyTime } from "@/lib/public-booking-types";
+import { ONLINE_LOCATION, type PublicBookingPage, type PublicBusyTime, type PublicPaymentStart } from "@/lib/public-booking-types";
 import { partsIn, zonedToUtc } from "@/lib/clinic-time";
+import { alertOnlineBooking } from "@/lib/notifications-data";
+import { razorpayStatus } from "@/lib/razorpay-account";
+import { hashPaymentToken, newPaymentToken, paymentHoldCutoff } from "@/lib/appointment-payments";
 
 /** How many days ahead the public page loads. A doctor's own rules can allow fewer. */
 const WINDOW_DAYS = 120;
@@ -46,6 +50,8 @@ async function loadSchedule(
         ...scope,
         status: { not: "CANCELLED" },
         startsAt: { gte: zonedToUtc(opts.from, 0, opts.timeZone), lt: zonedToUtc(opts.to, 0, opts.timeZone) },
+        // A visit still waiting for payment gives its time back once the hold has run out.
+        NOT: { paymentStatus: "AWAITING_PAYMENT", createdAt: { lt: paymentHoldCutoff() } },
       },
       select: { doctorId: true, startsAt: true, endsAt: true },
     }),
@@ -85,10 +91,31 @@ async function loadSchedule(
   };
 }
 
-function toBookingType(
-  t: { id: string; name: string; description: string | null; durationMin: number; modes: DbMode[]; doctorId: string; price: unknown; requiresApproval: boolean; active: boolean },
-  outletIds: string[],
-): BookingType {
+type ServiceRow = {
+  id: string;
+  name: string;
+  description: string | null;
+  durationMin: number;
+  modes: DbMode[];
+  doctorId: string;
+  price: unknown;
+  requiresApproval: boolean;
+  active: boolean;
+  paymentMode: "AT_CLINIC" | "ONLINE";
+  acceptsRazorpay: boolean;
+  acceptsUpi: boolean;
+  upiId: string | null;
+  upiQr: string | null;
+};
+
+/** The ways a service paid online can be paid right now. Null for a service paid at the clinic. */
+function onlinePaymentFor(t: ServiceRow, razorpayConnected: boolean): { razorpay: boolean; upi: boolean } | null {
+  if (t.paymentMode !== "ONLINE") return null;
+  return { razorpay: t.acceptsRazorpay && razorpayConnected, upi: t.acceptsUpi && Boolean(t.upiId || t.upiQr) };
+}
+
+function toBookingType(t: ServiceRow, outletIds: string[], razorpayConnected: boolean): BookingType {
+  const onlinePayment = onlinePaymentFor(t, razorpayConnected);
   return {
     id: t.id,
     name: t.name,
@@ -100,16 +127,17 @@ function toBookingType(
     price: Number(t.price),
     requiresApproval: t.requiresApproval,
     active: t.active,
+    ...(onlinePayment ? { onlinePayment } : {}),
   };
 }
 
 /** Everything the public booking page needs for one clinic, or null if the address is not in use. */
 export async function getPublicBookingPage(slug: string): Promise<PublicBookingPage | null> {
-  const workspace = await db.workspace.findUnique({ where: { bookingSlug: slug }, select: { id: true, name: true, timeZone: true } });
+  const workspace = await db.workspace.findUnique({ where: { bookingSlug: slug }, select: { id: true, name: true, timeZone: true, currency: true, dateFormat: true } });
   if (!workspace) return null;
 
   const now = partsIn(new Date(), workspace.timeZone);
-  const [outletRows, doctorRows, typeRows, schedule] = await Promise.all([
+  const [outletRows, doctorRows, typeRows, schedule, razorpay] = await Promise.all([
     db.outlet.findMany({
       where: { workspaceId: workspace.id, archivedAt: null },
       orderBy: { createdAt: "asc" },
@@ -125,6 +153,7 @@ export async function getPublicBookingPage(slug: string): Promise<PublicBookingP
       include: { outlets: { select: { outletId: true } } },
     }),
     loadSchedule(db, { workspaceId: workspace.id, timeZone: workspace.timeZone, from: now.date, to: addDaysISO(now.date, WINDOW_DAYS) }),
+    razorpayStatus(workspace.id),
   ]);
 
   const activeOutlets = new Set(outletRows.map((o) => o.id));
@@ -132,10 +161,18 @@ export async function getPublicBookingPage(slug: string): Promise<PublicBookingP
     slug,
     clinicName: workspace.name,
     timeZone: workspace.timeZone,
+    currency: workspace.currency,
+    dateFormat: workspace.dateFormat,
     now,
     doctors: doctorRows.map((d) => ({ id: d.id, name: d.membership.profile.fullName, speciality: d.speciality })),
     outlets: outletRows.map((o) => ({ id: o.id, name: o.name, branch: o.branch, address: o.address, hours: o.hoursLabel ?? "" })),
-    bookingTypes: typeRows.map((t) => toBookingType(t, t.outlets.map((o) => o.outletId).filter((id) => activeOutlets.has(id)))),
+    // A paid-online service with no way to pay right now is not offered, so nobody books it and then gets stuck.
+    bookingTypes: typeRows
+      .filter((t) => {
+        const online = onlinePaymentFor(t, razorpay.connected);
+        return !online || online.razorpay || online.upi;
+      })
+      .map((t) => toBookingType(t, t.outlets.map((o) => o.outletId).filter((id) => activeOutlets.has(id)), razorpay.connected)),
     availability: schedule.availability,
     rules: { ...schedule.rules },
     daysOff: schedule.daysOff,
@@ -152,12 +189,13 @@ export type PublicBookingInput = {
   name: string;
   email: string;
   phone: string;
+  phoneCountry: string;
   note: string;
   consent: boolean;
 };
 
 export type PublicBookingResult =
-  | { ok: true; id: string; status: "CONFIRMED" | "PENDING_APPROVAL" }
+  | { ok: true; id: string; status: "CONFIRMED" | "PENDING_APPROVAL"; payment: PublicPaymentStart | null }
   | { ok: false; status: 400 | 404 | 409; error: string; fieldErrors?: Record<string, string> };
 
 /**
@@ -165,7 +203,7 @@ export type PublicBookingResult =
  * two patients cannot take the same time. Nothing is sent to the patient from here.
  */
 export async function bookPublicSlot(slug: string, input: PublicBookingInput): Promise<PublicBookingResult> {
-  const workspace = await db.workspace.findUnique({ where: { bookingSlug: slug }, select: { id: true, timeZone: true } });
+  const workspace = await db.workspace.findUnique({ where: { bookingSlug: slug }, select: { id: true, timeZone: true, currency: true } });
   if (!workspace) return { ok: false, status: 404, error: "This booking page does not exist." };
 
   const fieldErrors: Record<string, string> = {};
@@ -176,7 +214,13 @@ export async function bookPublicSlot(slug: string, input: PublicBookingInput): P
   const emailProblem = emailError(email);
   if (emailProblem) fieldErrors.email = emailProblem;
   const phone = input.phone.trim();
-  if (input.mode === "phone" && !phone) fieldErrors.phone = "Enter a phone number so the doctor can call you.";
+  const country = isCountry(input.phoneCountry) ? input.phoneCountry : DEFAULT_COUNTRY;
+  if (!phone) {
+    fieldErrors.phone = input.mode === "phone" ? "Enter a phone number so the doctor can call you." : "Enter your phone number.";
+  } else {
+    const phoneProblem = phoneError(country, phone);
+    if (phoneProblem) fieldErrors.phone = phoneProblem;
+  }
   const note = input.note.trim();
   if (note.length > 500) fieldErrors.note = "Keep the reason to 500 characters or fewer.";
   if (!input.consent) fieldErrors.consent = "Agree to the privacy notice to book.";
@@ -202,9 +246,16 @@ export async function bookPublicSlot(slug: string, input: PublicBookingInput): P
     outletId = outlet.id;
   }
 
-  const type = toBookingType(row, outletIds);
+  const razorpayConnected = (await razorpayStatus(workspace.id)).connected;
+  const type = toBookingType(row, outletIds, razorpayConnected);
+  const online = onlinePaymentFor(row, razorpayConnected);
+  if (online && !online.razorpay && !online.upi) {
+    return { ok: false, status: 400, error: "Online payment is not set up for this service yet. Choose another service or contact the clinic." };
+  }
+  // A visit paid online gets a token for the patient's browser; only its hash is saved.
+  const paymentToken = online ? newPaymentToken() : null;
   const timeZone = workspace.timeZone;
-  return db.$transaction(async (tx) => {
+  const booked = await db.$transaction(async (tx) => {
     const schedule = await loadSchedule(tx, {
       workspaceId: workspace.id,
       timeZone,
@@ -241,14 +292,41 @@ export async function bookPublicSlot(slug: string, input: PublicBookingInput): P
         source: "ONLINE",
         guestName: name,
         guestEmail: email.toLowerCase(),
-        guestPhone: phone || null,
+        guestPhone: phone ? toE164(country, phone) : null,
         note: note || null,
         consentAt: new Date(),
+        paymentStatus: online ? "AWAITING_PAYMENT" : "NOT_REQUIRED",
+        paymentAmount: online ? row.price : null,
+        paymentCurrency: online ? workspace.currency : null,
+        paymentTokenHash: paymentToken ? hashPaymentToken(paymentToken) : null,
       },
       select: { id: true, status: true },
     });
-    return { ok: true, id: created.id, status: created.status as "CONFIRMED" | "PENDING_APPROVAL" } as const;
+    return { ok: true, id: created.id, status: created.status as "CONFIRMED" | "PENDING_APPROVAL", startsAt, paymentToken } as const;
   });
+
+  if (!booked.ok) return booked;
+  await alertOnlineBooking({
+    workspaceId: workspace.id,
+    appointmentId: booked.id,
+    doctorId: type.doctorId,
+    requiresApproval: booked.status === "PENDING_APPROVAL",
+    guestName: name,
+    startsAt: booked.startsAt,
+    timeZone,
+  });
+
+  const payment: PublicPaymentStart | null =
+    online && booked.paymentToken
+      ? {
+          token: booked.paymentToken,
+          amount: Number(row.price),
+          currency: workspace.currency,
+          razorpay: online.razorpay,
+          upi: online.upi ? { id: row.upiId, qr: row.upiQr } : null,
+        }
+      : null;
+  return { ok: true, id: booked.id, status: booked.status, payment };
 }
 
 /**
@@ -260,6 +338,8 @@ export const getBookingSeo = cache(async (slug: string) => {
     where: { bookingSlug: slug },
     select: {
       name: true,
+      currency: true,
+      dateFormat: true,
       outlets: { where: { archivedAt: null }, orderBy: { createdAt: "asc" }, select: { name: true, branch: true, address: true, hoursLabel: true } },
       bookingTypes: { where: { active: true }, orderBy: { createdAt: "asc" }, select: { name: true, description: true, price: true, modes: true }, take: 20 },
       doctorProfiles: { where: { membership: { status: "ACTIVE" } }, select: { speciality: true } },
@@ -268,6 +348,8 @@ export const getBookingSeo = cache(async (slug: string) => {
   if (!workspace) return null;
   return {
     clinicName: workspace.name,
+    currency: workspace.currency,
+    dateFormat: workspace.dateFormat,
     outlets: workspace.outlets,
     services: workspace.bookingTypes.map((t) => ({ name: t.name, description: t.description ?? "", price: Number(t.price), video: t.modes.includes("VIDEO") })),
     specialities: [...new Set(workspace.doctorProfiles.map((d) => d.speciality).filter((s): s is string => Boolean(s)))],

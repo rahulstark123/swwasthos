@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { clockLabel, partsIn, zonedToUtc } from "@/lib/clinic-time";
+import { createPatient, findPatientByContact } from "@/lib/patient-write";
 import type { QueueRow, QueueStatusKey, QueueView, ScheduledRow } from "@/lib/queue-types";
 
 type DbStatus = "WAITING" | "IN_ROOM" | "DONE" | "LEFT";
@@ -79,6 +80,16 @@ export async function getQueueView(workspaceId: number, outletId: string, reques
   const day = resolveQueueDate(timeZone, requestedDate);
   if (!day.ok) return day;
   const serviceDate = new Date(`${day.date}T00:00:00Z`);
+
+  // Today's booked visits join the waiting list on their own. Other days wait for their day.
+  if (day.date === day.today) {
+    try {
+      await queueBookedVisitsToday(workspaceId, outlet.id, day.date, timeZone);
+    } catch (err) {
+      // The queue still shows; anything not added can be checked in by hand from the booked list.
+      console.error("Could not add today's booked visits to the waiting list", err);
+    }
+  }
 
   const [entries, booked, doctors] = await Promise.all([
     db.queueEntry.findMany({
@@ -267,6 +278,87 @@ export async function checkInVisit(
     }
   }
   return { ok: false, status: 409, error: "Could not check this visit in. Try again." };
+}
+
+/**
+ * Puts today's confirmed in-clinic bookings into the waiting list by themselves, so the front desk does
+ * not have to check each one in. Runs whenever today's queue is opened. A visit with no patient record
+ * is matched by phone or email, or gets a new record from the booking details, as a booking does.
+ * Visits still waiting for approval stay out until they are approved.
+ */
+async function queueBookedVisitsToday(workspaceId: number, outletId: string, day: string, timeZone: string) {
+  const due = await db.appointment.findMany({
+    where: {
+      workspaceId,
+      outletId,
+      status: "CONFIRMED",
+      queueEntry: { is: null },
+      startsAt: { gte: zonedToUtc(day, 0, timeZone), lt: zonedToUtc(addDays(day, 1), 0, timeZone) },
+    },
+    orderBy: { startsAt: "asc" },
+    select: {
+      id: true,
+      doctorId: true,
+      patientId: true,
+      guestName: true,
+      guestPhone: true,
+      guestEmail: true,
+      note: true,
+      bookingType: { select: { name: true } },
+    },
+  });
+  if (due.length === 0) return;
+
+  const serviceDate = new Date(`${day}T00:00:00Z`);
+  for (const visit of due) {
+    let patientId = visit.patientId;
+    if (!patientId) {
+      const patient =
+        (await findPatientByContact(workspaceId, visit.guestPhone, visit.guestEmail)) ??
+        (await createPatient({
+          workspaceId,
+          fullName: visit.guestName || "Guest",
+          dateOfBirth: null,
+          sex: "UNKNOWN",
+          phone: visit.guestPhone,
+          email: visit.guestEmail,
+          bloodGroup: null,
+          emergency: null,
+          allergies: [],
+          conditions: [],
+        }));
+      patientId = patient.id;
+    }
+    const linkedPatientId = patientId;
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await db.$transaction(async (tx) => {
+          if (!visit.patientId) await tx.appointment.update({ where: { id: visit.id }, data: { patientId: linkedPatientId } });
+          const count = await tx.queueEntry.count({ where: { outletId, serviceDate } });
+          await tx.queueEntry.create({
+            data: {
+              workspaceId,
+              outletId,
+              patientId: linkedPatientId,
+              doctorId: visit.doctorId,
+              appointmentId: visit.id,
+              serviceDate,
+              token: tokenFor(count + 1),
+              reason: visit.bookingType?.name ?? visit.note ?? null,
+              status: "WAITING",
+            },
+          });
+          await tx.appointment.update({ where: { id: visit.id }, data: { status: "CHECKED_IN" } });
+        });
+        break;
+      } catch (err) {
+        if (isUniqueViolation(err, "token")) continue; // another desk took this token; count again
+        if (isUniqueViolation(err, "appointmentId")) break; // a parallel request already queued this visit
+        throw err;
+      }
+    }
+  }
 }
 
 /** Moves a queue entry to waiting, in consultation, or completed. Only on the day of the token. */

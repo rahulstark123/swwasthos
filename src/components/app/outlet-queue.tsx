@@ -7,12 +7,81 @@ import QueueAddDialog, { type QueueDialogMode } from "./queue-add-dialog";
 import { Badge, Icon } from "./ui";
 import { useCurrentOutlet } from "./outlet-switcher";
 import type { QueueStatusKey, QueueView, ScheduledRow } from "@/lib/queue-types";
+import { useDateFormatter } from "./workspace-context";
+import { Skeleton } from "./skeleton";
+import { useToast } from "@/components/toast";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const input =
   "rounded-sm border border-outline bg-surface px-gutter-md py-2 font-body text-body-md text-on-surface focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20";
 
-const dateLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const weekdayOf = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+
+/**
+ * Placeholder in the shape of the queue (date line, controls, booked visits and the three status columns) while
+ * the queue loads. Screen readers hear one "Loading" message.
+ */
+function QueueSkeleton() {
+  return (
+    <div role="status" aria-busy="true" className="flex flex-col gap-gutter-lg">
+      <span className="sr-only">Loading the queue</span>
+      <div aria-hidden="true" className="flex flex-col gap-gutter-md lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-4 w-56" />
+          <Skeleton className="h-5 w-72 max-w-full" />
+        </div>
+        <div className="flex flex-wrap items-end gap-gutter-sm">
+          <Skeleton className="h-10 w-44" />
+          <Skeleton className="h-10 w-36" />
+        </div>
+      </div>
+
+      <div aria-hidden="true" className="card-shadow flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface p-gutter-lg">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-5 w-8 rounded-full" />
+        </div>
+        <div className="flex flex-col divide-y divide-outline-variant">
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} className="flex flex-col gap-gutter-sm py-gutter-sm sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-64 max-w-full" />
+                <Skeleton className="h-3 w-44" />
+              </div>
+              <Skeleton className="h-8 w-28 rounded-sm" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div aria-hidden="true" className="grid grid-cols-1 gap-gutter-lg lg:grid-cols-3">
+        {Array.from({ length: 3 }, (_, col) => (
+          <div key={col} className="flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-low p-gutter-md">
+            <div className="flex items-center justify-between px-gutter-sm">
+              <Skeleton className="h-5 w-28" />
+              <Skeleton className="h-5 w-6 rounded-full" />
+            </div>
+            {Array.from({ length: col === 0 ? 2 : 1 }, (_, i) => (
+              <div key={i} className="card-shadow flex flex-col gap-gutter-sm rounded-md border border-outline-variant bg-surface p-gutter-md">
+                <div className="flex items-start justify-between gap-gutter-sm">
+                  <div className="flex flex-col gap-2">
+                    <Skeleton className="h-4 w-36" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                  <Skeleton className="h-5 w-12" />
+                </div>
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <Skeleton className="h-3 w-20" />
+                  <Skeleton className="h-7 w-20 rounded-sm" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /**
  * The queue for the selected outlet and date. Today is the default. Future dates show the tokens
@@ -20,9 +89,10 @@ const dateLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStri
  */
 export default function OutletQueue() {
   const outlet = useCurrentOutlet();
+  const fmtDate = useDateFormatter();
   const outletId = outlet.id;
   const [date, setDate] = useState(""); // "" means today
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<QueueDialogMode | null>(null);
 
@@ -40,15 +110,16 @@ export default function OutletQueue() {
 
   const move = async (id: string, next: QueueStatusKey) => {
     setBusyId(id);
-    setNotice(null);
     try {
       const res = await fetch(`/api/queue/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ status: next }), cache: "no-store" });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        setNotice(body?.error ?? "Could not update this patient. Try again.");
+        toast.error(body?.error ?? "Could not update this patient. Try again.");
+      } else {
+        toast.success("Queue updated.");
       }
     } catch {
-      setNotice("Oops, looks like your internet is not working. Check the connection and try again.");
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setBusyId(null);
     }
@@ -57,7 +128,6 @@ export default function OutletQueue() {
 
   const checkIn = async (visit: ScheduledRow) => {
     setBusyId(visit.appointmentId);
-    setNotice(null);
     try {
       const res = await fetch("/api/queue", {
         method: "POST",
@@ -67,10 +137,12 @@ export default function OutletQueue() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        setNotice(body?.error ?? "Could not check this visit in. Try again.");
+        toast.error(body?.error ?? "Could not check this visit in. Try again.");
+      } else {
+        toast.success("Checked in and added to the queue.");
       }
     } catch {
-      setNotice("Oops, looks like your internet is not working. Check the connection and try again.");
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setBusyId(null);
     }
@@ -83,9 +155,7 @@ export default function OutletQueue() {
         {loadError}
       </div>
     ) : (
-      <p role="status" className="font-body text-body-md text-on-surface-variant">
-        Loading the queue…
-      </p>
+      <QueueSkeleton />
     );
   }
 
@@ -101,7 +171,7 @@ export default function OutletQueue() {
             {outlet.name}, {outlet.branch}
           </p>
           <p className="font-title text-title-md text-on-surface">
-            {dateLabel(view.serviceDate)}
+            {weekdayOf(view.serviceDate)}, {fmtDate(view.serviceDate)}
             {isToday ? " · Today" : ""}
           </p>
         </div>
@@ -140,11 +210,6 @@ export default function OutletQueue() {
       )}
       {isToday && waitingCount === 0 && <p className="font-body text-body-sm text-on-surface-variant">No patients waiting.</p>}
 
-      {notice && (
-        <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-          {notice}
-        </p>
-      )}
       {loadError && (
         <p role="alert" className="font-body text-body-sm text-error">
           {loadError}

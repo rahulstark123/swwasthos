@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { completeGoogleClinicAction } from "@/lib/auth/actions";
+import { useToast } from "@/components/toast";
 import { AuthShell, FieldError, fieldLabel, inputClass, primaryButton } from "./auth-shell";
 import AuthTransition from "./auth-transition";
 
@@ -10,8 +11,13 @@ const roles = ["Clinic owner / lead doctor", "Doctor", "Receptionist", "Clinic a
 /** Asked once after a clinic signs up with Google: the clinic's name and the person's role. */
 export default function ClinicDetailsForm() {
   const [state, formAction, pending] = useActionState(completeGoogleClinicAction, null);
+  const toast = useToast();
   const orgError = state?.fieldErrors?.organisation;
   const roleError = state?.fieldErrors?.role;
+
+  useEffect(() => {
+    if (state?.error) toast.error(state.error);
+  }, [state, toast]);
 
   return (
     <AuthShell
@@ -20,11 +26,6 @@ export default function ClinicDetailsForm() {
       subtitle="Your Google account is ready. Add the clinic details to finish creating your workspace."
       footer={<span>You can change these later in Settings.</span>}
     >
-      {state?.error && (
-        <p role="alert" className="mb-gutter-md rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-          {state.error}
-        </p>
-      )}
       <form action={formAction} noValidate className="flex flex-col gap-gutter-lg">
         <div className="flex flex-col gap-1.5">
           <label className={fieldLabel}>

@@ -31,18 +31,18 @@ export async function createStaffAccount(workspaceId: number, input: NewStaffInp
   if (!phone) return { ok: false, status: 400, error: "Some details need fixing.", fieldErrors: { phone: "Enter a valid phone number." } };
   const role = input.role as StaffRole;
 
-  // The plan's staff limit. The free trial has no limits.
+  // The plan's staff limit, not counting doctors. The free trial has no limits.
   const [subscription, workspace, activeStaff, existing] = await Promise.all([
     db.subscription.findUnique({ where: { workspaceId }, select: { plan: true, status: true, currentPeriodEnd: true } }),
     db.workspace.findUnique({ where: { id: workspaceId }, select: { createdAt: true } }),
-    db.membership.count({ where: { workspaceId, status: "ACTIVE" } }),
+    db.membership.count({ where: { workspaceId, status: "ACTIVE", role: { not: "DOCTOR" } } }),
     db.profile.findUnique({ where: { email }, select: { id: true, memberships: { where: { workspaceId }, select: { id: true } } } }),
   ]);
   const access = accessFor({ subscription: subscriptionRowFrom(subscription), createdAt: workspace?.createdAt ?? new Date(), now: new Date() });
   if (!access.unlimited) {
     const plan = planByKey(access.planKey);
     if (plan.staffLimit !== null && activeStaff >= plan.staffLimit) {
-      return { ok: false, status: 409, error: `Your ${plan.name} plan allows ${plan.staffLimit} staff logins. Upgrade the plan to add more people.` };
+      return { ok: false, status: 409, error: `Your ${plan.name} plan allows ${plan.staffLimit} staff ${plan.staffLimit === 1 ? "login" : "logins"}, not counting doctors. Upgrade the plan to add more people.` };
     }
   }
 

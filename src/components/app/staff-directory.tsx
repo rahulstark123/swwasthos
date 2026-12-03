@@ -4,12 +4,15 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Avatar, Badge, Card, CardHeader, Icon } from "./ui";
 import { Pagination, usePagination } from "./pagination";
 import { Skeleton, SkeletonStats, SkeletonTable } from "./skeleton";
-import { INVITABLE_ROLES, type StaffResponse, type StaffRole, type StaffStatus } from "@/lib/staff-types";
+import { INVITABLE_ROLES, type StaffMemberRow, type StaffResponse, type StaffRole, type StaffStatus } from "@/lib/staff-types";
 import { ROLE_LABELS } from "@/lib/workspace-types";
 import { useApi } from "@/lib/use-api";
 import { PhoneField } from "@/components/onboarding/ui";
 import { passwordRules } from "@/lib/auth/validation";
-import { suggestPassword, validateNewStaff, type NewStaffInput } from "@/lib/staff-form";
+import { suggestPassword, validateNewStaff, validateStaffDetails, type NewStaffInput, type StaffDetailsInput } from "@/lib/staff-form";
+import { splitPhone } from "@/lib/phone";
+import { useDateFormatter } from "./workspace-context";
+import { useToast } from "@/components/toast";
 
 const statusBadge: Record<StaffStatus, { tone: "success" | "warning" | "neutral"; label: string }> = {
   ACTIVE: { tone: "success", label: "Active" },
@@ -21,8 +24,6 @@ const inputClass =
   "w-full rounded-sm border border-outline bg-surface px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20";
 const labelClass = "flex flex-col gap-1 font-label text-label-lg text-on-surface";
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-
 /**
  * The clinic's team, from /api/staff (cached, so coming back to the page is instant). Owners and
  * administrators can invite people and activate or deactivate team members. Everyone else gets a message
@@ -30,11 +31,15 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { d
  */
 export default function StaffDirectory() {
   const { data: fetched, error, loading, reload } = useApi<StaffResponse>("/api/staff");
+  const fmtDate = useDateFormatter();
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | StaffRole>("all");
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [editing, setEditing] = useState<StaffMemberRow | null>(null);
+  const [removing, setRemoving] = useState<StaffMemberRow | null>(null);
 
   // Nothing to show yet: skeletons. Otherwise the list (kept on screen while it refreshes) or the error.
   const current = loading ? null : { data: fetched ?? null, error: fetched ? null : error };
@@ -55,7 +60,6 @@ export default function StaffDirectory() {
 
   const setStatus = async (membershipId: string, status: "ACTIVE" | "INACTIVE") => {
     setBusyId(membershipId);
-    setNotice(null);
     try {
       const res = await fetch(`/api/staff/${membershipId}`, {
         method: "PATCH",
@@ -65,9 +69,10 @@ export default function StaffDirectory() {
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        setNotice(body?.error ?? "Could not change this person's access.");
+        toast.error(body?.error ?? "Could not change this person's access.");
         return;
       }
+      toast.success(status === "ACTIVE" ? "Access turned on." : "Access turned off.");
       void reload();
     } finally {
       setBusyId(null);
@@ -128,15 +133,6 @@ export default function StaffDirectory() {
           </div>
         ))}
       </div>
-
-      {notice && (
-        <p role="status" className="flex items-center justify-between gap-gutter-md rounded-sm bg-success-container px-gutter-md py-2 font-body text-body-sm text-on-success-container">
-          {notice}
-          <button type="button" onClick={() => setNotice(null)} className="font-label text-label-md underline underline-offset-4">
-            Dismiss
-          </button>
-        </p>
-      )}
 
       <Card>
         <CardHeader
@@ -205,7 +201,7 @@ export default function StaffDirectory() {
                     </span>
                     <Badge tone="info">{p.roleLabel}</Badge>
                     <Badge tone={s.tone}>{s.label}</Badge>
-                    <span className="font-body text-body-sm text-on-surface-variant">Joined {shortDate(p.joinedAt)}</span>
+                    <span className="font-body text-body-sm text-on-surface-variant">Joined {fmtDate(new Date(p.joinedAt))}</span>
                     {p.canChange && p.status !== "INVITED" && (
                       <button
                         type="button"
@@ -216,6 +212,51 @@ export default function StaffDirectory() {
                         <Icon name={p.status === "ACTIVE" ? "person_off" : "how_to_reg"} className="text-title-md" />
                         {p.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
                       </button>
+                    )}
+                    {p.canChange && (
+                      <div className="relative">
+                        <button
+                          type="button"
+                          aria-label={`More options for ${p.name}`}
+                          aria-haspopup="menu"
+                          aria-expanded={menuFor === p.id}
+                          onClick={() => setMenuFor(menuFor === p.id ? null : p.id)}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low"
+                        >
+                          <Icon name="more_vert" className="text-title-md" />
+                        </button>
+                        {menuFor === p.id && (
+                          <>
+                            <button type="button" tabIndex={-1} aria-label="Close menu" onClick={() => setMenuFor(null)} className="fixed inset-0 z-10 cursor-default" />
+                            <div role="menu" className="absolute right-0 top-full z-20 mt-1 w-48 overflow-hidden rounded-md border border-outline-variant bg-surface py-1 shadow-lg">
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setMenuFor(null);
+                                  setEditing(p);
+                                }}
+                                className="flex w-full items-center gap-2 px-gutter-md py-2 text-left font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+                              >
+                                <Icon name="edit" className="text-title-md" />
+                                Edit details
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setMenuFor(null);
+                                  setRemoving(p);
+                                }}
+                                className="flex w-full items-center gap-2 px-gutter-md py-2 text-left font-label text-label-lg text-error hover:bg-error-container/40"
+                              >
+                                <Icon name="delete" className="text-title-md" />
+                                Remove from team
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
                     )}
                   </div>
                 </li>
@@ -242,7 +283,7 @@ export default function StaffDirectory() {
                 <div className="flex flex-wrap items-center gap-gutter-sm">
                   <Badge tone="info">{i.roleLabel}</Badge>
                   <Badge tone="warning">Invite pending</Badge>
-                  <span className="font-body text-body-sm text-on-surface-variant">Expires {shortDate(i.expiresAt)}</span>
+                  <span className="font-body text-body-sm text-on-surface-variant">Expires {fmtDate(new Date(i.expiresAt))}</span>
                 </div>
               </li>
             ))}
@@ -254,7 +295,31 @@ export default function StaffDirectory() {
         <AddStaffDialog
           onClose={() => setInviteOpen(false)}
           onAdded={(message) => {
-            setNotice(message);
+            toast.success(message);
+            void reload();
+          }}
+        />
+      )}
+
+      {editing && (
+        <EditStaffDialog
+          member={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(message) => {
+            setEditing(null);
+            toast.success(message);
+            void reload();
+          }}
+        />
+      )}
+
+      {removing && (
+        <RemoveStaffDialog
+          member={removing}
+          onClose={() => setRemoving(null)}
+          onRemoved={(message) => {
+            setRemoving(null);
+            toast.success(message);
             void reload();
           }}
         />
@@ -279,11 +344,11 @@ function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
     department: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [created, setCreated] = useState<{ name: string; email: string; password: string; roleLabel: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
 
   const set = <K extends keyof NewStaffInput>(key: K, value: NewStaffInput[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -299,7 +364,6 @@ function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
     e.preventDefault();
     const found = validateNewStaff(form);
     setErrors(found);
-    setServerError(null);
     if (Object.keys(found).length > 0) return;
     setSaving(true);
     try {
@@ -316,9 +380,9 @@ function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
         return;
       }
       if (body?.fieldErrors) setErrors(body.fieldErrors);
-      setServerError(body?.error ?? "Could not add this person. Try again.");
+      toast.error(body?.error ?? "Could not add this person. Try again.");
     } catch {
-      setServerError("Oops, looks like your internet is not working. Check the connection and try again.");
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setSaving(false);
     }
@@ -471,11 +535,6 @@ function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
               </ul>
               {err("password")}
             </div>
-            {serverError && (
-              <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-                {serverError}
-              </p>
-            )}
             <div className="mt-gutter-sm flex justify-end gap-gutter-sm">
               <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                 Cancel
@@ -486,6 +545,194 @@ function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
             </div>
           </form>
         )}
+      </div>
+    </div>
+  );
+}
+
+const NETWORK_ERROR = "Oops, looks like your internet is not working. Check the connection and try again.";
+
+/**
+ * Changes a team member's name, phone, role, department or speciality. Their email is their sign-in, and the
+ * password is theirs to change, so neither is offered here. The owner's role cannot be changed.
+ */
+function EditStaffDialog({ member, onClose, onSaved }: { member: StaffMemberRow; onClose: () => void; onSaved: (message: string) => void }) {
+  const phone = splitPhone(member.phone);
+  const roleLocked = member.role === "OWNER";
+  const [form, setForm] = useState<StaffDetailsInput>({
+    fullName: member.name,
+    phoneCountry: phone.country,
+    phone: phone.national,
+    role: member.role,
+    speciality: member.speciality ?? "",
+    department: member.department ?? "",
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+
+  const set = <K extends keyof StaffDetailsInput>(key: K, value: StaffDetailsInput[K]) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    setErrors((e) => {
+      if (!e[key]) return e;
+      const next = { ...e };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const found = validateStaffDetails(form, roleLocked);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/staff/${member.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+        cache: "no-store",
+      });
+      const body = await res.json().catch(() => null);
+      if (res.ok) {
+        onSaved(`${form.fullName.trim()}'s details are saved.`);
+        return;
+      }
+      if (body?.fieldErrors) setErrors(body.fieldErrors);
+      toast.error(body?.error ?? "Could not save the changes. Try again.");
+    } catch {
+      toast.error(NETWORK_ERROR);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const err = (key: keyof StaffDetailsInput) =>
+    errors[key] ? <span className="font-body text-body-sm font-normal text-error">{errors[key]}</span> : null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="edit-staff-title">
+      <div className="saas-shadow flex max-h-[92vh] w-full max-w-lg flex-col overflow-y-auto rounded-xl border border-outline-variant bg-surface p-gutter-xl">
+        <div className="flex items-start justify-between gap-gutter-md">
+          <div>
+            <h2 id="edit-staff-title" className="font-headline text-headline-md text-on-surface">
+              Edit team member
+            </h2>
+            <p className="mt-1 font-body text-body-sm text-on-surface-variant">Their password is theirs to change, so it is not shown here.</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="inline-flex h-9 w-9 items-center justify-center rounded-sm bg-surface-container-low text-on-surface hover:bg-surface-container">
+            <Icon name="close" className="text-title-md" />
+          </button>
+        </div>
+
+        <form onSubmit={submit} noValidate className="mt-gutter-lg flex flex-col gap-gutter-md">
+          <label className={labelClass}>
+            Full name
+            <input value={form.fullName} onChange={(e) => set("fullName", e.target.value)} autoComplete="off" className={inputClass} />
+            {err("fullName")}
+          </label>
+          <div className={labelClass}>
+            Email (their sign-in)
+            <input value={member.email} readOnly disabled className={`${inputClass} opacity-70`} />
+            <span className="font-body text-body-sm font-normal text-on-surface-variant">The sign-in email cannot be changed here.</span>
+          </div>
+          <PhoneField
+            id="edit-staff-phone"
+            label="Phone number"
+            hint="Required. Choose the country first."
+            country={form.phoneCountry}
+            national={form.phone}
+            onCountry={(c) => set("phoneCountry", c)}
+            onNational={(v) => set("phone", v)}
+            error={errors.phone}
+          />
+          <label className={labelClass}>
+            Role
+            {roleLocked ? (
+              <select value="OWNER" disabled className={inputClass}>
+                <option value="OWNER">{ROLE_LABELS.OWNER}</option>
+              </select>
+            ) : (
+              <select value={form.role} onChange={(e) => set("role", e.target.value)} className={inputClass}>
+                {INVITABLE_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {ROLE_LABELS[r]}
+                  </option>
+                ))}
+              </select>
+            )}
+            {err("role")}
+          </label>
+          {form.role === "DOCTOR" && !roleLocked ? (
+            <label className={labelClass}>
+              Speciality
+              <input value={form.speciality} onChange={(e) => set("speciality", e.target.value)} placeholder="e.g. General medicine" className={inputClass} />
+              {err("speciality")}
+            </label>
+          ) : (
+            <label className={labelClass}>
+              Department (optional)
+              <input value={form.department} onChange={(e) => set("department", e.target.value)} placeholder="e.g. Front desk" className={inputClass} />
+              {err("department")}
+            </label>
+          )}
+          <div className="mt-gutter-sm flex justify-end gap-gutter-sm">
+            <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
+              {saving ? "Saving…" : "Save changes"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Removes a team member from the clinic after a confirmation. Their sign-in stays, so they cannot use it to
+ * open this clinic. The server refuses when they have visits, bills or notes on record.
+ */
+function RemoveStaffDialog({ member, onClose, onRemoved }: { member: StaffMemberRow; onClose: () => void; onRemoved: (message: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/staff/${member.id}`, { method: "DELETE", cache: "no-store" });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast.error(body?.error ?? "Could not remove this person. Try again.");
+        return;
+      }
+      onRemoved(`${member.name} is removed from the team.`);
+    } catch {
+      toast.error(NETWORK_ERROR);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="remove-staff-title">
+      <div className="saas-shadow flex w-full max-w-md flex-col gap-gutter-md rounded-xl border border-outline-variant bg-surface p-gutter-xl">
+        <h2 id="remove-staff-title" className="font-headline text-headline-md text-on-surface">
+          Remove {member.name} from the team?
+        </h2>
+        <p className="font-body text-body-md text-on-surface-variant">
+          They lose access to this clinic straight away. Their sign-in stays, so it cannot be used to open this clinic. If they may come back, deactivate them instead.
+        </p>
+        <div className="flex justify-end gap-gutter-sm">
+          <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+            Cancel
+          </button>
+          <button type="button" onClick={remove} disabled={busy} className="rounded-sm bg-error px-gutter-lg py-2.5 font-label text-label-lg text-on-error hover:opacity-90 disabled:opacity-60">
+            {busy ? "Removing…" : "Remove from team"}
+          </button>
+        </div>
       </div>
     </div>
   );

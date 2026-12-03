@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ChangeEvent } from "react";
 import { Icon } from "./ui";
+import { useToast } from "@/components/toast";
 import { buildRows, exampleValues, guessMapping, IMPORT_COLUMNS, parseTable, type ColumnMapping, type ImportKey, type ImportRow } from "@/lib/patient-import";
 import { readXlsxTable } from "@/lib/xlsx-read";
 import type { ImportSummary } from "@/lib/patient-import-run";
@@ -31,6 +32,7 @@ export default function PatientImportDialog({ onClose, onImported }: { onClose: 
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -61,7 +63,7 @@ export default function PatientImportDialog({ onClose, onImported }: { onClose: 
   const readPaste = () => {
     const t = parseTable(text);
     if (t.length < 2) {
-      setError("Copy the header row and at least one patient row, then try again.");
+      toast.error("Copy the header row and at least one patient row, then try again.");
       return;
     }
     loadTable(t);
@@ -116,16 +118,15 @@ export default function PatientImportDialog({ onClose, onImported }: { onClose: 
     if (!table) return;
     const built = buildRows(table, mapping);
     if (!built.ok) {
-      setError(built.error);
+      toast.error(built.error);
       return;
     }
     setBusy(true);
-    setError(null);
     try {
       setSummary(await send(built.rows, false));
       setRows(built.rows);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not check the rows. Try again.");
+      toast.error(err instanceof Error ? err.message : "Could not check the rows. Try again.");
     } finally {
       setBusy(false);
     }
@@ -134,13 +135,12 @@ export default function PatientImportDialog({ onClose, onImported }: { onClose: 
   const importReady = async () => {
     if (!rows) return;
     setBusy(true);
-    setError(null);
     try {
       const result = await send(rows, true);
       setSummary(result);
       if (result.imported > 0) onImported(result.imported);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not import the patients. Try again.");
+      toast.error(err instanceof Error ? err.message : "Could not import the patients. Try again.");
     } finally {
       setBusy(false);
     }

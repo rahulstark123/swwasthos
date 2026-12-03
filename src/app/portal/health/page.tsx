@@ -1,8 +1,8 @@
 import { Badge, Card, CardHeader, Icon } from "@/components/app/ui";
 import TrendChart from "@/components/app/patient/trend-chart";
-import { shortDate } from "@/components/app/patient/clinical-helpers";
 import { currentUser } from "@/lib/auth/session";
 import { portalFor } from "@/lib/portal-data";
+import { formatClinicDate } from "@/lib/date-format";
 
 export const metadata = { title: "Health record | Patient portal" };
 
@@ -26,6 +26,7 @@ export default async function PortalHealthPage() {
   const user = await currentUser();
   const view = user ? await portalFor(user.id) : null;
   if (!view) return null;
+  const fmt = (iso: string) => formatClinicDate(iso, view.patient.dateFormat);
 
   const latest = view.vitals[view.vitals.length - 1];
   const bpReadings = view.vitals.filter((v) => v.systolic !== null && v.diastolic !== null);
@@ -86,7 +87,7 @@ export default async function PortalHealthPage() {
 
       {latest && (
         <Card>
-          <CardHeader title="Your measurements" action={<span className="font-body text-body-sm text-on-surface-variant">Last taken {shortDate(latest.date)}</span>} />
+          <CardHeader title="Your measurements" action={<span className="font-body text-body-sm text-on-surface-variant">Last taken {fmt(latest.date)}</span>} />
           <dl className="grid grid-cols-2 gap-px bg-outline-variant sm:grid-cols-3 lg:grid-cols-6">
             {[
               ["Blood pressure", latest.systolic !== null && latest.diastolic !== null ? `${latest.systolic}/${latest.diastolic}` : null, "mmHg"],
@@ -108,7 +109,7 @@ export default async function PortalHealthPage() {
             <div className="border-t border-outline-variant p-gutter-lg">
               <p className="mb-gutter-sm font-label text-label-lg text-on-surface">Blood pressure over your recent visits</p>
               <TrendChart
-                labels={bpReadings.map((v) => shortDate(v.date))}
+                labels={bpReadings.map((v) => fmt(v.date))}
                 series={[
                   { name: "Systolic (top number)", color: "#2a78d6", values: bpReadings.map((v) => v.systolic as number) },
                   { name: "Diastolic (bottom number)", color: "#eb6834", values: bpReadings.map((v) => v.diastolic as number) },
@@ -140,7 +141,7 @@ export default async function PortalHealthPage() {
                     <p className="flex items-baseline gap-2">
                       <span className="font-headline text-headline-md tabular-nums text-on-surface">{last.value}</span>
                       <span className="font-body text-body-md text-on-surface-variant">
-                        {lab.unit} · {shortDate(last.date)}
+                        {lab.unit} · {fmt(last.date)}
                       </span>
                     </p>
                     {lab.low !== null && lab.high !== null && (
@@ -150,7 +151,7 @@ export default async function PortalHealthPage() {
                     )}
                     {lab.results.length > 1 && (
                       <TrendChart
-                        labels={lab.results.map((r) => shortDate(r.date))}
+                        labels={lab.results.map((r) => fmt(r.date))}
                         series={[{ name: lab.test, color: "#2a78d6", values: lab.results.map((r) => r.value) }]}
                         unit={lab.unit}
                         band={lab.low !== null && lab.high !== null ? { low: lab.low, high: lab.high, label: "Usual range" } : undefined}

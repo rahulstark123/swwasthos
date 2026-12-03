@@ -23,7 +23,7 @@ export async function listStaff(workspaceId: number, viewer: { id: string; role:
     where: { workspaceId },
     orderBy: { createdAt: "asc" },
     include: {
-      profile: { select: { fullName: true, email: true } },
+      profile: { select: { fullName: true, email: true, phone: true } },
       doctor: { select: { speciality: true } },
       outlets: { include: { outlet: { select: { name: true, branch: true } } } },
     },
@@ -50,6 +50,7 @@ export async function listStaff(workspaceId: number, viewer: { id: string; role:
       speciality: m.doctor?.speciality ?? null,
       status: m.status,
       branches: m.outlets.map((link) => `${link.outlet.name} · ${link.outlet.branch}`),
+      phone: m.profile.phone,
       joinedAt: m.createdAt.toISOString(),
       isYou,
       canChange,

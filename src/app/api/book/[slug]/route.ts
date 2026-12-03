@@ -27,6 +27,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     name: text("name"),
     email: text("email"),
     phone: text("phone"),
+    phoneCountry: text("phoneCountry"),
     note: text("note"),
     consent: body.consent === true,
   };
@@ -35,5 +36,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!result.ok) {
     return NextResponse.json({ error: result.error, fieldErrors: result.fieldErrors }, { status: result.status, headers: NO_STORE });
   }
-  return NextResponse.json({ id: result.id, status: result.status }, { status: 201, headers: NO_STORE });
+  return NextResponse.json({ id: result.id, status: result.status, payment: result.payment }, { status: 201, headers: NO_STORE });
 }

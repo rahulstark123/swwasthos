@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useActionState, useState, type ChangeEvent, type FormEvent } from "react";
+import { useActionState, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { signUpAction } from "@/lib/auth/actions";
 import { SIGN_UP_FIELDS, validateSignUp, type AuthField } from "@/lib/auth/validation";
+import { useToast } from "@/components/toast";
 import { AuthShell, FieldError, fieldLabel, inputClass, primaryButton, type AuthAudience } from "./auth-shell";
 import { PasswordStrength, generateStrongPassword } from "./password-strength";
 import AuthTransition from "./auth-transition";
@@ -38,7 +39,16 @@ export default function SignupForm({ initialAudience = "clinic" }: { initialAudi
   const [touched, setTouched] = useState<Partial<Record<AuthField, boolean>>>({});
   const [state, formAction, pending] = useActionState(signUpAction, null);
   const hydrated = useHydrated();
+  const toast = useToast();
   const isClinic = audience === "clinic";
+
+  // The result of a sign-up attempt is shown as a toast.
+  useEffect(() => {
+    if (state?.error) toast.error(state.error);
+  }, [state, toast]);
+  useEffect(() => {
+    if (state?.message) toast.success(state.message);
+  }, [state, toast]);
 
   const live = validateSignUp({ ...values, audience });
   // Problems found by the server (for example, an email that already exists) show until the next attempt.
@@ -254,17 +264,6 @@ export default function SignupForm({ initialAudience = "clinic" }: { initialAudi
           </label>
           <FieldError id="su-terms-error" message={termsMessage} />
         </div>
-
-        {state?.error && (
-          <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-            {state.error}
-          </p>
-        )}
-        {state?.message && (
-          <p role="status" className="rounded-sm bg-soft-mint px-gutter-md py-2 font-body text-body-sm text-on-soft-mint">
-            {state.message}
-          </p>
-        )}
 
         <button type="submit" disabled={pending || !hydrated} className={primaryButton}>
           {isClinic ? "Create clinic account" : "Create patient account"}

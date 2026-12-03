@@ -4,15 +4,14 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "../ui";
 import { Field, input, Notice } from "./settings-ui";
 import { Skeleton } from "../skeleton";
-import { useWorkspace } from "../workspace-context";
+import { useDateFormatter, useWorkspace } from "../workspace-context";
+import { useToast } from "@/components/toast";
 
 // Matches REASON_MAX in src/lib/deletion-request.ts (server-only, so it cannot be imported here).
 const REASON_MAX = 500;
 
 type OpenRequest = { id: string; reason: string | null; createdAt: string };
 type Load = { status: "loading" } | { status: "error" } | { status: "ready"; request: OpenRequest | null; isOwner: boolean };
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 /**
  * Asking for a clinic to be deleted. The owner files a request; the Swwasth team reviews it and
@@ -21,6 +20,8 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "sh
 export default function DeletionRequestSection() {
   const { load: workspace } = useWorkspace();
   const clinicName = workspace.status === "ready" ? workspace.data.workspace.name : "this clinic";
+  const fmtDate = useDateFormatter();
+  const toast = useToast();
 
   const [state, setState] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -28,8 +29,6 @@ export default function DeletionRequestSection() {
   const [reason, setReason] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -57,7 +56,6 @@ export default function DeletionRequestSection() {
   const send = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setError(null);
     try {
       const res = await fetch("/api/workspace/deletion-request", {
         method: "POST",
@@ -67,16 +65,16 @@ export default function DeletionRequestSection() {
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(body?.error ?? "Could not send the request. Try again.");
+        toast.error(body?.error ?? "Could not send the request. Try again.");
         return;
       }
       setState((s) => (s.status === "ready" ? { ...s, request: body } : s));
       setDialog(false);
       setReason("");
       setConfirmed(false);
-      setNotice("Request sent. Our team will contact you by email before anything is removed.");
+      toast.success("Request sent. Our team will contact you by email before anything is removed.");
     } catch {
-      setError("Oops, looks like your internet is not working. Check the connection and try again.");
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -84,18 +82,17 @@ export default function DeletionRequestSection() {
 
   const withdraw = async () => {
     setBusy(true);
-    setNotice(null);
     try {
       const res = await fetch("/api/workspace/deletion-request", { method: "DELETE", cache: "no-store" });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        setNotice(body?.error ?? "Could not withdraw the request. Try again.");
+        toast.error(body?.error ?? "Could not withdraw the request. Try again.");
         return;
       }
       setState((s) => (s.status === "ready" ? { ...s, request: null } : s));
-      setNotice("Your deletion request was withdrawn. Nothing was changed.");
+      toast.success("Your deletion request was withdrawn. Nothing was changed.");
     } catch {
-      setNotice("Oops, looks like your internet is not working. Check the connection and try again.");
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -111,8 +108,6 @@ export default function DeletionRequestSection() {
       </header>
 
       <div className="flex flex-col gap-gutter-md p-gutter-lg">
-        {notice && <Notice tone="success">{notice}</Notice>}
-
         {state.status === "loading" && (
           <div role="status" aria-busy="true" className="flex flex-col gap-3">
             <span className="sr-only">Loading deletion status</span>
@@ -140,7 +135,7 @@ export default function DeletionRequestSection() {
         {ready && ready.request && (
           <>
             <Notice tone="warning">
-              Deletion requested on {dateFormat.format(new Date(ready.request.createdAt))}. Our team is reviewing it and will contact the clinic owner by email before anything is removed.
+              Deletion requested on {fmtDate(new Date(ready.request.createdAt))}. Our team is reviewing it and will contact the clinic owner by email before anything is removed.
             </Notice>
             {ready.request.reason && (
               <p className="font-body text-body-sm text-on-surface-variant">
@@ -167,10 +162,7 @@ export default function DeletionRequestSection() {
             <Notice tone="warning">Export the data you need first, in the section above. Deletion cannot be undone once the team processes it.</Notice>
             <button
               type="button"
-              onClick={() => {
-                setError(null);
-                setDialog(true);
-              }}
+              onClick={() => setDialog(true)}
               className="w-fit inline-flex items-center gap-1.5 rounded-sm border border-error/60 px-gutter-md py-2 font-label text-label-lg text-error hover:bg-error-container/50"
             >
               <Icon name="delete" className="text-title-md" />
@@ -224,12 +216,6 @@ export default function DeletionRequestSection() {
                   />
                   I have exported the data I need, and I understand that deletion cannot be undone once the team processes it.
                 </label>
-
-                {error && (
-                  <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-                    {error}
-                  </p>
-                )}
               </div>
 
               <div className="flex flex-col-reverse gap-gutter-sm border-t border-outline-variant bg-background px-gutter-lg py-gutter-md sm:flex-row sm:justify-end">

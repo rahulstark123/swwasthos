@@ -1,15 +1,15 @@
 import type { PlanKey } from "@/lib/plans";
 
 /**
- * The plan-change rule. Clinics can move up, never down: Basic to Growth to Max Pro. Moving from monthly
- * to annual on the same plan is allowed, because it is a longer commitment. Annual back to monthly is not.
- * Pure function, shared by the server (which enforces it) and the screen (which explains it).
+ * The plan-change rule. Clinics can move up, never down: Free (after the trial) to Basic to Growth to Max Pro.
+ * Moving from monthly to annual on the same plan is allowed, because it is a longer commitment. Annual back to
+ * monthly is not. Pure function, shared by the server (which enforces it) and the screen (which explains it).
  */
 
 export type Cycle = "MONTHLY" | "ANNUAL";
 export type Subscription = { plan: PlanKey; cycle: Cycle };
 
-const RANK: Record<PlanKey, number> = { basic: 0, growth: 1, max_pro: 2 };
+const RANK: Record<PlanKey, number> = { free: 0, basic: 1, growth: 2, max_pro: 3 };
 
 export type ChangeDecision = { ok: true } | { ok: false; reason: string };
 

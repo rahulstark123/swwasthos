@@ -22,6 +22,7 @@ import { FieldError } from "@/components/auth/auth-shell";
 import { DEFAULT_SESSION, MAX_SESSIONS_PER_DAY, WEEK, summarizeHours, type OpeningHours, type TimeRange } from "@/lib/opening-hours";
 import LocationMap from "./location-map";
 import { lookupPostalCode } from "@/lib/postal-lookup";
+import { useToast } from "@/components/toast";
 
 /** Form field names for each part of the location address. */
 const ADDRESS_KEYS = {
@@ -70,9 +71,10 @@ export default function ClinicOnboarding({ role, initial }: { role: string; init
   const [index, setIndex] = useState(0);
   const [values, setValues] = useState<ClinicOnboardingInput>(initial);
   const [errors, setErrors] = useState<Errors>({});
-  const [serverError, setServerError] = useState<string | null>(null);
+  const toast = useToast();
   const [pending, startTransition] = useTransition();
-  const [mapNotice, setMapNotice] = useState<string | null>(null);
+  // Progress text while the map is busy (for example "Finding your location…"). Outcomes are toasts.
+  const [mapBusy, setMapBusy] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState(0);
 
   const current = steps[index].id as ClinicStepId | "review";
@@ -92,7 +94,6 @@ export default function ClinicOnboarding({ role, initial }: { role: string; init
 
   const goTo = (i: number) => {
     setErrors({});
-    setServerError(null);
     setIndex(i);
   };
 
@@ -110,12 +111,13 @@ export default function ClinicOnboarding({ role, initial }: { role: string; init
       const result = await completeClinicOnboarding(values);
       // On success the action redirects, so a result only comes back when something needs fixing.
       if (!result) return;
-      if (result.error) setServerError(result.error);
       if (result.errors) {
         const i = steps.findIndex((s) => s.id !== "review" && Object.keys(validateClinicStep(s.id as ClinicStepId, values)).length > 0);
         if (i >= 0) setIndex(i);
         setErrors(result.errors);
-        setServerError("Some details need fixing. Check the highlighted fields.");
+        toast.error("Some details need fixing. Check the highlighted fields.");
+      } else if (result.error) {
+        toast.error(result.error);
       }
     });
   };
@@ -139,12 +141,12 @@ export default function ClinicOnboarding({ role, initial }: { role: string; init
 
   const setPin = (lat: number, lng: number) => {
     setValues((v) => ({ ...v, outletLatitude: lat.toFixed(6), outletLongitude: lng.toFixed(6) }));
-    setMapNotice(null);
+    setMapBusy(null);
   };
 
   const clearPin = () => {
     setValues((v) => ({ ...v, outletLatitude: "", outletLongitude: "" }));
-    setMapNotice("Pin removed.");
+    toast.success("Pin removed.");
   };
 
   const setAddressPart = (key: AddressInputKey, value: string) => set(key, value);
@@ -158,23 +160,26 @@ export default function ClinicOnboarding({ role, initial }: { role: string; init
 
   const useMyLocation = () => {
     if (!navigator.geolocation) {
-      setMapNotice("This browser can't share its location. Click the map to place the pin.");
+      toast.error("This browser can't share its location. Click the map to place the pin.");
       return;
     }
-    setMapNotice("Finding your location…");
+    setMapBusy("Finding your location…");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setPin(pos.coords.latitude, pos.coords.longitude);
         setFocusRequest((n) => n + 1);
-        setMapNotice("Pin set to your location. Drag it to adjust.");
+        toast.success("Pin set to your location. Drag it to adjust.");
       },
-      () => setMapNotice("Location access was not allowed. Click the map to place the pin instead."),
+      () => {
+        setMapBusy(null);
+        toast.error("Location access was not allowed. Click the map to place the pin instead.");
+      },
       { enableHighAccuracy: true, timeout: 10000 },
     );
   };
 
   const fillFromPin = async () => {
-    setMapNotice("Looking up the address for this pin…");
+    setMapBusy("Looking up the address for this pin…");
     try {
       const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=${values.outletLatitude}&lon=${values.outletLongitude}`;
       const res = await fetch(url, { headers: { "Accept-Language": "en" } });
@@ -197,16 +202,19 @@ export default function ClinicOnboarding({ role, initial }: { role: string; init
           outletPostalCode: pick(parts.postalCode, v.outletPostalCode),
         };
       });
-      setMapNotice("Address filled from the pin. Check each field before you continue.");
+      setMapBusy(null);
+      toast.success("Address filled from the pin. Check each field before you continue.");
     } catch {
-      setMapNotice("Couldn't look up that pin. Type the address in instead.");
+      setMapBusy(null);
+      toast.error("Couldn't look up that pin. Type the address in instead.");
     }
   };
 
   const addressFormat = addressFormatFor(values.outletCountry);
 
   // Postal code lookup: runs when the person leaves the postal code field.
-  const [postalStatus, setPostalStatus] = useState<string | null>(null);
+  // Progress text shown in place of the postal code hint while a lookup runs. The result is a toast.
+  const [postalBusy, setPostalBusy] = useState<string | null>(null);
   const lookupRun = useRef(0);
 
   const onPostalBlur = async () => {
@@ -215,11 +223,12 @@ export default function ClinicOnboarding({ role, initial }: { role: string; init
     const spec = addressFormatFor(country).fields.find((f) => f.key === "postalCode");
     if (code.length < 3 || (spec?.pattern && !spec.pattern.test(code))) return;
     const run = ++lookupRun.current;
-    setPostalStatus("Looking up this postal code…");
+    setPostalBusy("Looking up this postal code…");
     const found = await lookupPostalCode(country, code);
     if (run !== lookupRun.current) return; // a newer lookup has started
+    setPostalBusy(null);
     if (!found || (!found.city && !found.region)) {
-      setPostalStatus("We couldn't find this postal code. Enter the city and state yourself.");
+      toast.error("We couldn't find this postal code. Enter the city and state yourself.");
       return;
     }
     // Only fill fields that are still empty, so anything the person typed is kept.
@@ -231,7 +240,7 @@ export default function ClinicOnboarding({ role, initial }: { role: string; init
         outletRegion: v.outletRegion ? v.outletRegion : found.region ?? v.outletRegion,
       };
     });
-    setPostalStatus("City and state filled from the postal code. Check them before you continue.");
+    toast.success("City and state filled from the postal code. Check them before you continue.");
   };
 
   const outletAddressFields = () => (
@@ -267,9 +276,9 @@ export default function ClinicOnboarding({ role, initial }: { role: string; init
             </button>
           )}
         </div>
-        {mapNotice ? (
+        {mapBusy ? (
           <p role="status" className="font-body text-body-sm text-on-surface-variant">
-            {mapNotice}
+            {mapBusy}
           </p>
         ) : (
           <p className="font-body text-body-sm text-on-surface-variant">
@@ -304,7 +313,7 @@ export default function ClinicOnboarding({ role, initial }: { role: string; init
             key={key}
             id={key}
             label={spec.label}
-            hint={isPostal ? postalStatus ?? (spec.placeholder ? `For example ${spec.placeholder}. City and state fill in automatically.` : undefined) : spec.placeholder ? `For example ${spec.placeholder}` : undefined}
+            hint={isPostal ? postalBusy ?? (spec.placeholder ? `For example ${spec.placeholder}. City and state fill in automatically.` : undefined) : spec.placeholder ? `For example ${spec.placeholder}` : undefined}
             error={error}
           >
             <input
@@ -571,13 +580,6 @@ export default function ClinicOnboarding({ role, initial }: { role: string; init
         onNext={next}
         busy={pending}
         nextLabel={current === "review" ? "Finish setup" : "Continue"}
-        banner={
-          serverError ? (
-            <p role="alert" className="rounded-sm bg-error-container px-gutter-md py-2 font-body text-body-sm text-on-error-container">
-              {serverError}
-            </p>
-          ) : undefined
-        }
       >
         {body}
       </StepFrame>

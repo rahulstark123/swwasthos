@@ -19,6 +19,7 @@ const nav: { href: string; label: string; short: string; icon: string }[] = [
   { href: "/portal/appointments", label: "Appointments", short: "Visits", icon: "event_available" },
   { href: "/portal/prescriptions", label: "Prescriptions", short: "Medicines", icon: "prescriptions" },
   { href: "/portal/health", label: "Health record", short: "Health", icon: "monitor_heart" },
+  { href: "/portal/tools", label: "My tools", short: "Tools", icon: "apps" },
   { href: "/portal/bills", label: "Bills", short: "Bills", icon: "receipt_long" },
 ];
 

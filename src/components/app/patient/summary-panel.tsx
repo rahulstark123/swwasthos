@@ -100,10 +100,11 @@ export default function SummaryPanel({ patient }: { patient: Patient }) {
           <dl className="grid grid-cols-2 gap-px bg-outline-variant">
             {[
               { label: "Blood pressure", value: `${latest.systolic}/${latest.diastolic}`, unit: "mmHg", flag: bpFlag(latest.systolic, latest.diastolic) },
-              { label: "Pulse", value: String(latest.pulse), unit: "bpm", flag: pulseFlag(latest.pulse) },
-              { label: "Temperature", value: latest.tempF.toFixed(1), unit: "°F", flag: tempFlag(latest.tempF) },
-              { label: "SpO₂", value: String(latest.spo2), unit: "%", flag: spo2Flag(latest.spo2) },
-              { label: "Weight", value: String(latest.weightKg), unit: "kg", flag: { level: "ok", label: "" } as Flag },
+              // A reading that was not taken is stored as 0, so it shows as a dash instead of a value.
+              { label: "Pulse", value: latest.pulse ? String(latest.pulse) : "–", unit: latest.pulse ? "bpm" : "", flag: latest.pulse ? pulseFlag(latest.pulse) : ({ level: "ok", label: "" } as Flag) },
+              { label: "Temperature", value: latest.tempF ? latest.tempF.toFixed(1) : "–", unit: latest.tempF ? "°F" : "", flag: latest.tempF ? tempFlag(latest.tempF) : ({ level: "ok", label: "" } as Flag) },
+              { label: "SpO₂", value: latest.spo2 ? String(latest.spo2) : "–", unit: latest.spo2 ? "%" : "", flag: latest.spo2 ? spo2Flag(latest.spo2) : ({ level: "ok", label: "" } as Flag) },
+              { label: "Weight", value: latest.weightKg ? String(latest.weightKg) : "–", unit: latest.weightKg ? "kg" : "", flag: { level: "ok", label: "" } as Flag },
               { label: "BMI", value: b ? b.toFixed(1) : "–", unit: "kg/m²", flag: bmiCategory(b) },
             ].map((v) => (
               <div key={v.label} className="bg-surface px-gutter-md py-gutter-sm">

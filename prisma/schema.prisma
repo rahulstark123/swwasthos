@@ -1242,3 +1242,22 @@ model SupportMessage {
   @@index([workspaceId])
   @@map("support_messages")
 }
+
+enum ProductUpdateKind {
+  NEW
+  IMPROVED
+  FIXED
+}
+
+/// An entry on the What's new page. The same list for every clinic. Written by the Swwasth OS team.
+model ProductUpdate {
+  id          String            @id @default(uuid()) @db.Uuid
+  kind        ProductUpdateKind @default(NEW)
+  title       String
+  body        String
+  publishedOn DateTime          @db.Date
+  createdAt   DateTime          @default(now()) @db.Timestamptz(6)
+
+  @@index([publishedOn])
+  @@map("product_updates")
+}

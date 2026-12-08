@@ -161,7 +161,9 @@ function PatientRecord({ patient, saved }: { patient: Patient; saved: boolean })
         </div>
       </div>
 
-      {consultOpen && <ConsultationWizard patient={patient} doctorName={doctor.name} onClose={closeConsult} onSigned={onSigned} />}
+      {consultOpen && (
+        <ConsultationWizard patient={patient} doctorName={load.status === "ready" ? load.data.profile.name : doctor.name} onClose={closeConsult} onSigned={onSigned} />
+      )}
     </>
   );
 }

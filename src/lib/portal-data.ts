@@ -18,7 +18,7 @@ export type PortalAppointment = {
   speciality: string;
   outletName: string | null;
   reason: string;
-  status: "confirmed" | "requested" | "completed" | "missed" | "cancelled";
+  status: "confirmed" | "requested" | "payment_due" | "completed" | "missed" | "cancelled";
 };
 
 export type PortalPrescription = {
@@ -68,6 +68,13 @@ const apptStatus: Record<string, PortalAppointment["status"]> = {
   NO_SHOW: "missed",
   CANCELLED: "cancelled",
 };
+
+/** What the patient sees for a visit. A visit that is booked but not yet paid for is shown as payment due. */
+function portalStatus(status: string, paymentStatus: string): PortalAppointment["status"] {
+  if (status === "CONFIRMED" && paymentStatus === "AWAITING_PAYMENT") return "payment_due";
+  if (status === "CONFIRMED" && paymentStatus === "PROOF_SUBMITTED") return "requested";
+  return apptStatus[status] ?? "confirmed";
+}
 
 const paymentWords: Record<string, string> = {
   CASH: "cash",
@@ -126,6 +133,7 @@ export const portalFor = cache(async (profileId: string): Promise<PortalView | n
         id: true,
         startsAt: true,
         status: true,
+        paymentStatus: true,
         note: true,
         outlet: { select: { name: true, branch: true } },
         doctor: { select: { speciality: true, membership: { select: { profile: { select: { fullName: true } } } } } },
@@ -193,11 +201,11 @@ export const portalFor = cache(async (profileId: string): Promise<PortalView | n
       speciality: a.doctor.speciality,
       outletName: a.outlet ? (a.outlet.branch ? `${a.outlet.name} · ${a.outlet.branch}` : a.outlet.name) : null,
       reason: a.note?.trim() || "Visit",
-      status: apptStatus[a.status] ?? "confirmed",
+      status: portalStatus(a.status, a.paymentStatus),
     };
   };
   const allAppts = appointments.map(appt);
-  const upcoming = allAppts.filter((a) => a.date >= todayISO && (a.status === "confirmed" || a.status === "requested"));
+  const upcoming = allAppts.filter((a) => a.date >= todayISO && (a.status === "confirmed" || a.status === "requested" || a.status === "payment_due"));
   const past = allAppts.filter((a) => !upcoming.includes(a)).reverse();
 
   // Labs grouped by test, oldest first. The normal range is the same for each result of a test.

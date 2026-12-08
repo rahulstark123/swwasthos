@@ -6,7 +6,7 @@ import { useActionState, useEffect, useState, type ChangeEvent, type FocusEvent,
 import { signInAction } from "@/lib/auth/actions";
 import { emailError, signInPasswordError, validateSignIn, type FieldErrors } from "@/lib/auth/validation";
 import { useToast } from "@/components/toast";
-import { AuthShell, FieldError, fieldLabel, inputClass, primaryButton, type AuthAudience } from "./auth-shell";
+import { AuthShell, FieldError, authSubmitButton, fieldLabel, inputClass, type AuthAudience } from "./auth-shell";
 import AuthTransition from "./auth-transition";
 import GoogleButton, { OrDivider } from "./google-button";
 import { useHydrated } from "./use-hydrated";
@@ -32,6 +32,7 @@ const URL_ERRORS: Record<string, string> = {
 export default function LoginForm({ initialAudience = "clinic", urlError = null }: { initialAudience?: AuthAudience; urlError?: string | null }) {
   const [audience, setAudience] = useState<AuthAudience>(initialAudience);
   const [showPassword, setShowPassword] = useState(false);
+  const [capsOn, setCapsOn] = useState(false);
   // Email is controlled so it survives a failed attempt. The password stays uncontrolled and is read from the form.
   const [email, setEmail] = useState("");
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
@@ -170,6 +171,8 @@ export default function LoginForm({ initialAudience = "clinic", urlError = null 
                 placeholder="Enter your password"
                 onChange={onPasswordChange}
                 onBlur={onPasswordBlur}
+                onKeyDown={(e) => setCapsOn(e.getModifierState("CapsLock"))}
+                onKeyUp={(e) => setCapsOn(e.getModifierState("CapsLock"))}
                 aria-invalid={passwordMessage ? true : undefined}
                 aria-describedby={passwordMessage ? "login-password-error" : undefined}
                 className={inputClass(!!passwordMessage, "pr-12")}
@@ -187,13 +190,19 @@ export default function LoginForm({ initialAudience = "clinic", urlError = null 
             </span>
           </label>
           <FieldError id="login-password-error" message={passwordMessage} />
+          {capsOn && !passwordMessage && (
+            <p role="status" className="flex items-center gap-1.5 font-body text-body-sm text-warning">
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">warning</span>
+              Caps Lock is on
+            </p>
+          )}
           {/* Below the password field, so Tab goes from Email straight to Password. */}
           <Link href="#" className="self-end font-label text-label-md text-primary underline underline-offset-4">
             {"Forgot password?"}
           </Link>
         </div>
 
-        <button type="submit" disabled={pending || !hydrated} className={primaryButton}>
+        <button type="submit" disabled={pending || !hydrated} className={authSubmitButton}>
           {isClinic ? "Sign in to clinic workspace" : "Sign in as patient"}
         </button>
       </form>

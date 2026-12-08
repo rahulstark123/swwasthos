@@ -147,7 +147,7 @@ export default function GlobalSearch() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Search the clinic"
-        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-sm border border-outline-variant bg-surface px-gutter-sm font-label text-label-lg text-on-surface-variant hover:border-outline hover:bg-surface-container-low sm:w-56 sm:px-gutter-md xl:w-64"
+        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-sm border border-outline-variant bg-surface px-gutter-sm font-label text-label-lg text-on-surface-variant hover:border-outline hover:bg-surface-container-low sm:w-44 sm:px-gutter-md xl:w-48 2xl:w-64"
       >
         <Icon name="search" className="text-title-md" />
         <span className="hidden flex-1 truncate text-left sm:inline">Search</span>

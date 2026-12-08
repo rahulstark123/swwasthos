@@ -23,7 +23,7 @@ export function TimelineTab({ patient }: { patient: Patient }) {
               <li key={v.date + v.diagnosis} className="relative border-l-2 border-emerald pl-gutter-lg">
                 <span className="absolute -left-[7px] top-1 h-3 w-3 rounded-full border-2 border-surface bg-emerald" aria-hidden="true" />
                 <p className="font-label text-label-md text-on-surface-variant">
-                  {fmtDate(v.date)} · {getDoctor(v.doctorId)?.name}
+                  {fmtDate(v.date)} · {v.doctorName ?? getDoctor(v.doctorId)?.name}
                 </p>
                 <p className="font-title text-title-md text-on-surface">
                   {v.diagnosis} <span className="font-mono text-mono-md text-primary">{v.icd}</span>
@@ -69,11 +69,11 @@ export function TimelineTab({ patient }: { patient: Patient }) {
                 <tr key={r.date + r.time}>
                   <td className="px-gutter-lg py-gutter-sm">{fmtDate(r.date)}, {r.time}</td>
                   <td className="px-gutter-lg py-gutter-sm">{r.systolic}/{r.diastolic}</td>
-                  <td className="px-gutter-lg py-gutter-sm">{r.pulse}</td>
-                  <td className="px-gutter-lg py-gutter-sm">{r.tempF.toFixed(1)}</td>
-                  <td className="px-gutter-lg py-gutter-sm">{r.spo2}%</td>
-                  <td className="px-gutter-lg py-gutter-sm">{r.weightKg} kg</td>
-                  <td className="px-gutter-lg py-gutter-sm">{bmi(r.weightKg, r.heightCm).toFixed(1)}</td>
+                  <td className="px-gutter-lg py-gutter-sm">{r.pulse || "–"}</td>
+                  <td className="px-gutter-lg py-gutter-sm">{r.tempF ? r.tempF.toFixed(1) : "–"}</td>
+                  <td className="px-gutter-lg py-gutter-sm">{r.spo2 ? `${r.spo2}%` : "–"}</td>
+                  <td className="px-gutter-lg py-gutter-sm">{r.weightKg ? `${r.weightKg} kg` : "–"}</td>
+                  <td className="px-gutter-lg py-gutter-sm">{r.weightKg && r.heightCm ? bmi(r.weightKg, r.heightCm).toFixed(1) : "–"}</td>
                 </tr>
               ))}
             </tbody>

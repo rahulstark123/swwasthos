@@ -3,7 +3,7 @@
 import BrandMark from "@/components/brand/brand-mark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Avatar, Icon } from "./ui";
 import ClockTimezone from "./clock-timezone";
 import { SignOutButton } from "./account-menu";
@@ -32,7 +32,7 @@ const nav: NavItem[] = [
 ];
 
 function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate?: () => void }) {
-  const base = "flex items-center gap-gutter-md rounded-sm px-gutter-md py-2.5 font-label text-label-lg transition-colors duration-state-change";
+  const base = "flex items-center gap-gutter-md rounded-sm px-gutter-md py-2.5 font-label text-label-lg transition-[background-color,color] duration-state-change";
   if (item.soon) {
     return (
       <span aria-disabled="true" className={`${base} cursor-not-allowed text-on-surface-variant/70`}>
@@ -49,7 +49,7 @@ function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean;
       aria-current={active ? "page" : undefined}
       className={`${base} ${active ? "bg-soft-mint text-on-soft-mint" : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"}`}
     >
-      <Icon name={item.icon} className="text-title-lg" />
+      <Icon name={item.icon} className="text-title-lg" filled={active} />
       {item.label}
     </Link>
   );
@@ -59,6 +59,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+  // Escape closes the mobile navigation drawer.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   // The menu comes from the signed-in person's role (see /api/workspace). Skeletons show until it loads.
   const { load, reload } = useWorkspace();
@@ -173,7 +183,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-gutter-md border-b border-outline-variant bg-surface px-gutter-md md:px-page-margin">
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-gutter-md border-b border-outline-variant bg-surface/90 px-gutter-md backdrop-blur-md md:px-page-margin">
           <div className="flex items-center gap-gutter-sm">
             <button
               type="button"
@@ -184,7 +194,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
             >
               <Icon name="menu" className="text-title-lg" />
             </button>
-            <ClockTimezone />
+            {/* The clock and time-zone picker take too much room on phones; the dashboard greeting covers that. */}
+            <div className="hidden sm:block">
+              <ClockTimezone />
+            </div>
           </div>
           <div className="flex items-center gap-gutter-sm">
             <HelpMenu />
@@ -203,7 +216,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <main id="main" className="flex-1 px-gutter-md py-gutter-xl pb-28 md:px-page-margin lg:pb-gutter-xl">
-          <div className="mx-auto flex max-w-[1200px] flex-col gap-gutter-xl">{content}</div>
+          {/* Keyed by route so each page eases in when the person moves to it. */}
+          <div key={pathname} className="page-enter mx-auto flex max-w-[1200px] min-w-0 flex-col gap-gutter-xl">
+            {content}
+          </div>
         </main>
 
         {ready && <DoctorTools />}

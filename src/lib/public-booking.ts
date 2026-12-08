@@ -199,10 +199,25 @@ export type PublicBookingResult =
   | { ok: false; status: 400 | 404 | 409; error: string; fieldErrors?: Record<string, string> };
 
 /**
+ * The patient record a signed-in patient books into, in this clinic. Their linked record whose email matches
+ * the booking, otherwise their first linked record. Null when the login is not linked to a record here.
+ */
+async function linkedPatientFor(profileId: string, workspaceId: number, email: string): Promise<string | null> {
+  const links = await db.patientAccount.findMany({
+    where: { profileId, workspaceId },
+    select: { patientId: true, patient: { select: { email: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+  if (links.length === 0) return null;
+  const same = links.find((l) => l.patient.email?.toLowerCase() === email.toLowerCase());
+  return (same ?? links[0]).patientId;
+}
+
+/**
  * Saves a visit booked on the public page. The slot is checked again inside the transaction, so
  * two patients cannot take the same time. Nothing is sent to the patient from here.
  */
-export async function bookPublicSlot(slug: string, input: PublicBookingInput): Promise<PublicBookingResult> {
+export async function bookPublicSlot(slug: string, input: PublicBookingInput, viewerProfileId: string | null = null): Promise<PublicBookingResult> {
   const workspace = await db.workspace.findUnique({ where: { bookingSlug: slug }, select: { id: true, timeZone: true, currency: true } });
   if (!workspace) return { ok: false, status: 404, error: "This booking page does not exist." };
 
@@ -254,6 +269,8 @@ export async function bookPublicSlot(slug: string, input: PublicBookingInput): P
   }
   // A visit paid online gets a token for the patient's browser; only its hash is saved.
   const paymentToken = online ? newPaymentToken() : null;
+  // A patient signed in to their own login books into their own record, so the visit shows in their portal.
+  const linkedPatientId = viewerProfileId ? await linkedPatientFor(viewerProfileId, workspace.id, email) : null;
   const timeZone = workspace.timeZone;
   const booked = await db.$transaction(async (tx) => {
     const schedule = await loadSchedule(tx, {
@@ -285,6 +302,7 @@ export async function bookPublicSlot(slug: string, input: PublicBookingInput): P
         outletId,
         doctorId: type.doctorId,
         bookingTypeId: type.id,
+        patientId: linkedPatientId,
         mode: toDbMode(input.mode),
         startsAt,
         endsAt,

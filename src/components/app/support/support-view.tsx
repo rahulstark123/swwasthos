@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Badge, Card, CardHeader, Icon } from "../ui";
 import { Pagination, usePagination } from "../pagination";
 import { useWorkspace } from "../workspace-context";
+import HelpCenter from "../help/help-center";
 import SideNavLayout, { type SideNavItem } from "../side-nav-layout";
 import {
   DESCRIPTION_MAX,
@@ -13,12 +14,12 @@ import {
   SUPPORT_PHONE_DISPLAY,
   SUPPORT_PHONE_LINK,
   TICKET_CATEGORIES,
-  helpTopics,
   ticketStatusMeta,
   validateTicket,
   type TicketCategory,
   type TicketDetail,
   type TicketPriority,
+  type TicketStatus,
   type TicketSummary,
 } from "@/lib/support-data";
 import { OFFLINE_MESSAGE, invalidateApi, useApi } from "@/lib/use-api";
@@ -37,6 +38,8 @@ const PRIORITY_OPTIONS: { value: TicketPriority; label: string }[] = [
 ];
 
 type Section = "tickets" | "new" | "help" | "contact";
+
+const PRIORITY_LABEL: Record<TicketPriority, string> = { LOW: "Can wait", NORMAL: "Normal", URGENT: "Urgent" };
 
 const formatWhen = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -351,12 +354,30 @@ export default function SupportView() {
   const tickets = useApi<{ tickets: TicketSummary[] }>(TICKETS_URL, 15_000);
   const [section, setSection] = useState<Section>("tickets");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "open">("all");
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<TicketStatus | "ALL">("ALL");
+  const [priorityFilter, setPriorityFilter] = useState<TicketPriority | "ALL">("ALL");
+  const [categoryFilter, setCategoryFilter] = useState<TicketCategory | "ALL">("ALL");
   const detail = useApi<{ ticket: TicketDetail }>(section === "tickets" && selectedId ? `${TICKETS_URL}/${selectedId}` : null, 0);
 
   const list = useMemo(() => tickets.data?.tickets ?? [], [tickets.data]);
-  const shown = useMemo(() => list.filter((t) => (filter === "all" ? true : t.status !== "RESOLVED")), [list, filter]);
-  const paged = usePagination(shown, 5);
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return list.filter(
+      (t) =>
+        (statusFilter === "ALL" || t.status === statusFilter) &&
+        (priorityFilter === "ALL" || t.priority === priorityFilter) &&
+        (categoryFilter === "ALL" || t.category === categoryFilter) &&
+        (!q || t.subject.toLowerCase().includes(q) || t.number.toLowerCase().includes(q) || t.contactName.toLowerCase().includes(q)),
+    );
+  }, [list, query, statusFilter, priorityFilter, categoryFilter]);
+  const paged = usePagination(shown, 8);
+  const clearFilters = () => {
+    setQuery("");
+    setStatusFilter("ALL");
+    setPriorityFilter("ALL");
+    setCategoryFilter("ALL");
+  };
   const defaultName = load.status === "ready" ? load.data.profile.name : "";
 
   const go = (next: Section) => {
@@ -366,7 +387,6 @@ export default function SupportView() {
 
   const items: SideNavItem[] = [
     { id: "tickets", label: "Your tickets", icon: "inbox", group: "Tickets", active: section === "tickets", onSelect: () => go("tickets") },
-    { id: "new", label: "New ticket", icon: "edit_note", group: "Tickets", active: section === "new", onSelect: () => go("new") },
     { id: "help", label: "Help topics", icon: "menu_book", group: "Help", active: section === "help", onSelect: () => go("help") },
     { id: "contact", label: "Contact us", icon: "call", group: "Help", active: section === "contact", onSelect: () => go("contact") },
   ];
@@ -412,23 +432,63 @@ export default function SupportView() {
           <CardHeader
             title="Your tickets"
             action={
-              <div role="group" aria-label="Filter tickets" className="flex gap-1">
-                {(["all", "open"] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    aria-pressed={filter === f}
-                    onClick={() => setFilter(f)}
-                    className={`rounded-full px-gutter-md py-1 font-label text-label-md ${
-                      filter === f ? "bg-primary text-on-primary" : "border border-outline-variant text-on-surface-variant"
-                    }`}
-                  >
-                    {f === "all" ? "All" : "Still open"}
-                  </button>
-                ))}
-              </div>
+              <button
+                type="button"
+                onClick={() => go("new")}
+                className="inline-flex items-center gap-2 rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover"
+              >
+                <Icon name="add" className="text-title-md" />
+                Add ticket
+              </button>
             }
           />
+
+          <div className="grid grid-cols-1 gap-gutter-sm border-b border-outline-variant p-gutter-md md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+            <label className="flex flex-col gap-1 font-label text-label-md text-on-surface-variant">
+              Search
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Subject, ticket number or name"
+                className={input}
+              />
+            </label>
+            <label className="flex flex-col gap-1 font-label text-label-md text-on-surface-variant">
+              Status
+              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as TicketStatus | "ALL")} className={input}>
+                <option value="ALL">All statuses</option>
+                {(Object.keys(ticketStatusMeta) as TicketStatus[]).map((s) => (
+                  <option key={s} value={s}>
+                    {ticketStatusMeta[s].label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 font-label text-label-md text-on-surface-variant">
+              Priority
+              <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value as TicketPriority | "ALL")} className={input}>
+                <option value="ALL">All priorities</option>
+                {PRIORITY_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 font-label text-label-md text-on-surface-variant">
+              Category
+              <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value as TicketCategory | "ALL")} className={input}>
+                <option value="ALL">All categories</option>
+                {TICKET_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
           {tickets.error ? (
             <div className="flex flex-col items-start gap-gutter-sm p-gutter-xl">
               <p className="font-body text-body-md text-on-surface-variant">{tickets.error}</p>
@@ -438,52 +498,69 @@ export default function SupportView() {
             </div>
           ) : tickets.loading ? (
             <p className="p-gutter-xl text-center font-body text-body-md text-on-surface-variant">Loading your tickets…</p>
-          ) : paged.pageItems.length === 0 ? (
-            <p className="p-gutter-xl text-center font-body text-body-md text-on-surface-variant">
-              {list.length === 0 ? "No tickets yet. Create one if something isn't working." : "No tickets are still open."}
-            </p>
+          ) : list.length === 0 ? (
+            <div className="flex flex-col items-center gap-gutter-sm p-gutter-xl text-center">
+              <p className="font-body text-body-md text-on-surface-variant">No tickets yet. Raise one if something isn&apos;t working.</p>
+              <button type="button" onClick={() => go("new")} className="font-label text-label-lg text-primary hover:underline">
+                Raise your first ticket
+              </button>
+            </div>
+          ) : shown.length === 0 ? (
+            <div className="flex flex-col items-center gap-gutter-sm p-gutter-xl text-center">
+              <p className="font-body text-body-md text-on-surface-variant">No tickets match these filters.</p>
+              <button type="button" onClick={clearFilters} className="font-label text-label-lg text-primary hover:underline">
+                Clear filters
+              </button>
+            </div>
           ) : (
-            <ul className="divide-y divide-outline-variant">
-              {paged.pageItems.map((t) => {
-                const meta = ticketStatusMeta[t.status];
-                return (
-                  <li key={t.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(t.id)}
-                      className="flex w-full items-center gap-gutter-md px-gutter-lg py-gutter-md text-left hover:bg-surface-container-low"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-label text-label-lg text-on-surface">{t.subject}</span>
-                        <span className="block truncate font-body text-body-sm text-on-surface-variant">
-                          <span className="font-mono text-mono-md">{t.number}</span> · {t.category} · Updated {formatWhen(t.updatedAt)}
-                        </span>
-                      </span>
-                      {t.priority === "URGENT" && <Badge tone="error">Urgent</Badge>}
-                      <Badge tone={meta.tone}>{meta.label}</Badge>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left">
+                <caption className="sr-only">Your support tickets</caption>
+                <thead className="bg-background font-label text-label-md text-on-surface-variant">
+                  <tr>
+                    <th scope="col" className="px-gutter-lg py-gutter-sm font-semibold">Ticket</th>
+                    <th scope="col" className="py-gutter-sm font-semibold">Subject</th>
+                    <th scope="col" className="py-gutter-sm font-semibold">Category</th>
+                    <th scope="col" className="py-gutter-sm font-semibold">Priority</th>
+                    <th scope="col" className="py-gutter-sm font-semibold">Status</th>
+                    <th scope="col" className="py-gutter-sm pr-gutter-lg font-semibold">Last update</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant font-body text-body-md text-on-surface">
+                  {paged.pageItems.map((t) => {
+                    const meta = ticketStatusMeta[t.status];
+                    return (
+                      <tr key={t.id} className="hover:bg-surface-container-low">
+                        <td className="whitespace-nowrap px-gutter-lg py-gutter-md font-mono text-mono-md">{t.number}</td>
+                        <td className="py-gutter-md">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedId(t.id)}
+                            className="max-w-[260px] truncate text-left font-label text-label-lg text-on-surface hover:text-primary hover:underline"
+                          >
+                            {t.subject}
+                          </button>
+                        </td>
+                        <td className="py-gutter-md text-on-surface-variant">{t.category}</td>
+                        <td className="py-gutter-md">
+                          {t.priority === "URGENT" ? <Badge tone="error">Urgent</Badge> : <span className="text-on-surface-variant">{PRIORITY_LABEL[t.priority]}</span>}
+                        </td>
+                        <td className="py-gutter-md">
+                          <Badge tone={meta.tone}>{meta.label}</Badge>
+                        </td>
+                        <td className="whitespace-nowrap py-gutter-md pr-gutter-lg text-on-surface-variant">{formatWhen(t.updatedAt)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
           <Pagination p={paged} noun="tickets" />
         </Card>
       )}
 
-      {section === "help" && (
-        <Card>
-          <CardHeader title="Help topics" />
-          <ul className="divide-y divide-outline-variant">
-            {helpTopics.map((h) => (
-              <li key={h.title} className="px-gutter-lg py-gutter-md">
-                <p className="font-label text-label-lg text-on-surface">{h.title}</p>
-                <p className="font-body text-body-sm text-on-surface-variant">{h.desc}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      {section === "help" && <HelpCenter />}
 
       {section === "contact" && (
         <Card>

@@ -130,6 +130,8 @@ export default function ConsultationWizard({
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [draftHandled, setDraftHandled] = useState(false);
   const [signedAt, setSignedAt] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [signError, setSignError] = useState<string | null>(null);
   const [dxQuery, setDxQuery] = useState("");
   const [customTest, setCustomTest] = useState("");
   const storedDraft = useSyncExternalStore(subscribeStorage, () => readDraft(key), () => null);
@@ -259,23 +261,64 @@ export default function ConsultationWizard({
     }
   };
 
-  const sign = () => {
+  // Saves the signed consultation to the clinic record. The timeline and the patient's portal read it from there.
+  const sign = async () => {
+    if (saving) return;
+    setSaving(true);
+    setSignError(null);
+    const durationText = form.durationValue ? `${form.durationValue} ${form.durationUnit}` : null;
     const primary = form.diagnoses[0];
-    const durationText = form.durationValue ? ` for ${form.durationValue} ${form.durationUnit}` : "";
-    onSigned({
-      date: clinic.todayISO,
-      doctorId: "d1",
-      complaint: `${form.complaint.trim()}${durationText}`,
-      diagnosis: form.diagnoses.map((d) => d.label).join("; "),
-      icd: primary?.code ?? "",
-      notes: [form.examination.trim(), form.advice.trim()].filter(Boolean).join(" ") || "No additional notes.",
-      prescribed: prescribed.map((m) => `${m.name} ${m.strength} · ${m.frequency.split(" ")[0]}${m.duration ? ` · ${m.duration}` : ""}`),
-    });
-    setSignedAt(now());
     try {
-      sessionStorage.removeItem(key);
+      const res = await fetch(`/api/patients/${patient.id}/encounters`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          complaint: form.complaint,
+          durationText,
+          severity: form.severity,
+          history: form.history,
+          examination: form.examination,
+          advice: form.advice,
+          investigations: form.investigations,
+          followUpOn: form.followUp || null,
+          systolic: v.systolic,
+          diastolic: v.diastolic,
+          pulse: v.pulse,
+          tempF: v.tempF,
+          spo2: v.spo2,
+          weightKg: v.weightKg,
+          heightCm: v.heightCm,
+          diagnoses: form.diagnoses.map((d) => ({ code: d.code, label: d.label })),
+          medicines: prescribed.map((m) => ({ name: m.name, strength: m.strength, frequency: m.frequency, duration: m.duration, note: m.note, continued: m.continued })),
+          language: form.language,
+          instructions: form.instructions,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as { error?: string; signedAt?: string } | null;
+      if (!res.ok || !data?.signedAt) {
+        setSignError(data?.error ?? "The consultation could not be saved. Check it and try again.");
+        return;
+      }
+      onSigned({
+        date: data.signedAt.slice(0, 10),
+        doctorId: "",
+        doctorName,
+        complaint: [form.complaint.trim(), durationText].filter(Boolean).join(" for "),
+        diagnosis: form.diagnoses.map((d) => d.label).join("; "),
+        icd: primary?.code ?? "",
+        notes: [form.examination.trim(), form.advice.trim()].filter(Boolean).join(" ") || "No additional notes.",
+        prescribed: prescribed.map((m) => `${m.name} ${m.strength} · ${m.frequency.split(" ")[0]}${m.duration ? ` · ${m.duration}` : ""}`),
+      });
+      setSignedAt(now());
+      try {
+        sessionStorage.removeItem(key);
+      } catch {
+        /* ignore */
+      }
     } catch {
-      /* ignore */
+      setSignError("We could not reach the clinic record. Check your connection and try again. Nothing was lost.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -797,8 +840,8 @@ export default function ConsultationWizard({
 
             {/* Footer */}
             <footer className="flex flex-col gap-gutter-sm border-t border-outline-variant px-gutter-lg py-gutter-md sm:flex-row sm:items-center sm:justify-between">
-              <p className="font-body text-body-sm text-on-surface-variant" aria-live="polite">
-                {savedAt ? `Draft saved in this tab at ${savedAt}` : "Changes save automatically in this browser tab."}
+              <p className={`font-body text-body-sm ${signError ? "text-error" : "text-on-surface-variant"}`} role={signError ? "alert" : undefined} aria-live="polite">
+                {signError ?? (savedAt ? `Draft saved in this tab at ${savedAt}` : "Changes save automatically in this browser tab.")}
               </p>
               <div className="flex items-center gap-gutter-sm">
                 <button type="button" onClick={saveNow} className="hidden rounded-sm px-gutter-md py-2.5 font-label text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface md:inline-flex">
@@ -817,7 +860,7 @@ export default function ConsultationWizard({
                   <button
                     type="button"
                     onClick={sign}
-                    disabled={!canSign}
+                    disabled={!canSign || saving}
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                   >
                     <Icon name="draw" className="text-title-md" />

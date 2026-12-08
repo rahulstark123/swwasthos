@@ -70,10 +70,11 @@ export default function DashboardView() {
       {data && data.attention.length > 0 && (
         <Card>
           <CardHeader title="Needs your attention" />
-          <ul className="grid grid-cols-1 divide-y divide-outline-variant md:grid-cols-2 md:divide-y-0">
+          {/* One item per row, full width, so a short list does not leave half of the card empty. */}
+          <ul className="divide-y divide-outline-variant">
             {data.attention.map((a) => (
-              <li key={a.id} className="md:border-b md:border-outline-variant">
-                <Link href={a.href} className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md hover:bg-surface-container-low">
+              <li key={a.id}>
+                <Link href={a.href} className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md transition-colors duration-state-change hover:bg-surface-container-low">
                   <span className="font-body text-body-md text-on-surface">{a.label}</span>
                   <Badge tone="warning">{a.count}</Badge>
                 </Link>

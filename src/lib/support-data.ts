@@ -74,12 +74,6 @@ export function validateTicket(input: TicketInput): Record<string, string> {
   return errors;
 }
 
-export const helpTopics = [
-  { title: "Set up online booking", desc: "Share your booking link and set doctor hours." },
-  { title: "Record a payment", desc: "Mark invoices as paid and print receipts." },
-  { title: "Add a doctor or staff member", desc: "Invite people and choose what they can access." },
-  { title: "Use the live queue", desc: "Check in patients and move them through the room." },
-];
 
 /** Swwasth OS support contact, shown on the support screen. */
 export const SUPPORT_PHONE_DISPLAY = "+91 91100 62950";

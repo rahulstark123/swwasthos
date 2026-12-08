@@ -197,11 +197,11 @@ export default function ClockTimezone() {
         className="flex items-center gap-gutter-sm whitespace-nowrap rounded-sm px-gutter-sm py-1.5 transition-colors duration-state-change hover:bg-surface-container-low"
       >
         <Icon name="schedule" className="text-title-md text-on-surface-variant" />
-        <span className="hidden font-body text-body-md text-on-surface-variant xl:inline">{dateText}</span>
-        <span className="hidden font-body text-body-md text-on-surface-variant md:inline xl:hidden">{shortDate}</span>
-        <span className="hidden text-outline md:inline" aria-hidden="true">·</span>
+        <span className="hidden font-body text-body-md text-on-surface-variant 2xl:inline">{dateText}</span>
+        <span className="hidden font-body text-body-md text-on-surface-variant xl:inline 2xl:hidden">{shortDate}</span>
+        <span className="hidden text-outline xl:inline" aria-hidden="true">·</span>
         <span className="font-label text-label-lg tabular-nums text-on-surface">{timeText}</span>
-        <span className="hidden rounded-full bg-surface-container-low px-2 py-0.5 font-label text-label-md text-on-surface-variant sm:inline">
+        <span className="hidden rounded-full bg-surface-container-low px-2 py-0.5 font-label text-label-md text-on-surface-variant 2xl:inline">
           {zoneName} · {offset}
         </span>
         <Icon name="expand_more" className={`text-title-md text-on-surface-variant transition-transform duration-state-change ${open ? "rotate-180" : ""}`} />

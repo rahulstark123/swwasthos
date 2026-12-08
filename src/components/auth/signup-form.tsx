@@ -6,7 +6,7 @@ import { useActionState, useEffect, useState, type ChangeEvent, type FormEvent }
 import { signUpAction } from "@/lib/auth/actions";
 import { SIGN_UP_FIELDS, validateSignUp, type AuthField } from "@/lib/auth/validation";
 import { useToast } from "@/components/toast";
-import { AuthShell, FieldError, fieldLabel, inputClass, primaryButton, type AuthAudience } from "./auth-shell";
+import { AuthShell, FieldError, authSubmitButton, fieldLabel, inputClass, type AuthAudience } from "./auth-shell";
 import { PasswordStrength, generateStrongPassword } from "./password-strength";
 import AuthTransition from "./auth-transition";
 import GoogleButton, { OrDivider } from "./google-button";
@@ -265,7 +265,7 @@ export default function SignupForm({ initialAudience = "clinic" }: { initialAudi
           <FieldError id="su-terms-error" message={termsMessage} />
         </div>
 
-        <button type="submit" disabled={pending || !hydrated} className={primaryButton}>
+        <button type="submit" disabled={pending || !hydrated} className={authSubmitButton}>
           {isClinic ? "Create clinic account" : "Create patient account"}
         </button>
       </form>

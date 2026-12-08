@@ -113,7 +113,7 @@ export default function AssistantButton() {
         className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm border border-outline-variant bg-surface px-gutter-md font-label text-label-lg text-on-surface hover:border-outline hover:bg-surface-container-low"
       >
         <Icon name="auto_awesome" className="text-title-md text-primary" />
-        <span className="hidden xl:inline">Assistant</span>
+        <span className="hidden 2xl:inline">Assistant</span>
       </button>
 
       {open && (

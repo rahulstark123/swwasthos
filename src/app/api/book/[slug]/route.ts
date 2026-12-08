@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { bookPublicSlot, type PublicBookingInput } from "@/lib/public-booking";
 import type { VisitMode } from "@/lib/booking-data";
+import { currentUser } from "@/lib/auth/session";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const MODES: VisitMode[] = ["in-clinic", "video", "phone"];
@@ -32,7 +33,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     consent: body.consent === true,
   };
 
-  const result = await bookPublicSlot(slug, input);
+  // Signed-in patients are recognised so their visit is linked to their own record. Guests stay unlinked.
+  const viewer = await currentUser();
+  const result = await bookPublicSlot(slug, input, viewer?.id ?? null);
   if (!result.ok) {
     return NextResponse.json({ error: result.error, fieldErrors: result.fieldErrors }, { status: result.status, headers: NO_STORE });
   }

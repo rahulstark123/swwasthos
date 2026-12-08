@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { ageFrom } from "@/lib/patient-data";
-import type { Allergy, LabSeries, Medication, PatientDocument, Problem, VitalsReading, Patient } from "@/lib/mock-data";
+import type { Allergy, LabSeries, Medication, PatientDocument, Problem, VitalsReading, Patient, Visit } from "@/lib/mock-data";
 
 const SEX: Record<string, Patient["sex"]> = { MALE: "M", FEMALE: "F", OTHER: "O", UNKNOWN: "" };
 const SEVERITY: Record<string, Allergy["severity"]> = { MILD: "mild", MODERATE: "moderate", SEVERE: "severe" };
@@ -33,9 +33,44 @@ export async function getPatientRecord(workspaceId: number, patientId: string): 
       vitals: { orderBy: { recordedAt: "asc" }, take: 200 },
       labResults: { orderBy: { takenAt: "asc" } },
       documents: { orderBy: { createdAt: "desc" } },
+      encounters: {
+        where: { status: "SIGNED" },
+        orderBy: { signedAt: "desc" },
+        take: 100,
+        select: {
+          doctorId: true,
+          signedAt: true,
+          createdAt: true,
+          chiefComplaint: true,
+          durationText: true,
+          examination: true,
+          advice: true,
+          followUpOn: true,
+          doctor: { select: { membership: { select: { profile: { select: { fullName: true } } } } } },
+          diagnoses: { orderBy: { position: "asc" }, select: { label: true, icdCode: true, isPrimary: true } },
+          prescription: { select: { items: { orderBy: { position: "asc" }, select: { drugName: true, strength: true, frequency: true, duration: true } } } },
+        },
+      },
     },
   });
   if (!p) return null;
+
+  const visits: Visit[] = p.encounters.map((e) => {
+    const primary = e.diagnoses.find((d) => d.isPrimary) ?? e.diagnoses[0];
+    return {
+      date: isoDay(e.signedAt ?? e.createdAt),
+      doctorId: e.doctorId,
+      doctorName: e.doctor.membership.profile.fullName,
+      complaint: [e.chiefComplaint, e.durationText].filter(Boolean).join(" for "),
+      diagnosis: e.diagnoses.map((d) => d.label).join("; "),
+      icd: primary?.icdCode ?? "",
+      notes: [e.examination, e.advice].filter(Boolean).join(" ") || "No additional notes.",
+      prescribed: (e.prescription?.items ?? []).map(
+        (i) => `${i.drugName} ${i.strength ?? ""} · ${i.frequency.split(" ")[0]}${i.duration ? ` · ${i.duration}` : ""}`.replace(/\s+/g, " ").trim(),
+      ),
+    };
+  });
+  const nextFollowUp = p.encounters.find((e) => e.followUpOn)?.followUpOn;
 
   const allergies: Allergy[] = p.allergies.map((a) => ({
     substance: a.substance,
@@ -103,8 +138,8 @@ export async function getPatientRecord(workspaceId: number, patientId: string): 
     labs: [...labsByTest.values()],
     documents,
     audit: [],
-    lastVisit: "",
-    nextFollowUp: null,
-    visits: [],
+    lastVisit: visits[0]?.date ?? "",
+    nextFollowUp: nextFollowUp ? isoDay(nextFollowUp) : null,
+    visits,
   };
 }

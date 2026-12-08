@@ -12,6 +12,7 @@ import { useToast } from "@/components/toast";
 const statusBadge = {
   confirmed: { tone: "success", label: "Confirmed" },
   requested: { tone: "warning", label: "Waiting for clinic to confirm" },
+  payment_due: { tone: "warning", label: "Payment pending" },
   completed: { tone: "neutral", label: "Completed" },
   missed: { tone: "error", label: "Missed" },
   cancelled: { tone: "neutral", label: "Cancelled" },
@@ -171,11 +172,21 @@ export default function AppointmentsView({
   const [dialog, setDialog] = useState<{ reason: string } | null>(null);
   const toast = useToast();
 
-  // A request is not saved yet: sending requests to the clinic is not connected. The screen says so.
-  const submit = (d: Draft) => {
+  // The request is saved and the clinic is alerted. It shows as waiting until the clinic confirms it.
+  const submit = async (d: Draft) => {
+    const res = await fetch("/api/portal/requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ doctorId: d.doctorId, date: d.date, slot: d.slot, reason: d.reason }),
+    });
+    const data = (await res.json().catch(() => null)) as { id?: string; error?: string } | null;
+    if (!res.ok || !data?.id) {
+      toast.error(data?.error ?? "We could not send your request. Please try again.");
+      return;
+    }
     const doctor = doctors.find((x) => x.id === d.doctorId);
     const req: PortalAppointment = {
-      id: `draft-${items.length + 1}-${d.date}`,
+      id: data.id,
       date: d.date,
       time: d.slot,
       doctorName: doctor?.name ?? "",
@@ -186,7 +197,7 @@ export default function AppointmentsView({
     };
     setItems((list) => [...list, req].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)));
     setDialog(null);
-    toast.error(`Request shown for ${formatClinicDate(d.date, dateFormat)} (${d.slot.toLowerCase()}). It has not been sent to ${clinicName} yet.`);
+    toast.success(`Request sent to ${clinicName} for ${formatClinicDate(d.date, dateFormat)} (${d.slot.toLowerCase()}). The clinic will confirm it.`);
   };
 
   return (

@@ -77,11 +77,11 @@ export function checkDate(value: unknown, today: string): { error: string } | { 
   return { value };
 }
 
-type Viewer = { workspaceId: number; profileId: string; role: string };
+type Viewer = { workspaceId: number; profileId: string; role: string; permissions: readonly string[] };
 
-/** Clinic owners and administrators can change any doctor's hours. A doctor can change their own. */
+/** Anyone with Clinic setup (owners and administrators) can change any doctor's hours. A doctor can change their own. */
 export function canEditDoctor(viewer: Viewer, doctorProfileId: string) {
-  if (viewer.role === "OWNER" || viewer.role === "ADMIN") return true;
+  if (viewer.permissions.includes("clinic")) return true;
   return viewer.role === "DOCTOR" && viewer.profileId === doctorProfileId;
 }
 

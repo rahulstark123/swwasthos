@@ -11,6 +11,6 @@ export async function GET(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
   const viewer = await viewerFor(user.id);
   if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
-  const results = await searchClinic(viewer.workspaceId, viewer.role, request.nextUrl.searchParams.get("q") ?? "");
+  const results = await searchClinic(viewer.workspaceId, viewer.permissions, request.nextUrl.searchParams.get("q") ?? "");
   return NextResponse.json({ results }, { headers: NO_STORE });
 }

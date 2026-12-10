@@ -1,10 +1,10 @@
-import { pageMeta } from "@/lib/site";
+import { PARENT_NAME, pageMeta } from "@/lib/site";
 import { LegalLayout, LegalSection, Prose, ToFill } from "@/components/legal/legal-layout";
 
 export const metadata = pageMeta({
   title: "About us",
   description:
-    "Meet the team behind Swwasth OS, clinic and hospital management software made in India. Why we exist, what we build, and the principles we follow for clinics, polyclinics and hospitals.",
+    `Meet the team behind HealthOS X Rasim Labs, clinic and hospital management software made in India by ${PARENT_NAME}. Why we exist, what we build, and the principles we follow for clinics, polyclinics and hospitals.`,
   path: "/about",
 });
 

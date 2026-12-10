@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { workspaceIdForUser } from "@/lib/workspace";
+import { can, viewerFor } from "@/lib/staff-data";
 import { deleteObject, encryptDocument, objectKey, publicUrl, putObject, safeFileName, sniffType } from "@/lib/storage";
 import { compressAvatar, compressDocumentImage, packFile, type Compressed } from "@/lib/compress";
 
@@ -60,6 +61,10 @@ export async function POST(request: NextRequest) {
   }
 
   if (kind === "document") {
+    const viewer = await viewerFor(user.id);
+    if (!viewer || !can(viewer, "patients")) {
+      return NextResponse.json({ error: "Your role cannot add patient documents." }, { status: 403, headers: NO_STORE });
+    }
     const patientId = String(form.get("patientId") ?? "");
     const documentKind = String(form.get("documentKind") ?? "OTHER");
     if (!/^[0-9a-f-]{36}$/i.test(patientId)) return NextResponse.json({ error: "Choose the patient this file belongs to." }, { status: 400, headers: NO_STORE });

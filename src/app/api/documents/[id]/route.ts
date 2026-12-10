@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth/session";
+import { can, viewerFor } from "@/lib/staff-data";
 import { db } from "@/lib/db";
-import { workspaceIdForUser } from "@/lib/workspace";
 import { decryptDocument, getObjectBytes } from "@/lib/storage";
 import { unpackFile } from "@/lib/compress";
 
@@ -18,8 +18,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
   if (!UUID.test(id)) return NextResponse.json({ error: "That document could not be found." }, { status: 404, headers: NO_STORE });
 
-  const workspaceId = await workspaceIdForUser(user.id);
-  if (workspaceId === null) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  const viewer = await viewerFor(user.id);
+  if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  if (!can(viewer, "patients")) return NextResponse.json({ error: "Your role cannot use patients." }, { status: 403, headers: NO_STORE });
+  const workspaceId = viewer.workspaceId;
 
   const document = await db.document.findFirst({ where: { id, workspaceId }, select: { name: true, mimeType: true, storagePath: true } });
   if (!document) return NextResponse.json({ error: "That document could not be found." }, { status: 404, headers: NO_STORE });

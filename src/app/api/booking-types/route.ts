@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth/session";
-import { canManageTeam, viewerFor } from "@/lib/staff-data";
+import { can, viewerFor } from "@/lib/staff-data";
 import { createService, listServices } from "@/lib/services-data";
 import { readServiceInput } from "@/lib/services-shared";
 import { prepareUpiQr } from "@/lib/payment-settings";
@@ -13,7 +13,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
   const viewer = await viewerFor(user.id);
   if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
-  return NextResponse.json(await listServices(viewer.workspaceId, canManageTeam(viewer.role)), { headers: NO_STORE });
+  return NextResponse.json(await listServices(viewer.workspaceId, can(viewer, "clinic")), { headers: NO_STORE });
 }
 
 /** POST /api/booking-types: create a service. Owners and administrators only. */
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
   const viewer = await viewerFor(user.id);
   if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
-  if (!canManageTeam(viewer.role)) {
+  if (!can(viewer, "clinic")) {
     return NextResponse.json({ error: "Only the clinic owner or an administrator can add services." }, { status: 403, headers: NO_STORE });
   }
 

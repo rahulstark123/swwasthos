@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { PRIVATE_META } from "@/lib/site";
 import { Suspense } from "react";
-import BrandMark from "@/components/brand/brand-mark";
+import BrandMark, { BRAND_WORDMARK } from "@/components/brand/brand-mark";
 import { SignOutButton } from "@/components/app/account-menu";
 
 // Signed-in areas never appear in search results.
@@ -15,7 +15,7 @@ export default function OnboardingLayout({ children }: { children: ReactNode }) 
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-gutter-md px-gutter-md">
           <div className="flex items-center gap-gutter-sm">
             <BrandMark size={28} />
-            <span className="font-headline text-title-md tracking-tight">SWWASTH OS</span>
+            <span className="font-headline text-title-md tracking-tight">{BRAND_WORDMARK}</span>
           </div>
           <SignOutButton to="/login" label="Sign out" />
         </div>

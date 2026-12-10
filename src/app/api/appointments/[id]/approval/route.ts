@@ -18,7 +18,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const viewer = await viewerFor(user.id);
   if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
 
-  const result = await decideBooking({ id: viewer.id, role: viewer.role, workspaceId: viewer.workspaceId }, id, body.action);
+  const result = await decideBooking(viewer, id, body.action);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status, headers: NO_STORE });
   return NextResponse.json({ status: result.status, paidOnline: result.paidOnline }, { headers: NO_STORE });
 }

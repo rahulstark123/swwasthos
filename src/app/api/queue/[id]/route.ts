@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth/session";
-import { viewerFor } from "@/lib/staff-data";
+import { can, viewerFor } from "@/lib/staff-data";
 import { setQueueStatus } from "@/lib/queue-data";
 import type { QueueStatusKey } from "@/lib/queue-types";
 
@@ -14,6 +14,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
   const viewer = await viewerFor(user.id);
   if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  if (!can(viewer, "queue")) return NextResponse.json({ error: "Your role cannot use the queue." }, { status: 403, headers: NO_STORE });
 
   const body = (await request.json().catch(() => null)) as { status?: unknown } | null;
   const status = body?.status as QueueStatusKey;

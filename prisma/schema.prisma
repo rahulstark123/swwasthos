@@ -177,6 +177,7 @@ model Workspace {
   timeZone        String        @default("Asia/Kolkata") // IANA zone used for clinic-local times
   bookingSlug     String?       @unique // public booking page address; null until the clinic creates it
   letterhead      Json? // header, footer, showLogo, showSignature, showQr
+  basicRolePermissions Json? // the clinic's permissions for the doctor and receptionist roles; null uses the built-in preset
   privacyNotice   String?
   consentRequired Boolean       @default(true)
   createdAt       DateTime      @default(now()) @db.Timestamptz(6)
@@ -191,7 +192,10 @@ model Workspace {
   patientInvites         PatientInvite[]
   aiUsage                AiUsage[]
   memberships            Membership[]
+  communityMembers       CommunityMember[]
+  communityPosts         CommunityPost[]
   invitations            Invitation[]
+  customRoles            CustomRole[]
   patients               Patient[]
   encounters             Encounter[]
   bookingTypes           BookingType[]
@@ -265,7 +269,7 @@ model Outlet {
 /// One row per Supabase Auth user. id = auth.users.id
 model Profile {
   id         String   @id @db.Uuid
-  email      String   @unique
+  email      String?  @unique // empty for patients who sign up with a phone number
   fullName   String
   phone      String?
   avatarPath String?
@@ -290,21 +294,75 @@ model Membership {
   profileId     String              @db.Uuid
   role          Role
   status        MembershipStatus    @default(ACTIVE)
+  // What this person may do, from the permission list in src/lib/permissions.ts. Owners and administrators
+  // always hold every permission; this column is kept in step for them.
+  permissions   String[]            @default([])
+  customRoleId  String?             @db.Uuid // the custom role this access came from, if any
   department    String?
   onboardedAt   DateTime?           @db.Timestamptz(6) // set when the clinic setup wizard is finished
   createdAt     DateTime            @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime            @updatedAt @db.Timestamptz(6)
   workspace     Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   profile       Profile             @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  customRole    CustomRole?         @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
   outlets       MembershipOutlet[]
   doctor        DoctorProfile?
   notifications StaffNotification[]
   notificationSetting NotificationSetting?
+  communityPosts      CommunityPost[]
 
   @@unique([workspaceId, profileId])
   @@index([profileId])
   @@index([workspaceId])
+  @@index([customRoleId])
   @@map("memberships")
+}
+
+/// Patients who have booked with the clinic. Doctors post to them; patients read the posts and cannot write back.
+model CommunityMember {
+  workspaceId Int
+  id          String    @id @default(uuid()) @db.Uuid
+  patientId   String    @db.Uuid
+  addedAt     DateTime  @default(now()) @db.Timestamptz(6)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, patientId])
+  @@map("community_members")
+}
+
+/// A post from a doctor to the clinic community. Patients cannot post, comment or message anyone.
+model CommunityPost {
+  workspaceId Int
+  id          String      @id @default(uuid()) @db.Uuid
+  authorId    String?     @db.Uuid // the staff membership that wrote it; kept if they leave
+  authorName  String
+  title       String?     @db.VarChar(120)
+  body        String      @db.VarChar(1000)
+  createdAt   DateTime    @default(now()) @db.Timestamptz(6)
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  author      Membership? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@map("community_posts")
+}
+
+/// A named set of permissions the owner or an administrator builds, for people whose basic role does not fit.
+model CustomRole {
+  workspaceId  Int
+  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  id           String       @id @default(uuid()) @db.Uuid
+  name         String
+  description  String?
+  permissions  String[]
+  createdAt    DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(6)
+  memberships  Membership[]
+  invitations  Invitation[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+  @@map("custom_roles")
 }
 
 /// Which outlets a staff member can work at (and see the queue and bills of).
@@ -357,6 +415,8 @@ model Invitation {
   email       String
   fullName    String?
   role        Role
+  permissions String[]  @default([])
+  customRoleId String?  @db.Uuid
   department  String?
   outletIds   String[]  @db.Uuid
   tokenHash   String    @unique // store a hash, never the raw token
@@ -364,8 +424,10 @@ model Invitation {
   acceptedAt  DateTime? @db.Timestamptz(6)
   createdAt   DateTime  @default(now()) @db.Timestamptz(6)
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  customRole  CustomRole? @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId])
+  @@index([customRoleId])
   @@map("invitations")
 }
 
@@ -400,6 +462,7 @@ model Patient {
   queueEntries      QueueEntry[]
   invoices          Invoice[]
   portalInvites     PatientInvite[]
+  communityMembers  CommunityMember[]
 
   @@unique([workspaceId, mrn])
   @@index([workspaceId, fullName])
@@ -1010,6 +1073,7 @@ model DemoRequest {
   name         String
   organisation String?
   workEmail    String
+  phone        String? // country code and number, e.g. +91 9876543210
   createdAt    DateTime          @default(now()) @db.Timestamptz(6)
   contactedAt  DateTime?         @db.Timestamptz(6)
 

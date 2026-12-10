@@ -11,18 +11,18 @@ export const contentType = "image/png";
 const PILLS = ["OPD token queue", "Online booking", "e-Prescriptions", "Billing"];
 
 export default async function Image() {
-  const logo = await readFile(join(process.cwd(), "public/swwasth-logo.png"));
-  const logoSrc = `data:image/png;base64,${logo.toString("base64")}`;
+  const logo = await readFile(join(process.cwd(), "public/rasim-labs-logo.svg"));
+  const logoSrc = `data:image/svg+xml;base64,${logo.toString("base64")}`;
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#123b35", padding: 64, color: "#ffffff" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#0a0a0a", padding: 64, color: "#ffffff" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
           <div style={{ display: "flex", width: 84, height: 84, borderRadius: 20, background: "#ffffff", alignItems: "center", justifyContent: "center" }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain img only */}
-            <img src={logoSrc} width={64} height={59} alt="" />
+            <img src={logoSrc} width={64} height={64} alt="" />
           </div>
-          <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: 1 }}>SWWASTH OS</div>
+          <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: 1 }}>{SITE_NAME}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ fontSize: 60, fontWeight: 700, lineHeight: 1.1, maxWidth: 1072 }}>The complete operating system for clinics and hospitals.</div>

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { emailError } from "@/lib/auth/validation";
+import { phoneError, toE164 } from "@/lib/phone";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const NAME_MAX = 100;
@@ -28,6 +29,16 @@ export async function POST(request: NextRequest) {
   const emailProblem = emailError(email);
   if (emailProblem) fieldErrors.workEmail = emailProblem;
 
+  // The phone is required on the hero form, which asks for a callback. The demo dialog does not send one.
+  const phoneCountry = text("phoneCountry") || "IN";
+  const rawPhone = text("phone");
+  let phone: string | null = null;
+  if (rawPhone || body.source === "hero") {
+    const problem = phoneError(phoneCountry, rawPhone);
+    if (problem) fieldErrors.phone = problem;
+    else phone = toE164(phoneCountry, rawPhone);
+  }
+
   const source = body.source === "hero" ? "HERO" : body.source === "demo-modal" ? "DEMO_MODAL" : null;
   if (!source) fieldErrors.source = "Unknown form.";
 
@@ -36,7 +47,7 @@ export async function POST(request: NextRequest) {
   }
 
   await db.demoRequest.create({
-    data: { source, name, organisation: organisation || null, workEmail: email.toLowerCase() },
+    data: { source, name, organisation: organisation || null, workEmail: email.toLowerCase(), phone },
   });
   return NextResponse.json({ ok: true }, { status: 201, headers: NO_STORE });
 }

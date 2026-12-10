@@ -3,8 +3,7 @@ import { currentUser } from "@/lib/auth/session";
 import { getPatientRecord } from "@/lib/patient-record";
 import { deletePatient, updatePatient } from "@/lib/patient-edit";
 import type { RegisterPatientInput } from "@/lib/patient-form";
-import { canManageTeam, viewerFor } from "@/lib/staff-data";
-import { workspaceIdForUser } from "@/lib/workspace";
+import { can, isOwnerOrAdministrator, viewerFor } from "@/lib/staff-data";
 
 // Patient records are personal health data: never cached by browsers or proxies.
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -16,8 +15,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
 
-  const workspaceId = await workspaceIdForUser(user.id);
-  if (workspaceId === null) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  const viewer = await viewerFor(user.id);
+  if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  if (!can(viewer, "patients")) return NextResponse.json({ error: "Your role cannot use patients." }, { status: 403, headers: NO_STORE });
+  const workspaceId = viewer.workspaceId;
   if (!UUID.test(id)) return NextResponse.json({ error: "That patient could not be found." }, { status: 404, headers: NO_STORE });
 
   const patient = await getPatientRecord(workspaceId, id);
@@ -32,8 +33,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params;
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
-  const workspaceId = await workspaceIdForUser(user.id);
-  if (workspaceId === null) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  const viewer = await viewerFor(user.id);
+  if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  if (!can(viewer, "patients")) return NextResponse.json({ error: "Your role cannot use patients." }, { status: 403, headers: NO_STORE });
+  const workspaceId = viewer.workspaceId;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ error: "Send the patient details as JSON." }, { status: 400, headers: NO_STORE });
@@ -65,7 +68,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
   if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
   const viewer = await viewerFor(user.id);
   if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
-  if (!canManageTeam(viewer.role)) {
+  if (!isOwnerOrAdministrator(viewer.role)) {
     return NextResponse.json({ error: "Only the clinic owner or an administrator can delete a patient." }, { status: 403, headers: NO_STORE });
   }
   const result = await deletePatient(viewer.workspaceId, id);

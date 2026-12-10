@@ -87,7 +87,7 @@ export default function QueueAddDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-gutter-md" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="queue-dialog-title" className="card-shadow flex max-h-[90vh] w-full max-w-lg flex-col gap-gutter-md overflow-y-auto rounded-lg bg-surface p-gutter-lg">
+      <div role="dialog" aria-modal="true" aria-labelledby="queue-dialog-title" className="card-shadow flex max-h-[90vh] w-full max-w-lg flex-col gap-gutter-md overflow-hidden rounded-lg bg-surface p-gutter-lg">
         <div className="flex items-start justify-between gap-gutter-md">
           <h2 id="queue-dialog-title" className="font-title text-title-lg text-on-surface">
             {title}
@@ -110,7 +110,9 @@ export default function QueueAddDialog({
           </p>
         )}
 
-        <form onSubmit={submit} className="flex flex-col gap-gutter-md">
+        {/* Fields scroll on short screens; the buttons stay pinned at the bottom of the dialog. */}
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-gutter-md">
+          <div className="flex min-h-0 flex-col gap-gutter-md overflow-y-auto pr-1">
           {patient ? (
             <div className="flex items-center justify-between gap-gutter-sm rounded-md border border-primary bg-soft-mint px-gutter-md py-2.5">
               <span className="min-w-0">
@@ -146,7 +148,9 @@ export default function QueueAddDialog({
             </>
           )}
 
-          <div className="flex justify-end gap-gutter-sm">
+          </div>
+
+          <div className="flex shrink-0 justify-end gap-gutter-sm border-t border-outline-variant pt-gutter-md">
             <button type="button" disabled={busy} onClick={onClose} className="rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
               Cancel
             </button>

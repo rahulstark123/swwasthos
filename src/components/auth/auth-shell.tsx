@@ -1,4 +1,4 @@
-import BrandMark from "@/components/brand/brand-mark";
+import BrandMark, { BRAND_WORDMARK } from "@/components/brand/brand-mark";
 import BrandCarousel from "./brand-carousel";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -7,7 +7,7 @@ export function AuthLogo({ onDark = false }: { onDark?: boolean }) {
   return (
     <Link href="/" className="inline-flex items-center gap-gutter-sm rounded-sm">
       {onDark ? (<span className="flex h-11 w-11 items-center justify-center rounded-md bg-surface p-1.5"><BrandMark size={32} /></span>) : <BrandMark size={32} />}
-      <span className={`whitespace-nowrap font-headline text-title-md tracking-tight ${onDark ? "text-on-primary" : "text-on-surface"}`}>SWWASTH OS</span>
+      <span className={`whitespace-nowrap font-headline text-title-md tracking-tight ${onDark ? "text-on-primary" : "text-on-surface"}`}>{BRAND_WORDMARK}</span>
     </Link>
   );
 }
@@ -69,7 +69,7 @@ export function AuthShell({
           className="pointer-events-none absolute inset-0 -z-10"
           style={{
             backgroundImage:
-              "radial-gradient(640px circle at 0% 0%, rgba(47,176,143,0.30), transparent 60%), radial-gradient(560px circle at 100% 100%, rgba(22,133,107,0.24), transparent 60%)",
+              "radial-gradient(640px circle at 0% 0%, rgba(255,255,255,0.10), transparent 60%), radial-gradient(560px circle at 100% 100%, rgba(255,255,255,0.06), transparent 60%)",
           }}
         />
         <div
@@ -127,4 +127,4 @@ export const fieldInput =
 export const primaryButton =
   "w-full rounded-sm bg-primary py-3 font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-hover disabled:opacity-60";
 /** Sign-in and sign-up submit button: the shared primary button with a soft lift and press feedback. Kept separate so app dialogs are unchanged. */
-export const authSubmitButton = `${primaryButton} shadow-[0_10px_24px_-12px_rgba(18,59,53,0.6)] active:scale-[0.99] disabled:active:scale-100`;
+export const authSubmitButton = `${primaryButton} shadow-[0_10px_24px_-12px_rgba(10,10,10,0.6)] active:scale-[0.99] disabled:active:scale-100`;

@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { canManageTeam } from "@/lib/staff-data";
+import { can } from "@/lib/staff-data";
+import type { Permission } from "@/lib/permissions";
 
 /**
  * Approving or declining a booking that waits for the clinic. A visit paid online must have its payment received
@@ -16,7 +17,7 @@ export type DecisionResult =
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function decideBooking(
-  viewer: { id: string; role: string; workspaceId: number },
+  viewer: { id: string; role: string; workspaceId: number; permissions: Permission[] },
   visitId: string,
   action: Decision,
 ): Promise<DecisionResult> {
@@ -28,10 +29,10 @@ export async function decideBooking(
   if (!visit) return { ok: false, status: 404, error: "This visit could not be found." };
 
   const allowed =
-    canManageTeam(viewer.role) ||
+    can(viewer, "appointments") ||
     (await db.doctorProfile.findFirst({ where: { id: visit.doctorId, membership: { id: viewer.id } }, select: { id: true } })) !== null;
   if (!allowed) {
-    return { ok: false, status: 403, error: "Only the doctor for this visit, the owner or an administrator can approve or decline it." };
+    return { ok: false, status: 403, error: "Only the doctor for this visit, or someone with the Appointments permission, can approve or decline it." };
   }
 
   const paidOnline = visit.paymentStatus === "PAID";

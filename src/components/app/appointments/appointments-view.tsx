@@ -16,9 +16,6 @@ const tabs = [
 ] as const;
 type TabId = (typeof tabs)[number]["id"];
 
-/** Roles that can create the clinic's public booking page. */
-const CAN_CREATE_ROLES = ["OWNER", "ADMIN"];
-
 /** The clinic's public booking page: the link once it exists, or a button to create it (with a 6-character code). */
 function ShareCard() {
   const { load, reload } = useWorkspace();
@@ -28,7 +25,8 @@ function ShareCard() {
   const [creating, setCreating] = useState(false);
 
   if (load.status !== "ready") return null;
-  const canCreate = CAN_CREATE_ROLES.includes(load.data.profile.role);
+  // Creating the public booking page is clinic setup.
+  const canCreate = load.data.profile.permissions.includes("clinic");
   const path = slug ? `/book/${slug}` : "";
 
   const copy = async () => {

@@ -10,10 +10,10 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#f7f9f8",
-    theme_color: "#123b35",
+    background_color: "#ffffff",
+    theme_color: "#0a0a0a",
     lang: "en-IN",
     categories: ["medical", "health", "business", "productivity"],
-    icons: [{ src: "/swwasth-logo.png", sizes: "284x260", type: "image/png", purpose: "any" }],
+    icons: [{ src: "/icon.png", sizes: "512x512", type: "image/png", purpose: "any" }],
   };
 }

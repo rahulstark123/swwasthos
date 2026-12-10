@@ -5,9 +5,12 @@ import { useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { signUpAction } from "@/lib/auth/actions";
 import { SIGN_UP_FIELDS, validateSignUp, type AuthField } from "@/lib/auth/validation";
+import { DEFAULT_COUNTRY, phoneError } from "@/lib/phone";
+import { PhoneField } from "@/components/onboarding/ui";
 import { useToast } from "@/components/toast";
 import { AuthShell, FieldError, authSubmitButton, fieldLabel, inputClass, type AuthAudience } from "./auth-shell";
 import { PasswordStrength, generateStrongPassword } from "./password-strength";
+import MethodToggle, { type AuthMethod } from "./method-toggle";
 import AuthTransition from "./auth-transition";
 import GoogleButton, { OrDivider } from "./google-button";
 import { useHydrated } from "./use-hydrated";
@@ -41,6 +44,11 @@ export default function SignupForm({ initialAudience = "clinic" }: { initialAudi
   const hydrated = useHydrated();
   const toast = useToast();
   const isClinic = audience === "clinic";
+  // Email or phone, for patients and clinic staff alike.
+  const [method, setMethod] = useState<AuthMethod>("email");
+  const [phoneCountry, setPhoneCountry] = useState<string>(DEFAULT_COUNTRY);
+  const [phoneNational, setPhoneNational] = useState("");
+  const usePhone = method === "phone";
 
   // The result of a sign-up attempt is shown as a toast.
   useEffect(() => {
@@ -50,7 +58,7 @@ export default function SignupForm({ initialAudience = "clinic" }: { initialAudi
     if (state?.message) toast.success(state.message);
   }, [state, toast]);
 
-  const live = validateSignUp({ ...values, audience });
+  const live = validateSignUp({ ...values, audience, method: usePhone ? "phone" : "email", phoneProblem: usePhone ? phoneError(phoneCountry, phoneNational) : undefined });
   // Problems found by the server (for example, an email that already exists) show until the next attempt.
   const errorFor = (key: AuthField): string | undefined => (touched[key] ? live[key] : undefined) ?? state?.fieldErrors?.[key];
 
@@ -65,13 +73,16 @@ export default function SignupForm({ initialAudience = "clinic" }: { initialAudi
   });
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
-    const fields = isClinic ? SIGN_UP_FIELDS : SIGN_UP_FIELDS.filter((k) => k !== "organisation" && k !== "role");
+    const fields = SIGN_UP_FIELDS.filter(
+      (k) => (isClinic || (k !== "organisation" && k !== "role")) && (usePhone ? k !== "email" : k !== "phone"),
+    );
     setTouched(Object.fromEntries(fields.map((k) => [k, true])));
     const first = fields.find((k) => live[k]);
     if (first) {
       // Stop the submit and send focus to the first field that needs fixing.
       e.preventDefault();
-      (e.currentTarget.elements.namedItem(first) as HTMLElement | null)?.focus();
+      if (first === "phone") document.getElementById("signup-phone")?.focus();
+      else (e.currentTarget.elements.namedItem(first) as HTMLElement | null)?.focus();
     }
   };
 
@@ -102,6 +113,13 @@ export default function SignupForm({ initialAudience = "clinic" }: { initialAudi
       <div className="my-gutter-lg"><OrDivider /></div>
       <form action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-gutter-lg">
         <input type="hidden" name="audience" value={audience} />
+        <input type="hidden" name="method" value={usePhone ? "phone" : "email"} />
+        {usePhone && (
+          <>
+            <input type="hidden" name="phoneCountry" value={phoneCountry} />
+            <input type="hidden" name="phone" value={phoneNational} />
+          </>
+        )}
 
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1.5 font-label text-label-lg text-on-surface">I am creating this account as</legend>
@@ -149,6 +167,22 @@ export default function SignupForm({ initialAudience = "clinic" }: { initialAudi
           </div>
         </div>
 
+        <MethodToggle value={method} onChange={setMethod} label="Create with" />
+
+        {usePhone ? (
+          <PhoneField
+            id="signup-phone"
+            label="Mobile number"
+            country={phoneCountry}
+            national={phoneNational}
+            onCountry={setPhoneCountry}
+            onNational={(value) => {
+              setPhoneNational(value);
+              touch("phone");
+            }}
+            error={errorFor("phone")}
+          />
+        ) : (
         <div className="flex flex-col gap-1.5">
           <label className={fieldLabel}>
             {isClinic ? "Work email" : "Email"}
@@ -164,6 +198,7 @@ export default function SignupForm({ initialAudience = "clinic" }: { initialAudi
           </label>
           <FieldError id="su-email-error" message={errorFor("email")} />
         </div>
+        )}
 
         {isClinic && (
           <>

@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth/session";
+import { can, viewerFor } from "@/lib/staff-data";
 import { db } from "@/lib/db";
 import { signEncounter, type SignEncounterInput } from "@/lib/encounter-write";
-import { workspaceIdForUser } from "@/lib/workspace";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,8 +24,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
 
-  const workspaceId = await workspaceIdForUser(user.id);
-  if (workspaceId === null) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  const viewer = await viewerFor(user.id);
+  if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  if (!can(viewer, "patients")) return NextResponse.json({ error: "Your role cannot use patients." }, { status: 403, headers: NO_STORE });
+  const workspaceId = viewer.workspaceId;
   if (!UUID.test(id)) return NextResponse.json({ error: "That patient could not be found." }, { status: 404, headers: NO_STORE });
 
   // Only a doctor of this clinic signs a consultation. The signature is their own doctor profile.

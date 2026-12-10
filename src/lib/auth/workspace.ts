@@ -4,7 +4,9 @@ import { db } from "@/lib/db";
 
 export type WorkspaceInput = {
   userId: string;
-  email: string;
+  /** Empty when the owner signed up with a phone number. */
+  email: string | null;
+  phone?: string | null;
   firstName: string;
   lastName: string;
   organisation: string;
@@ -19,12 +21,15 @@ const roleFromLabel: Record<string, Role> = {
   "Clinic administrator": Role.ADMIN,
 };
 
-/** Creates the profile row for a user if it is missing. Every account, clinic or patient, has one. */
-export async function ensureProfile(userId: string, email: string, fullName: string): Promise<void> {
+/**
+ * Creates the profile row for a user if it is missing. Every account, clinic or patient, has one.
+ * A patient who signed up with a phone number has no email, so email and phone can each be null (not both).
+ */
+export async function ensureProfile(userId: string, email: string | null, fullName: string, phone: string | null = null): Promise<void> {
   await db.profile.upsert({
     where: { id: userId },
     update: {},
-    create: { id: userId, email, fullName: fullName.trim() || email },
+    create: { id: userId, email: email || null, phone, fullName: fullName.trim() || email || phone || "Patient" },
   });
 }
 
@@ -37,19 +42,19 @@ export async function ensureWorkspace(input: WorkspaceInput): Promise<void> {
   if (existing) return;
 
   const role = roleFromLabel[input.roleLabel] ?? Role.OWNER;
-  const fullName = `${input.firstName} ${input.lastName}`.trim() || input.email;
+  const fullName = `${input.firstName} ${input.lastName}`.trim() || input.email || input.phone || "Clinic owner";
 
   await db.$transaction(async (tx) => {
     await tx.profile.upsert({
       where: { id: input.userId },
       update: {},
-      create: { id: input.userId, email: input.email, fullName },
+      create: { id: input.userId, email: input.email || null, phone: input.phone ?? null, fullName },
     });
 
     const workspace = await tx.workspace.create({
       data: {
         name: input.organisation,
-        contactEmail: input.email,
+        contactEmail: input.email || null,
         // No public booking page yet. The clinic creates one from Appointments.
       },
     });

@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const requested = params.get("area") as AssistantArea | null;
   const area: AssistantArea = requested && AREAS.includes(requested) ? requested : areaForPath(params.get("path") ?? "");
-  return NextResponse.json(await assistantMenu(viewer.workspaceId, viewer.role, area), { headers: NO_STORE });
+  return NextResponse.json(await assistantMenu(viewer.workspaceId, viewer.permissions, area), { headers: NO_STORE });
 }
 
 /** POST /api/assistant { questionId }: answers one predefined question and charges the credits. */
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
   }
 
   // A question picked from the list, or a typed one that is matched to a list item first.
-  const context = { workspaceId: viewer.workspaceId, profileId: viewer.profileId, role: viewer.role };
+  const context = { workspaceId: viewer.workspaceId, profileId: viewer.profileId, permissions: viewer.permissions };
   const result = questionId ? await askAssistant({ ...context, questionId }) : await askTyped({ ...context, text: typed });
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.httpStatus, headers: NO_STORE });
   return NextResponse.json(

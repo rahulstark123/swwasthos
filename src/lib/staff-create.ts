@@ -7,10 +7,12 @@ import { toE164 } from "@/lib/phone";
 import { validateNewStaff, type NewStaffInput } from "@/lib/staff-form";
 import { ROLE_LABELS } from "@/lib/workspace-types";
 import type { StaffRole } from "@/lib/staff-types";
+import { resolveAccess } from "@/lib/staff-access";
+import type { Viewer } from "@/lib/staff-data";
 
 type Result =
   | { ok: true; member: { id: string; name: string; email: string; roleLabel: string } }
-  | { ok: false; status: 400 | 409 | 500; error: string; fieldErrors?: Record<string, string> };
+  | { ok: false; status: 400 | 403 | 409 | 500; error: string; fieldErrors?: Record<string, string> };
 
 /**
  * Adds a team member with their own login. The owner or an administrator sets the email, phone and a
@@ -21,7 +23,7 @@ type Result =
  * one transaction. If that transaction fails, the new login is deleted again, so no half-made account
  * is left behind.
  */
-export async function createStaffAccount(workspaceId: number, input: NewStaffInput): Promise<Result> {
+export async function createStaffAccount(workspaceId: number, viewer: Viewer, input: NewStaffInput): Promise<Result> {
   const fieldErrors = validateNewStaff(input);
   if (Object.keys(fieldErrors).length > 0) return { ok: false, status: 400, error: "Some details need fixing.", fieldErrors };
 
@@ -30,6 +32,10 @@ export async function createStaffAccount(workspaceId: number, input: NewStaffInp
   const phone = toE164(input.phoneCountry, input.phone);
   if (!phone) return { ok: false, status: 400, error: "Some details need fixing.", fieldErrors: { phone: "Enter a valid phone number." } };
   const role = input.role as StaffRole;
+
+  // Work out the access before any login is made, so a refused permission leaves nothing behind.
+  const granted = await resolveAccess(workspaceId, viewer, role, { customRoleId: input.customRoleId, permissions: input.permissions });
+  if (!granted.ok) return { ok: false, status: granted.status === 404 ? 400 : 403, error: granted.error };
 
   // The plan's staff limit, not counting doctors. The free trial has no limits.
   const [subscription, workspace, activeStaff, existing] = await Promise.all([
@@ -97,6 +103,8 @@ export async function createStaffAccount(workspaceId: number, input: NewStaffInp
           profileId: userId,
           role,
           status: "ACTIVE",
+          permissions: granted.permissions,
+          customRoleId: granted.customRoleId,
           department: input.department.trim() || null,
           // They join a clinic that is already set up, so there is no setup wizard for them.
           onboardedAt: new Date(),

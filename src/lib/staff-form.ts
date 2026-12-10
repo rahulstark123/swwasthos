@@ -16,6 +16,10 @@ export type NewStaffInput = {
   role: string;
   speciality: string;
   department: string;
+  /** A custom role to give. Null to use the chosen permissions, or the role's preset when none are sent. */
+  customRoleId: string | null;
+  /** The permissions chosen for this person. The server checks them against the catalog. */
+  permissions: string[];
 };
 
 export function validateNewStaff(input: NewStaffInput): Record<string, string> {
@@ -57,6 +61,10 @@ export type StaffDetailsInput = {
   role: string;
   speciality: string;
   department: string;
+  /** The custom role this person has, or null when their permissions are set one by one. */
+  customRoleId: string | null;
+  /** The permissions this person has. Ignored for the owner and administrators, who keep all of them. */
+  permissions: string[];
 };
 
 /** `roleLocked` is true for the clinic owner, whose role cannot be changed here. */

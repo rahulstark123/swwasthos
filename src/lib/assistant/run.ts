@@ -4,7 +4,7 @@ import { partsIn, zonedToUtc } from "@/lib/clinic-time";
 import { workspaceZone } from "@/lib/queue-data";
 import { planByKey, type PlanKey } from "@/lib/plans";
 import { accessFor, subscriptionRowFrom } from "@/lib/billing/access";
-import { ASSISTANT_QUESTIONS, FREE_TEXT_CREDITS, FREE_TEXT_MAX_CHARS, questionById, questionsFor, type AssistantArea, type AssistantQuestion } from "@/lib/assistant/questions";
+import { ASSISTANT_QUESTIONS, FREE_TEXT_CREDITS, FREE_TEXT_MAX_CHARS, mayAsk, questionById, questionsFor, type AssistantArea, type AssistantQuestion } from "@/lib/assistant/questions";
 import { buildFacts } from "@/lib/assistant/facts";
 import { DEFAULT_CURRENCY } from "@/lib/money";
 import { askModel, type ModelMessage } from "@/lib/assistant/groq";
@@ -75,13 +75,13 @@ export type AskOutcome =
   | { ok: false; httpStatus: 400 | 402 | 403 | 404 | 422 | 503; error: string };
 
 /** The questions this person can ask on a page, with their costs and the credits left. */
-export async function assistantMenu(workspaceId: number, role: string, area: AssistantArea) {
+export async function assistantMenu(workspaceId: number, permissions: readonly string[], area: AssistantArea) {
   const status = await creditStatus(workspaceId);
   return {
     ...status,
     freeTextCredits: FREE_TEXT_CREDITS,
     freeTextMaxChars: FREE_TEXT_MAX_CHARS,
-    questions: questionsFor(area, role).map((q) => ({ id: q.id, label: q.label, credits: q.credits })),
+    questions: questionsFor(area, permissions).map((q) => ({ id: q.id, label: q.label, credits: q.credits })),
   };
 }
 
@@ -165,11 +165,11 @@ async function answerQuestion(input: {
 }
 
 /** Answers a question picked from the list. */
-export async function askAssistant(input: { workspaceId: number; profileId: string; role: string; questionId: string }): Promise<AskOutcome> {
+export async function askAssistant(input: { workspaceId: number; profileId: string; permissions: readonly string[]; questionId: string }): Promise<AskOutcome> {
   const question = questionById(input.questionId);
   if (!question) return { ok: false, httpStatus: 404, error: "That question is not available." };
-  if (question.roles !== "all" && !question.roles.includes(input.role)) {
-    return { ok: false, httpStatus: 403, error: "Your role cannot ask this question." };
+  if (!mayAsk(question, input.permissions)) {
+    return { ok: false, httpStatus: 403, error: "You do not have the permission this question needs." };
   }
   return answerQuestion({ workspaceId: input.workspaceId, profileId: input.profileId, question, cost: question.credits });
 }
@@ -178,11 +178,11 @@ export async function askAssistant(input: { workspaceId: number; profileId: stri
  * Answers a typed question. The model may only choose one predefined question that this person may ask.
  * If none fits, nothing is charged and the person is asked to pick from the list.
  */
-export async function askTyped(input: { workspaceId: number; profileId: string; role: string; text: string }): Promise<AskOutcome> {
+export async function askTyped(input: { workspaceId: number; profileId: string; permissions: readonly string[]; text: string }): Promise<AskOutcome> {
   const cleaned = cleanTypedQuestion(input.text);
   if (!cleaned.ok) return { ok: false, httpStatus: 400, error: cleaned.error };
 
-  const allowed = ASSISTANT_QUESTIONS.filter((q) => q.roles === "all" || q.roles.includes(input.role));
+  const allowed = ASSISTANT_QUESTIONS.filter((q) => mayAsk(q, input.permissions));
   const before = await creditStatus(input.workspaceId);
   if (before.balance < FREE_TEXT_CREDITS) {
     return { ok: false, httpStatus: 402, error: `You have ${before.balance} AI credits left this month. A typed question needs ${FREE_TEXT_CREDITS}. Credits reset on ${before.resetsOn}.` };

@@ -3,7 +3,7 @@
 import BrandMark from "@/components/brand/brand-mark";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Avatar, Icon } from "@/components/app/ui";
 import { modeMeta } from "./booking-ui";
 import {
@@ -24,7 +24,7 @@ import type { PublicBookingPage, PublicBusyTime, PublicPaymentStart } from "@/li
 import { PhoneField } from "@/components/onboarding/ui";
 import BookingPayment from "./booking-payment";
 import { emailError } from "@/lib/auth/validation";
-import { DEFAULT_COUNTRY, phoneError } from "@/lib/phone";
+import { DEFAULT_COUNTRY, phoneError, splitPhone } from "@/lib/phone";
 import { useToast } from "@/components/toast";
 
 const input =
@@ -61,7 +61,9 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
   const [locationId, setLocationId] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
-  const [details, setDetails] = useState({ name: "", email: "", phone: "", phoneCountry: DEFAULT_COUNTRY as string, reason: "", returning: "new", consent: false });
+  const [details, setDetails] = useState({ name: "", email: "", phone: "", phoneCountry: DEFAULT_COUNTRY as string, reason: "", returning: "new", consent: false, portalCode: "" });
+  // Whether the portal code and date of birth matched a record. Only a match fills in the details and links the visit.
+  const [match, setMatch] = useState<"idle" | "checking" | "found" | "missing">("idle");
   // Times booked during this visit, added to the busy times the server sent.
   const [booked, setBooked] = useState<PublicBusyTime[]>([]);
   const [done, setDone] = useState<Booking | null>(null);
@@ -111,6 +113,36 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
       return next;
     });
 
+  // The code as typed, digits only. Only the answer for the latest code is shown, so a slow reply cannot overwrite a newer one.
+  const latestCode = useRef("");
+
+  // Runs as soon as a full 8-digit code is typed, and fills in the details. The server checks the code again on booking.
+  const findMyDetails = async (code: string) => {
+    setMatch("checking");
+    try {
+      const res = await fetch(`/api/book/${page.slug}/lookup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ portalCode: code }),
+        cache: "no-store",
+      });
+      const body = await res.json().catch(() => null);
+      if (latestCode.current !== code) return;
+      if (!res.ok || !body) {
+        setMatch("missing");
+        return;
+      }
+      const parts = splitPhone(body.phone);
+      setDetails((d) => ({ ...d, name: body.fullName ?? "", email: body.email ?? "", phone: parts.national, phoneCountry: parts.country }));
+      setFieldErrors({});
+      setMatch("found");
+    } catch {
+      if (latestCode.current !== code) return;
+      setMatch("missing");
+      toast.error("Oops, looks like your internet is not working. Check the connection and try again.");
+    }
+  };
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!type || !mode || !loc || !time || sending) return;
@@ -149,6 +181,8 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
           phoneCountry: details.phoneCountry,
           note: details.reason,
           consent: details.consent,
+          // Sent only once they have matched a record. The server checks the code again before linking the visit.
+          portalCode: details.returning === "returning" && match === "found" ? details.portalCode : "",
         }),
         cache: "no-store",
       });
@@ -644,6 +678,40 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                         </button>
                       ))}
                     </fieldset>
+                    {details.returning === "returning" && (
+                      <div className="flex flex-col gap-gutter-sm rounded-md border border-outline-variant bg-surface-container-low p-gutter-md">
+                        <p className="font-label text-label-lg text-on-surface">Find your details</p>
+                        <label className={label}>
+                          Portal code
+                          <input
+                            inputMode="numeric"
+                            autoComplete="off"
+                            value={details.portalCode}
+                            onChange={(e) => {
+                              const digits = e.target.value.replace(/\D/g, "");
+                              setDetails({ ...details, portalCode: e.target.value });
+                              latestCode.current = digits;
+                              if (digits.length === 8) void findMyDetails(digits);
+                              else setMatch("idle");
+                            }}
+                            placeholder="8 digits from your clinic"
+                            className={input}
+                          />
+                        </label>
+                        <div className="flex flex-wrap items-center gap-gutter-sm">
+                          {match === "checking" && <span className="font-body text-body-sm text-on-surface-variant">Looking up your record…</span>}
+                          {match === "found" && <span className="font-body text-body-sm text-success">Found your record. Check the details below.</span>}
+                          {match === "missing" && (
+                            <span className="font-body text-body-sm text-error">
+                              We could not find a record with that code. Check it, or fill in your details below.
+                            </span>
+                          )}
+                          {match === "idle" && (
+                            <span className="font-body text-body-sm text-on-surface-variant">Type the 8-digit code from your clinic. Your details fill in by themselves.</span>
+                          )}
+                        </div>
+                      </div>
+                    )}
                     <label className={label}>
                       Full name
                       <input required autoComplete="name" value={details.name} onChange={(e) => setDetails({ ...details, name: e.target.value })} className={input} />

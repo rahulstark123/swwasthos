@@ -1,7 +1,8 @@
 "use client";
 
-import BrandMark from "@/components/brand/brand-mark";
+import BrandMark, { BRAND_WORDMARK } from "@/components/brand/brand-mark";
 import Link from "next/link";
+import { COMMUNITY_LAUNCHED } from "@/lib/feature-flags";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Avatar, Icon } from "@/components/app/ui";
@@ -17,6 +18,7 @@ const nav: { href: string; label: string; short: string; icon: string }[] = [
   { href: "/portal", label: "Home", short: "Home", icon: "home" },
   { href: "/portal/find-doctor", label: "Find a doctor", short: "Find", icon: "search" },
   { href: "/portal/appointments", label: "Appointments", short: "Visits", icon: "event_available" },
+  ...(COMMUNITY_LAUNCHED ? [{ href: "/portal/community", label: "Community", short: "Community", icon: "forum" }] : []),
   { href: "/portal/prescriptions", label: "Prescriptions", short: "Medicines", icon: "prescriptions" },
   { href: "/portal/health", label: "Health record", short: "Health", icon: "monitor_heart" },
   { href: "/portal/tools", label: "My tools", short: "Tools", icon: "apps" },
@@ -42,7 +44,7 @@ export default function PortalShell({
     <div className="flex h-full flex-col gap-gutter-lg">
       <Link href="/portal" className="flex items-center gap-gutter-sm px-gutter-md pt-gutter-sm" onClick={() => setOpen(false)}>
         <BrandMark size={32} />
-        <span className="whitespace-nowrap font-headline text-title-md text-on-surface">SWWASTH OS</span>
+        <span className="whitespace-nowrap font-headline text-title-md text-on-surface">{BRAND_WORDMARK}</span>
       </Link>
 
       {records.length > 0 && <RecordSwitcher records={records} activeId={activeId} />}

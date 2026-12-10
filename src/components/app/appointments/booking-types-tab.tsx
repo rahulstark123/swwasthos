@@ -351,7 +351,7 @@ function BookingQr({ url, name, disabled }: { url: string; name: string; disable
   useEffect(() => {
     if (!open || !url) return;
     let alive = true;
-    QRCode.toDataURL(url, { width: 512, margin: 2, errorCorrectionLevel: "M", color: { dark: "#123b35", light: "#ffffff" } })
+    QRCode.toDataURL(url, { width: 512, margin: 2, errorCorrectionLevel: "M", color: { dark: "#0a0a0a", light: "#ffffff" } })
       .then((src) => {
         if (!alive) return;
         setFailed(false);

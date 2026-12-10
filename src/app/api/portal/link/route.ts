@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
 
   const meta = user.user_metadata ?? {};
   const fullName = `${String(meta.first_name ?? "")} ${String(meta.last_name ?? "")}`.trim();
-  const result = await redeemPortalCode(user.id, user.email ?? "", fullName, body.code.slice(0, 32));
+  const result = await redeemPortalCode(user.id, user.email ?? null, fullName, body.code.slice(0, 32));
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400, headers: NO_STORE });
   return NextResponse.json({ ok: true, patientId: result.patientId }, { headers: NO_STORE });
 }

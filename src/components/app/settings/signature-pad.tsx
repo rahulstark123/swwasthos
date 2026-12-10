@@ -34,7 +34,7 @@ export default function SignaturePad({ onSave, saving = false }: { onSave: (data
     const ctx = context();
     if (!drawing.current || !ctx || !last.current) return;
     const next = point(e);
-    ctx.strokeStyle = "#172522";
+    ctx.strokeStyle = "#0a0a0a";
     ctx.lineWidth = 3;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";

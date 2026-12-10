@@ -13,7 +13,8 @@ import PatientBills from "@/components/app/patient/patient-bills";
 import { sexLabel } from "@/components/app/patient/clinical-helpers";
 import { useDateFormatter, useWorkspace } from "@/components/app/workspace-context";
 import { useToast } from "@/components/toast";
-import { clinic, doctors, getPatient, type Patient, type Visit } from "@/lib/mock-data";
+import { doctors, getPatient, type Patient, type Visit } from "@/lib/mock-data";
+import { clinicTodayISO, DEFAULT_TIME_ZONE } from "@/lib/date-format";
 
 const tabs = [
   { id: "timeline", label: "Timeline", icon: "timeline" },
@@ -25,10 +26,10 @@ const tabs = [
 const billsTab = { id: "bills", label: "Bills", icon: "receipt_long" } as const;
 type TabId = (typeof tabs)[number]["id"] | typeof billsTab.id;
 
-function followUpBadge(p: Patient, fmtDate: (iso: string) => string) {
+function followUpBadge(p: Patient, today: string, fmtDate: (iso: string) => string) {
   if (!p.nextFollowUp) return null;
-  if (p.nextFollowUp < clinic.todayISO) return <Badge tone="error">Follow-up overdue since {fmtDate(p.nextFollowUp)}</Badge>;
-  if (p.nextFollowUp === clinic.todayISO) return <Badge tone="warning">Follow-up due today</Badge>;
+  if (p.nextFollowUp < today) return <Badge tone="error">Follow-up overdue since {fmtDate(p.nextFollowUp)}</Badge>;
+  if (p.nextFollowUp === today) return <Badge tone="warning">Follow-up due today</Badge>;
   return <Badge tone="neutral">Follow-up {fmtDate(p.nextFollowUp)}</Badge>;
 }
 
@@ -36,6 +37,7 @@ function PatientRecord({ patient, saved }: { patient: Patient; saved: boolean })
   const fmtDate = useDateFormatter();
   const { load } = useWorkspace();
   const canBill = load.status === "ready" && load.data.nav.includes("/billing");
+  const today = clinicTodayISO(load.status === "ready" ? load.data.workspace.timeZone : DEFAULT_TIME_ZONE);
   const shownTabs: ReadonlyArray<{ id: TabId; label: string; icon: string }> = saved && canBill ? [...tabs, billsTab] : tabs;
   const [tab, setTab] = useState<TabId>("timeline");
   const [consultOpen, setConsultOpen] = useState(false);
@@ -102,7 +104,7 @@ function PatientRecord({ patient, saved }: { patient: Patient; saved: boolean })
                 ) : (
                   <Badge tone="success">No known allergies</Badge>
                 )}
-                {followUpBadge(patient, fmtDate)}
+                {followUpBadge(patient, today, fmtDate)}
               </div>
             </div>
           </div>

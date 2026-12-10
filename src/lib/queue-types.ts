@@ -26,6 +26,10 @@ export type ScheduledRow = {
   doctorName: string;
   visitType: string | null;
   status: "CONFIRMED" | "PENDING_APPROVAL";
+  /** How the visit was booked: the public appointment link, the patient portal, or the front desk. */
+  source: "ONLINE" | "FRONT_DESK" | "PATIENT_PORTAL";
+  /** In the clinic, or a video or phone consultation. */
+  mode: "IN_CLINIC" | "VIDEO" | "PHONE";
 };
 
 export type QueueDoctor = { id: string; name: string; speciality: string };

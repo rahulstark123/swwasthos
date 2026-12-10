@@ -107,7 +107,7 @@ export default function ClinicSettings() {
           </div>
 
           {/* Live preview */}
-          <div aria-label="Letterhead preview" className="flex flex-col gap-gutter-sm rounded-md border border-outline-variant bg-white p-gutter-lg text-[#172522] shadow-sm">
+          <div aria-label="Letterhead preview" className="flex flex-col gap-gutter-sm rounded-md border border-outline-variant bg-white p-gutter-lg text-[#0a0a0a] shadow-sm">
             <div className="flex items-center justify-between border-b-2 border-primary pb-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
                 {lh.showLogo &&

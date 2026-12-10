@@ -96,7 +96,7 @@ export default function OutletSwitcher({ onSwitched }: { onSwitched?: () => void
         <span className="min-w-0 flex-1">
           <span className="block truncate font-title text-title-md text-on-surface">{current.name}</span>
           <span className="block truncate font-body text-body-sm text-on-surface-variant">
-            {current.branch} · {current.session}
+            {[current.branch, current.session].filter(Boolean).join(" · ")}
           </span>
         </span>
         <Icon name="unfold_more" className="text-title-md text-on-surface-variant" />
@@ -126,9 +126,9 @@ export default function OutletSwitcher({ onSwitched }: { onSwitched?: () => void
                         {o.name} · {o.branch}
                       </span>
                       <span className="block font-body text-body-sm text-on-surface-variant">{o.address}</span>
-                      <span className="block font-body text-body-sm text-on-surface-variant">
-                        {o.session}, {o.hours}
-                      </span>
+                      {[o.session, o.hours].some(Boolean) && (
+                        <span className="block font-body text-body-sm text-on-surface-variant">{[o.session, o.hours].filter(Boolean).join(", ")}</span>
+                      )}
                       <span className="block font-body text-body-sm text-on-surface-variant">{team}</span>
                     </span>
                     {selected && <Icon name="check" className="mt-0.5 text-title-md text-primary" />}

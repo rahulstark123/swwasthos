@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth/session";
-import { viewerFor } from "@/lib/staff-data";
+import { can, viewerFor } from "@/lib/staff-data";
 import { getReports } from "@/lib/reports-server";
 import { RANGE_DAYS } from "@/lib/reports-data";
 
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const viewer = await viewerFor(user.id);
   if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
   // The menu hides Reports from receptionists; the data is refused here too.
-  if (viewer.role === "RECEPTIONIST") return NextResponse.json({ error: "Your role cannot see reports." }, { status: 403, headers: NO_STORE });
+  if (!can(viewer, "reports")) return NextResponse.json({ error: "Your role cannot see reports." }, { status: 403, headers: NO_STORE });
 
   const params = request.nextUrl.searchParams;
   const days = Number(params.get("days"));

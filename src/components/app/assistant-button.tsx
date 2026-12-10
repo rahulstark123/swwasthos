@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "./ui";
 import { invalidateApi, useApi } from "@/lib/use-api";
 import { areaForPath } from "@/lib/assistant/questions";
@@ -116,7 +117,8 @@ export default function AssistantButton() {
         <span className="hidden 2xl:inline">Assistant</span>
       </button>
 
-      {open && (
+      {/* Rendered into the body: the app header uses backdrop-blur, which would otherwise trap this fixed overlay inside the header. */}
+      {open && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-gutter-md" onMouseDown={(e) => e.target === e.currentTarget && !asking && setOpen(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="assistant-title" className="card-shadow flex max-h-[90vh] w-full max-w-2xl flex-col gap-gutter-md overflow-y-auto rounded-lg bg-surface p-gutter-lg">
             <div className="flex items-start justify-between gap-gutter-md">
@@ -260,7 +262,8 @@ export default function AssistantButton() {
               </section>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

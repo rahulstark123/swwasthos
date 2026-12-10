@@ -59,23 +59,23 @@ export default function QueueBoard({
                       </div>
                       <span className="shrink-0 font-mono text-mono-md font-bold text-primary">{e.token}</span>
                     </div>
-                    <div className="flex items-center justify-between gap-gutter-sm">
-                      <p className="flex items-center gap-1 font-body text-body-sm text-on-surface-variant">
+                    <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                      <p className="flex min-w-0 items-center gap-1 font-body text-body-sm text-on-surface-variant">
                         <Icon name="schedule" className="text-title-md" />
                         {canAct ? "Arrived" : "Token issued"} {e.arrivedAt}
                       </p>
                       {canAct && col.status === "waiting" && (
-                        <button type="button" disabled={busy} onClick={() => onMove(e.id, "in-room")} className="rounded-sm bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+                        <button type="button" disabled={busy} onClick={() => onMove(e.id, "in-room")} className="shrink-0 whitespace-nowrap rounded-sm bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
                           Call in
                         </button>
                       )}
                       {canAct && col.status === "in-room" && (
-                        <button type="button" disabled={busy} onClick={() => onMove(e.id, "done")} className="rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
+                        <button type="button" disabled={busy} onClick={() => onMove(e.id, "done")} className="shrink-0 whitespace-nowrap rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
                           Mark complete
                         </button>
                       )}
                       {canAct && col.status === "done" && (
-                        <button type="button" disabled={busy} onClick={() => onMove(e.id, "waiting")} className="font-label text-label-md text-on-surface-variant underline underline-offset-4 hover:text-on-surface disabled:opacity-50">
+                        <button type="button" disabled={busy} onClick={() => onMove(e.id, "waiting")} className="shrink-0 whitespace-nowrap font-label text-label-md text-on-surface-variant underline underline-offset-4 hover:text-on-surface disabled:opacity-50">
                           Undo
                         </button>
                       )}

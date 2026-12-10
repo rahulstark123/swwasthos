@@ -21,6 +21,7 @@ export type WorkspaceResponse = {
     initials: string;
     role: string; // role key, e.g. OWNER
     roleLabel: string; // e.g. "Clinic owner"
+    permissions: string[]; // what this person may do (catalog keys, see src/lib/permissions.ts)
     department: string | null;
   };
   workspace: {
@@ -45,7 +46,7 @@ export type WorkspaceResponse = {
 };
 
 /** Every page in the clinic menu, in order. */
-export const NAV_HREFS = ["/dashboard", "/queue", "/appointments", "/patients", "/billing", "/reports", "/staff", "/settings"];
+export const NAV_HREFS = ["/dashboard", "/queue", "/appointments", "/patients", "/community", "/billing", "/reports", "/staff", "/settings"];
 
 /** The phone's bottom bar shows the first few items the person can open. */
 export const MOBILE_NAV_HREFS = ["/dashboard", "/queue", "/appointments", "/patients", "/billing"];
@@ -57,17 +58,3 @@ export const ROLE_LABELS: Record<string, string> = {
   ADMIN: "Clinic administrator",
 };
 
-/**
- * Menu access by role. Owners and administrators see everything. Doctors do not see billing or staff.
- * Receptionists do not see reports or staff. This is the menu only; the server must enforce access too.
- */
-const NAV_BY_ROLE: Record<string, string[]> = {
-  OWNER: NAV_HREFS,
-  ADMIN: NAV_HREFS,
-  DOCTOR: ["/dashboard", "/queue", "/appointments", "/patients", "/reports", "/settings"],
-  RECEPTIONIST: ["/dashboard", "/queue", "/appointments", "/patients", "/billing", "/settings"],
-};
-
-export function navFor(role: string): string[] {
-  return NAV_BY_ROLE[role] ?? ["/dashboard", "/settings"];
-}

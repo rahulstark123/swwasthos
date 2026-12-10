@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth/session";
-import { canManageTeam, viewerFor } from "@/lib/staff-data";
+import { can, viewerFor } from "@/lib/staff-data";
 import { setOutletArchived, updateOutlet } from "@/lib/outlet-data";
 import { parseOutletInput, validateOutlet } from "@/lib/outlet-form";
 
@@ -18,7 +18,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!UUID.test(id)) return NextResponse.json({ error: "That location could not be found." }, { status: 404, headers: NO_STORE });
   const viewer = await viewerFor(user.id);
   if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
-  if (!canManageTeam(viewer.role)) return NextResponse.json({ error: "Only the clinic owner or an administrator can change locations." }, { status: 403, headers: NO_STORE });
+  if (!can(viewer, "clinic")) return NextResponse.json({ error: "Only the clinic owner or an administrator can change locations." }, { status: 403, headers: NO_STORE });
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ error: "Send the change as JSON." }, { status: 400, headers: NO_STORE });

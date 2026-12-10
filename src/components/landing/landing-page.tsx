@@ -1,10 +1,13 @@
 "use client";
 
-import BrandMark from "@/components/brand/brand-mark";
+import BrandMark, { BRAND_WORDMARK } from "@/components/brand/brand-mark";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useToast } from "@/components/toast";
 import { sendDemoRequest } from "./demo-request";
+import { PhoneField } from "@/components/onboarding/ui";
+import { DEFAULT_COUNTRY } from "@/lib/phone";
 import {
   faqs,
   features,
@@ -111,7 +114,7 @@ function LoginMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1 rounded-sm bg-transparent px-gutter-md py-2 font-label text-label-lg text-on-surface transition-colors duration-state-change hover:bg-surface-container-low"
+        className="inline-flex items-center gap-1 rounded-full bg-transparent px-gutter-md py-2 font-label text-label-lg text-on-surface transition-colors duration-state-change hover:bg-surface-container-low"
       >
         Login
         <MaterialIcon name="expand_more" className={`text-title-md transition-transform duration-state-change ${open ? "rotate-180" : ""}`} />
@@ -151,6 +154,7 @@ export default function LandingPage() {
   const [heroSent, setHeroSent] = useState(false);
   const toast = useToast();
   const [heroBusy, setHeroBusy] = useState(false);
+  const [heroPhone, setHeroPhone] = useState({ country: DEFAULT_COUNTRY as string, national: "" });
   const [demoBusy, setDemoBusy] = useState(false);
   const [activeSpec, setActiveSpec] = useState<(typeof specialties)[number]["id"]>("gp");
   const [annual, setAnnual] = useState(false);
@@ -177,7 +181,7 @@ export default function LandingPage() {
   const spec = specialties.find((s) => s.id === activeSpec) ?? specialties[0];
 
   return (
-    <>
+    <div className="rasim-look">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-on-surface focus:shadow-lg"
@@ -189,7 +193,7 @@ export default function LandingPage() {
       <header
         className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ${
           scrolled
-            ? "border-outline-variant/70 bg-surface/80 shadow-[0_10px_30px_-18px_rgba(18,59,53,0.35)] backdrop-blur-xl"
+            ? "border-outline-variant/70 bg-surface/80 shadow-[0_10px_30px_-18px_rgba(10,10,10,0.35)] backdrop-blur-xl"
             : "border-transparent bg-background/0"
         }`}
       >
@@ -203,11 +207,11 @@ export default function LandingPage() {
               const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
               window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
             }}
-            aria-label="Swwasth OS, back to top"
+            aria-label={`${BRAND_WORDMARK}, back to top`}
             className="inline-flex items-center gap-gutter-sm rounded-sm"
           >
             <Logo />
-            <span className="font-headline text-title-md tracking-tight text-on-surface">SWWASTH OS</span>
+            <span className="font-headline text-title-md tracking-tight text-on-surface">{BRAND_WORDMARK}</span>
           </Link>
 
           <nav aria-label="Primary navigation" className="hidden items-center gap-gutter-lg md:flex">
@@ -223,7 +227,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={openDemo}
-              className="inline-flex items-center justify-center rounded-sm bg-primary px-gutter-md py-2.5 font-label text-label-lg text-on-primary shadow-[0_8px_20px_-10px_rgba(18,59,53,0.6)] transition-[background-color,transform] duration-state-change hover:bg-primary-hover active:scale-[0.98]"
+              className="inline-flex items-center justify-center rounded-full bg-primary px-gutter-md py-2.5 font-label text-label-lg text-on-primary shadow-[0_8px_20px_-10px_rgba(10,10,10,0.6)] transition-[background-color,transform] duration-state-change hover:bg-primary-hover active:scale-[0.98]"
             >
               Book a Demo
             </button>
@@ -262,7 +266,7 @@ export default function LandingPage() {
                     </Link>
                   ))}
                 </div>
-                <button type="button" onClick={openDemo} className="w-full rounded-sm bg-primary py-2.5 font-label text-label-lg text-on-primary">
+                <button type="button" onClick={openDemo} className="w-full rounded-full bg-primary py-2.5 font-label text-label-lg text-on-primary">
                   Book a Demo
                 </button>
               </div>
@@ -280,7 +284,7 @@ export default function LandingPage() {
           <div className="relative mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-gutter-xl lg:grid-cols-12">
             <div className="flex flex-col gap-gutter-lg lg:col-span-6">
               <div
-                className="rise inline-flex items-center gap-gutter-sm self-start rounded-full border border-outline-variant bg-surface/80 px-3 py-1.5 shadow-[0_4px_14px_-8px_rgba(18,59,53,0.35)] backdrop-blur"
+                className="rise inline-flex items-center gap-gutter-sm self-start rounded-full border border-outline-variant bg-surface/80 px-3 py-1.5 shadow-[0_4px_14px_-8px_rgba(10,10,10,0.35)] backdrop-blur"
                 style={rise(0)}
               >
                 <span className="relative flex h-2 w-2" aria-hidden="true">
@@ -327,42 +331,56 @@ export default function LandingPage() {
                         source: "hero",
                         name: String(data.get("firstName") ?? ""),
                         workEmail: String(data.get("email") ?? ""),
+                        phoneCountry: heroPhone.country,
+                        phone: heroPhone.national,
                       });
                       setHeroBusy(false);
                       if (result.ok) setHeroSent(true);
                       else toast.error(result.error);
                     }}
-                    className="saas-shadow flex flex-col items-stretch gap-2 rounded-lg border border-outline-variant bg-surface/90 p-2 backdrop-blur transition-[border-color,box-shadow] duration-300 focus-within:border-emerald focus-within:shadow-[0_0_0_4px_rgba(22,133,107,0.12),0_20px_48px_-12px_rgba(18,59,53,0.18)] sm:flex-row sm:items-center"
+                    className="saas-shadow flex flex-col items-stretch gap-2 rounded-lg border border-outline-variant bg-surface/90 p-2 backdrop-blur transition-[border-color,box-shadow] duration-300 focus-within:border-emerald focus-within:shadow-[0_0_0_4px_rgba(10,10,10,0.12),0_20px_48px_-12px_rgba(10,10,10,0.18)]"
                   >
-                    <label className="flex min-w-0 flex-1 flex-col px-3 py-1 sm:max-w-[180px]">
-                      <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">First name</span>
-                      <input
-                        type="text"
-                        name="firstName"
-                        required
-                        autoComplete="given-name"
-                        placeholder="e.g. Maya"
-                        className="w-full border-0 bg-transparent p-0 font-body text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-0"
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <label className="flex min-w-0 flex-col px-3 py-1">
+                        <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">First name</span>
+                        <input
+                          type="text"
+                          name="firstName"
+                          required
+                          autoComplete="given-name"
+                          placeholder="e.g. Maya"
+                          className="w-full border-0 bg-transparent p-0 font-body text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-0"
+                        />
+                      </label>
+                      <label className="flex min-w-0 flex-col px-3 py-1">
+                        <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Work email</span>
+                        <input
+                          type="email"
+                          name="email"
+                          required
+                          autoComplete="email"
+                          placeholder="you@organisation.com"
+                          className="w-full border-0 bg-transparent p-0 font-body text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-0"
+                        />
+                      </label>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <PhoneField
+                        id="hero-phone"
+                        label="Mobile number"
+                        country={heroPhone.country}
+                        national={heroPhone.national}
+                        onCountry={(c) => setHeroPhone((p) => ({ ...p, country: c }))}
+                        onNational={(v) => setHeroPhone((p) => ({ ...p, national: v }))}
                       />
-                    </label>
-                    <label className="flex min-w-0 flex-[2] flex-col px-3 py-1">
-                      <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Work email</span>
-                      <input
-                        type="email"
-                        name="email"
-                        required
-                        autoComplete="email"
-                        placeholder="you@organisation.com"
-                        className="w-full border-0 bg-transparent p-0 font-body text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-0"
-                      />
-                    </label>
-                    <button
-                      type="submit"
-                      className="group inline-flex shrink-0 items-center justify-center gap-gutter-sm rounded-sm bg-primary px-gutter-lg py-3 font-label text-label-lg text-on-primary shadow-[0_8px_20px_-10px_rgba(18,59,53,0.6)] transition-[background-color,transform] duration-state-change hover:bg-primary-hover active:scale-[0.98]"
-                    >
-                      <span>{heroBusy ? "Sending…" : "Get Free Demo"}</span>
-                      <MaterialIcon name="arrow_forward" className="text-title-md transition-transform duration-state-change group-hover:translate-x-0.5" />
-                    </button>
+                      <button
+                        type="submit"
+                        className="group inline-flex w-full shrink-0 items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-3 font-label text-label-lg text-on-primary shadow-[0_8px_20px_-10px_rgba(10,10,10,0.6)] transition-[background-color,transform] duration-state-change hover:bg-primary-hover active:scale-[0.98]"
+                      >
+                        <span>{heroBusy ? "Sending…" : "Get Free Demo"}</span>
+                        <MaterialIcon name="arrow_forward" className="text-title-md transition-transform duration-state-change group-hover:translate-x-0.5" />
+                      </button>
+                    </div>
                   </form>
                 )}
               </div>
@@ -384,12 +402,12 @@ export default function LandingPage() {
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -inset-6 -z-10 rounded-[32px] blur-3xl"
-                style={{ background: "linear-gradient(135deg, rgba(22,133,107,0.22), rgba(18,59,53,0.12))" }}
+                style={{ background: "linear-gradient(135deg, rgba(10,10,10,0.22), rgba(10,10,10,0.12))" }}
               />
               <div className="saas-shadow overflow-hidden rounded-xl border border-outline-variant bg-surface">
                 <div className="flex items-center justify-between border-b border-outline-variant bg-surface-container-low px-gutter-md py-3">
                   <div className="flex items-center gap-gutter-sm">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-sm bg-primary font-label text-label-md text-on-primary">SK</div>
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary font-label text-label-md text-on-primary">SK</div>
                     <p className="font-label text-label-md text-on-surface">Sanjeevani Health • Morning OPD</p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-soft-mint px-2.5 py-0.5 font-label text-label-md text-on-soft-mint">
@@ -418,7 +436,7 @@ export default function LandingPage() {
                 </div>
 
                 <div className="flex flex-col gap-2 p-gutter-md">
-                  <div className="flex items-center justify-between rounded-sm bg-surface-container-low p-2.5">
+                  <div className="flex items-center justify-between rounded-full bg-surface-container-low p-2.5">
                     <div className="flex items-center gap-gutter-sm">
                       <span className="font-mono text-mono-md font-bold text-primary">#T-12</span>
                       <div>
@@ -486,7 +504,7 @@ export default function LandingPage() {
               className="relative mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-gutter-xl overflow-hidden rounded-xl bg-primary p-gutter-xl text-on-primary md:grid-cols-[1.2fr_1fr] md:p-section"
               style={{
                 backgroundImage:
-                  "radial-gradient(520px circle at 100% 0%, rgba(47,176,143,0.28), transparent 60%), radial-gradient(420px circle at 0% 100%, rgba(22,133,107,0.22), transparent 60%)",
+                  "radial-gradient(520px circle at 100% 0%, rgba(255,255,255,0.11), transparent 60%), radial-gradient(420px circle at 0% 100%, rgba(255,255,255,0.09), transparent 60%)",
               }}
             >
               <div className="flex flex-col gap-gutter-md">
@@ -496,7 +514,7 @@ export default function LandingPage() {
                   Set up your profile once. Write prescriptions in a few taps, see your queue live, and never miss a follow-up again.
                 </p>
                 <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
-                  <Link href="/signup" className="group inline-flex items-center gap-2 rounded-sm bg-surface px-gutter-lg py-3 font-label text-label-lg text-primary shadow-[0_10px_24px_-12px_rgba(0,0,0,0.4)] transition-[background-color,transform] duration-state-change hover:bg-soft-mint active:scale-[0.98]">
+                  <Link href="/signup" className="group inline-flex items-center gap-2 rounded-full bg-surface px-gutter-lg py-3 font-label text-label-lg text-primary shadow-[0_10px_24px_-12px_rgba(0,0,0,0.4)] transition-[background-color,transform] duration-state-change hover:bg-soft-mint active:scale-[0.98]">
                     Enroll as a doctor
                     <MaterialIcon name="arrow_forward" className="text-title-md transition-transform duration-state-change group-hover:translate-x-0.5" />
                   </Link>
@@ -553,7 +571,7 @@ export default function LandingPage() {
                       onClick={() => setActiveSpec(s.id)}
                       className={`rounded-full px-gutter-md py-2 font-label text-label-lg transition-[background-color,color,transform] duration-state-change active:scale-[0.97] ${
                         active
-                          ? "bg-primary text-on-primary shadow-[0_8px_18px_-10px_rgba(18,59,53,0.7)]"
+                          ? "bg-primary text-on-primary shadow-[0_8px_18px_-10px_rgba(10,10,10,0.7)]"
                           : "border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface"
                       }`}
                     >
@@ -623,7 +641,7 @@ export default function LandingPage() {
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0"
-                  style={{ backgroundImage: "radial-gradient(420px circle at 100% 0%, rgba(47,176,143,0.25), transparent 60%)" }}
+                  style={{ backgroundImage: "radial-gradient(420px circle at 100% 0%, rgba(255,255,255,0.10), transparent 60%)" }}
                 />
                 <div className="relative flex items-center justify-between gap-gutter-sm border-b border-emerald pb-gutter-md">
                   <h3 className="font-headline text-headline-md text-on-primary">With Swwasth OS</h3>
@@ -663,7 +681,7 @@ export default function LandingPage() {
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0"
-                  style={{ backgroundImage: "radial-gradient(460px circle at 100% 0%, rgba(47,176,143,0.22), transparent 60%)" }}
+                  style={{ backgroundImage: "radial-gradient(460px circle at 100% 0%, rgba(255,255,255,0.09), transparent 60%)" }}
                 />
                 <div className="relative flex items-center gap-gutter-md">
                   <span className="flex h-12 w-12 items-center justify-center rounded-md bg-emerald text-on-emerald">
@@ -688,14 +706,14 @@ export default function LandingPage() {
                   ))}
                 </ul>
                 <div className="relative mt-auto flex flex-wrap gap-gutter-sm pt-gutter-sm">
-                  <Link href="/login" className="group inline-flex items-center gap-gutter-sm rounded-sm bg-surface px-gutter-lg py-3 font-label text-label-lg text-on-surface transition-[background-color,transform] duration-state-change hover:bg-soft-mint active:scale-[0.98]">
+                  <Link href="/login" className="group inline-flex items-center gap-gutter-sm rounded-full bg-surface px-gutter-lg py-3 font-label text-label-lg text-on-surface transition-[background-color,transform] duration-state-change hover:bg-soft-mint active:scale-[0.98]">
                     Staff login
                     <MaterialIcon name="arrow_forward" className="text-title-md transition-transform duration-state-change group-hover:translate-x-0.5" />
                   </Link>
                   <button
                     type="button"
                     onClick={openDemo}
-                    className="inline-flex items-center rounded-sm border border-emerald px-gutter-lg py-3 font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-hover"
+                    className="inline-flex items-center rounded-full border border-emerald px-gutter-lg py-3 font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-hover"
                   >
                     Book a demo
                   </button>
@@ -730,7 +748,7 @@ export default function LandingPage() {
                   Patients get access through their healthcare provider, so records always stay linked to the right person.
                 </p>
                 <div className="mt-auto flex flex-wrap gap-gutter-sm">
-                  <Link href="/login?as=patient" className="group inline-flex items-center gap-gutter-sm rounded-sm bg-primary px-gutter-lg py-3 font-label text-label-lg text-on-primary shadow-[0_8px_20px_-10px_rgba(18,59,53,0.6)] transition-[background-color,transform] duration-state-change hover:bg-primary-hover active:scale-[0.98]">
+                  <Link href="/login?as=patient" className="group inline-flex items-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-3 font-label text-label-lg text-on-primary shadow-[0_8px_20px_-10px_rgba(10,10,10,0.6)] transition-[background-color,transform] duration-state-change hover:bg-primary-hover active:scale-[0.98]">
                     Patient login
                     <MaterialIcon name="arrow_forward" className="text-title-md transition-transform duration-state-change group-hover:translate-x-0.5" />
                   </Link>
@@ -754,7 +772,7 @@ export default function LandingPage() {
               {features.map((f, i) => (
                 <article
                   key={f.title}
-                  className={`group relative flex h-full flex-col gap-gutter-md overflow-hidden rounded-lg border border-outline-variant bg-surface p-gutter-lg transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-emerald/60 hover:shadow-[0_20px_40px_-24px_rgba(18,59,53,0.35)] ${
+                  className={`group relative flex h-full flex-col gap-gutter-md overflow-hidden rounded-lg border border-outline-variant bg-surface p-gutter-lg transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-emerald/60 hover:shadow-[0_20px_40px_-24px_rgba(10,10,10,0.35)] ${
                     wideFeature.has(i) ? "lg:col-span-2" : ""
                   }`}
                 >
@@ -787,7 +805,7 @@ export default function LandingPage() {
                     aria-pressed={!annual}
                     onClick={() => setAnnual(false)}
                     className={`rounded-full px-gutter-md py-2 font-label text-label-lg transition-[background-color,color] duration-state-change ${
-                      !annual ? "bg-primary text-on-primary shadow-[0_6px_14px_-8px_rgba(18,59,53,0.7)]" : "text-on-surface-variant hover:text-on-surface"
+                      !annual ? "bg-primary text-on-primary shadow-[0_6px_14px_-8px_rgba(10,10,10,0.7)]" : "text-on-surface-variant hover:text-on-surface"
                     }`}
                   >
                     Monthly
@@ -797,7 +815,7 @@ export default function LandingPage() {
                     aria-pressed={annual}
                     onClick={() => setAnnual(true)}
                     className={`rounded-full px-gutter-md py-2 font-label text-label-lg transition-[background-color,color] duration-state-change ${
-                      annual ? "bg-primary text-on-primary shadow-[0_6px_14px_-8px_rgba(18,59,53,0.7)]" : "text-on-surface-variant hover:text-on-surface"
+                      annual ? "bg-primary text-on-primary shadow-[0_6px_14px_-8px_rgba(10,10,10,0.7)]" : "text-on-surface-variant hover:text-on-surface"
                     }`}
                   >
                     Annual
@@ -816,7 +834,7 @@ export default function LandingPage() {
                   className={`relative flex h-full flex-col justify-between gap-gutter-lg rounded-lg p-gutter-xl transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 ${
                     p.featured
                       ? "saas-shadow border-2 border-primary bg-surface"
-                      : "border border-outline-variant bg-background hover:shadow-[0_18px_36px_-24px_rgba(18,59,53,0.3)]"
+                      : "border border-outline-variant bg-background hover:shadow-[0_18px_36px_-24px_rgba(10,10,10,0.3)]"
                   }`}
                 >
                   {p.featured && <span aria-hidden="true" className="hairline-top absolute inset-x-6 -top-px h-px" />}
@@ -850,7 +868,7 @@ export default function LandingPage() {
                       href={p.href}
                       className={`block w-full rounded-sm py-3 text-center font-label text-label-lg transition-[background-color,transform] duration-state-change active:scale-[0.98] ${
                         p.featured
-                          ? "bg-primary text-on-primary shadow-[0_8px_20px_-10px_rgba(18,59,53,0.6)] hover:bg-primary-hover"
+                          ? "bg-primary text-on-primary shadow-[0_8px_20px_-10px_rgba(10,10,10,0.6)] hover:bg-primary-hover"
                           : "border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low"
                       }`}
                     >
@@ -862,7 +880,7 @@ export default function LandingPage() {
                       onClick={openDemo}
                       className={`w-full rounded-sm py-3 font-label text-label-lg transition-[background-color,transform] duration-state-change active:scale-[0.98] ${
                         p.featured
-                          ? "bg-primary text-on-primary shadow-[0_8px_20px_-10px_rgba(18,59,53,0.6)] hover:bg-primary-hover"
+                          ? "bg-primary text-on-primary shadow-[0_8px_20px_-10px_rgba(10,10,10,0.6)] hover:bg-primary-hover"
                           : "border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low"
                       }`}
                     >
@@ -900,7 +918,7 @@ export default function LandingPage() {
 
             <div className="flex flex-col gap-gutter-sm">
               {faqs.map((f, i) => (
-                <details key={f.q} open={i === 0} className="group rounded-md border border-outline-variant bg-surface transition-[border-color,box-shadow] duration-300 open:border-emerald/40 open:shadow-[0_14px_30px_-22px_rgba(18,59,53,0.4)]">
+                <details key={f.q} open={i === 0} className="group rounded-md border border-outline-variant bg-surface transition-[border-color,box-shadow] duration-300 open:border-emerald/40 open:shadow-[0_14px_30px_-22px_rgba(10,10,10,0.4)]">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-gutter-md rounded-md p-gutter-lg font-title text-title-md text-on-surface transition-colors duration-state-change hover:bg-surface-container-low">
                     <span>{f.q}</span>
                     <MaterialIcon name="expand_more" className="text-title-lg text-on-surface-variant transition-transform duration-300 group-open:rotate-180" />
@@ -921,7 +939,7 @@ export default function LandingPage() {
               className="relative mx-auto flex max-w-[1200px] flex-col items-center gap-gutter-lg overflow-hidden rounded-xl bg-primary p-gutter-xl text-center text-on-primary lg:p-16"
               style={{
                 backgroundImage:
-                  "radial-gradient(520px circle at 0% 0%, rgba(47,176,143,0.30), transparent 60%), radial-gradient(520px circle at 100% 100%, rgba(22,133,107,0.28), transparent 60%)",
+                  "radial-gradient(520px circle at 0% 0%, rgba(255,255,255,0.12), transparent 60%), radial-gradient(520px circle at 100% 100%, rgba(255,255,255,0.11), transparent 60%)",
               }}
             >
               <h2 className="max-w-2xl font-headline text-headline-lg-mobile text-balance text-on-primary lg:text-headline-lg">
@@ -934,14 +952,14 @@ export default function LandingPage() {
                 <button
                   type="button"
                   onClick={openDemo}
-                  className="group inline-flex items-center justify-center gap-gutter-sm rounded-sm bg-surface px-gutter-xl py-3.5 font-label text-label-lg text-on-surface shadow-[0_12px_28px_-14px_rgba(0,0,0,0.5)] transition-[background-color,transform] duration-state-change hover:bg-soft-mint active:scale-[0.98]"
+                  className="group inline-flex items-center justify-center gap-gutter-sm rounded-full bg-surface px-gutter-xl py-3.5 font-label text-label-lg text-on-surface shadow-[0_12px_28px_-14px_rgba(0,0,0,0.5)] transition-[background-color,transform] duration-state-change hover:bg-soft-mint active:scale-[0.98]"
                 >
                   <span>Book Your Free Demo</span>
                   <MaterialIcon name="arrow_forward" className="text-title-md transition-transform duration-state-change group-hover:translate-x-0.5" />
                 </button>
                 <a
                   href="#pricing"
-                  className="inline-flex items-center justify-center rounded-sm border border-emerald bg-transparent px-gutter-xl py-3.5 font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-hover"
+                  className="inline-flex items-center justify-center rounded-full border border-emerald bg-transparent px-gutter-xl py-3.5 font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-hover"
                 >
                   Explore Pricing
                 </a>
@@ -965,7 +983,7 @@ export default function LandingPage() {
                 { icon: "mail", title: "General enquiries", desc: "Plans, demos, partnerships and anything else.", email: "hello@swwasthos.online" },
                 { icon: "support_agent", title: "Support", desc: "Help with using Swwasth OS, your account or your data.", email: "support@swwasthos.online" },
               ].map((c) => (
-                <a key={c.email} href={`mailto:${c.email}`} className="group flex items-start gap-gutter-md rounded-lg border border-outline-variant bg-background p-gutter-lg transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-emerald hover:shadow-[0_18px_36px_-26px_rgba(18,59,53,0.4)]">
+                <a key={c.email} href={`mailto:${c.email}`} className="group flex items-start gap-gutter-md rounded-lg border border-outline-variant bg-background p-gutter-lg transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-emerald hover:shadow-[0_18px_36px_-26px_rgba(10,10,10,0.4)]">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-soft-mint text-on-soft-mint transition-transform duration-300 group-hover:scale-105">
                     <MaterialIcon name={c.icon} className="text-title-lg" />
                   </span>
@@ -981,6 +999,27 @@ export default function LandingPage() {
         </section>
       </main>
 
+      {/* RASIM LABS INITIATIVE */}
+      <section aria-label="An initiative by Rasim Labs" className="border-t border-outline-variant bg-background px-gutter-md py-12 md:px-page-margin">
+        <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-gutter-md sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-gutter-xs">
+            <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">An initiative by</p>
+            <a
+              href="https://rasimlabs.store"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-gutter-sm font-headline text-title-lg text-on-surface transition-opacity duration-state-change hover:opacity-70"
+            >
+              <Image src="/rasim-labs-logo.svg" alt="Rasim Labs logo" width={36} height={36} unoptimized />
+              <span>Rasim Labs</span>
+            </a>
+          </div>
+          <p className="max-w-md font-body text-body-md text-on-surface-variant">
+            HealthOS X Rasim Labs is an initiative by Rasim Labs, a company making simple, honest software for everyday work.
+          </p>
+        </div>
+      </section>
+
       {/* FOOTER */}
       <footer className="border-t border-outline-variant bg-surface px-gutter-md py-12 md:px-page-margin">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-gutter-xl">
@@ -988,7 +1027,7 @@ export default function LandingPage() {
             <div className="flex flex-col gap-gutter-sm">
               <div className="inline-flex items-center gap-gutter-sm">
                 <Logo size={28} />
-                <span className="font-headline text-title-md text-on-surface">SWWASTH OS</span>
+                <span className="font-headline text-title-md text-on-surface">{BRAND_WORDMARK}</span>
               </div>
               <p className="font-body text-body-md text-on-surface-variant">Building simpler healthcare operations for every provider.</p>
             </div>
@@ -1027,7 +1066,7 @@ export default function LandingPage() {
                 type="button"
                 onClick={() => setDemoOpen(false)}
                 aria-label="Close modal"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-sm bg-surface-container-low text-on-surface hover:bg-surface-container"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container"
               >
                 <MaterialIcon name="close" className="text-title-md" />
               </button>
@@ -1040,7 +1079,7 @@ export default function LandingPage() {
                 </div>
                 <h4 className="font-title text-title-lg text-on-surface">Demo Request Received</h4>
                 <p className="font-body text-body-md text-on-surface-variant">Our onboarding specialist will call you shortly.</p>
-                <button type="button" onClick={() => setDemoOpen(false)} className="mt-2 rounded-sm bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary">
+                <button type="button" onClick={() => setDemoOpen(false)} className="mt-2 rounded-full bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary">
                   Done
                 </button>
               </div>
@@ -1075,7 +1114,7 @@ export default function LandingPage() {
                   Work Email
                   <input required type="email" name="workEmail" autoComplete="email" placeholder="you@organisation.com" className="rounded-sm border border-outline-variant bg-background px-3 py-2 font-body text-body-md text-on-surface focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20" />
                 </label>
-                <button type="submit" className="w-full rounded-sm bg-primary py-3 font-label text-label-lg text-on-primary transition-[background-color,transform] duration-state-change hover:bg-primary-hover active:scale-[0.99]">
+                <button type="submit" className="w-full rounded-full bg-primary py-3 font-label text-label-lg text-on-primary transition-[background-color,transform] duration-state-change hover:bg-primary-hover active:scale-[0.99]">
                   {demoBusy ? "Sending…" : "Request Free Walkthrough"}
                 </button>
               </form>
@@ -1083,6 +1122,6 @@ export default function LandingPage() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

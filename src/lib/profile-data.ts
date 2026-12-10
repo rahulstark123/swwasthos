@@ -1,13 +1,13 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { ROLE_LABELS } from "@/lib/workspace-types";
+import { effectivePermissions } from "@/lib/permissions";
 import { splitPhone } from "@/lib/phone";
 import type { ProfileInput } from "@/lib/profile-form";
 import { phoneToStoreProfile } from "@/lib/profile-form";
 import { publicUrl } from "@/lib/storage";
 import { DEFAULT_CURRENCY } from "@/lib/money";
 
-const CURRENCY_MANAGER_ROLES = ["OWNER", "ADMIN"];
 
 export type ProfileView = {
   id: string;
@@ -51,14 +51,14 @@ export async function getProfileView(profileId: string): Promise<ProfileView | n
   return {
     id: profile.id,
     fullName: profile.fullName,
-    email: profile.email,
+    email: profile.email ?? "",
     phoneCountry: phone.country,
     phone: phone.national,
     phoneE164: profile.phone,
     // The date format belongs to the clinic, so it comes from the workspace.
     dateFormat: membership?.workspace.dateFormat ?? "DD/MM/YYYY",
     currency: membership?.workspace.currency ?? DEFAULT_CURRENCY,
-    canEditCurrency: !!membership && CURRENCY_MANAGER_ROLES.includes(membership.role),
+    canEditCurrency: !!membership && effectivePermissions(membership.role, membership.permissions).includes("clinic"),
     avatarUrl: profile.avatarPath ? publicUrl(profile.avatarPath) : null,
     role: membership?.role ?? "",
     roleLabel: membership ? ROLE_LABELS[membership.role] ?? membership.role : "",

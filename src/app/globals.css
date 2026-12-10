@@ -1,28 +1,28 @@
 @import "tailwindcss";
 
 /*
- * Design tokens ported from the Stitch reference (Swwasth OS v3).
- * Light theme only. Text uses on-surface (#172522) or on-surface-variant (#414846),
- * both high-contrast on white and on the #F8FAF8 background.
+ * Design tokens: Rasim Labs look (black, white and greys; Instrument Sans and JetBrains Mono).
+ * Source: Rasim Labs STYLE-GUIDE.md. Semantic status colours (success, warning, error) are kept for badges.
+ * Light theme only.
  */
 @theme {
-  --color-primary: #123b35;
+  --color-primary: #0a0a0a;
   --color-on-primary: #ffffff;
-  --color-primary-hover: #0c3731;
-  --color-emerald: #16856b;
+  --color-primary-hover: #27272a;
+  --color-emerald: #71717a;
   --color-on-emerald: #ffffff;
-  --color-soft-mint: #e5f4ec;
-  --color-on-soft-mint: #123b35;
-  --color-background: #f8faf8;
-  --color-on-background: #172522;
+  --color-soft-mint: #f4f4f5;
+  --color-on-soft-mint: #0a0a0a;
+  --color-background: #ffffff;
+  --color-on-background: #0a0a0a;
   --color-surface: #ffffff;
-  --color-on-surface: #172522;
-  --color-surface-container-low: #f1f5f3;
-  --color-surface-container: #ebf2ef;
-  --color-surface-container-high: #dce4e1;
-  --color-on-surface-variant: #414846;
-  --color-outline: #717976;
-  --color-outline-variant: #d6e6e1;
+  --color-on-surface: #0a0a0a;
+  --color-surface-container-low: #fafafa;
+  --color-surface-container: #f4f4f5;
+  --color-surface-container-high: #e4e4e7;
+  --color-on-surface-variant: #44444d;
+  --color-outline: #71717a;
+  --color-outline-variant: #e4e4e7;
   --color-success: #006b55;
   --color-on-success: #ffffff;
   --color-success-container: #cff9f0;
@@ -36,10 +36,10 @@
   --color-error-container: #ffdad6;
   --color-on-error-container: #410002;
 
-  --radius: 8px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --radius-xl: 24px;
 
   --spacing-gutter-xs: 4px;
@@ -50,12 +50,12 @@
   --spacing-section: 80px;
   --spacing-page-margin: 24px;
 
-  --font-display: var(--font-manrope), system-ui, sans-serif;
-  --font-headline: var(--font-manrope), system-ui, sans-serif;
-  --font-title: var(--font-manrope), system-ui, sans-serif;
-  --font-body: var(--font-manrope), system-ui, sans-serif;
-  --font-label: var(--font-manrope), system-ui, sans-serif;
-  --font-mono: var(--font-pt-mono), ui-monospace, monospace;
+  --font-display: var(--font-instrument), system-ui, sans-serif;
+  --font-headline: var(--font-instrument), system-ui, sans-serif;
+  --font-title: var(--font-instrument), system-ui, sans-serif;
+  --font-body: var(--font-instrument), system-ui, sans-serif;
+  --font-label: var(--font-instrument), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
   --text-display-lg: 56px;
   --text-display-lg--line-height: 62px;
@@ -122,6 +122,7 @@ body {
   background: var(--color-background);
   color: var(--color-on-background);
   font-family: var(--font-body);
+  font-weight: 450;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -138,11 +139,11 @@ body {
 }
 
 .saas-shadow {
-  box-shadow: 0 20px 48px -12px rgba(18, 59, 53, 0.12), 0 4px 12px -2px rgba(18, 59, 53, 0.04);
+  box-shadow: 0 20px 48px -12px rgba(10, 10, 10, 0.12), 0 4px 12px -2px rgba(10, 10, 10, 0.04);
 }
 
 .card-shadow {
-  box-shadow: 0 6px 20px -6px rgba(18, 59, 53, 0.06);
+  box-shadow: 0 6px 20px -6px rgba(10, 10, 10, 0.06);
 }
 
 details summary::-webkit-details-marker {
@@ -300,8 +301,12 @@ select:focus-visible {
 }
 
 /* Quick fade-up when an app page opens. Shorter than the landing entrance so navigation feels fast. */
+/*
+ * Only `backwards` fill: once the fade-in ends, the animation no longer applies. A filled animation
+ * leaves the page in its own stacking context, which put modal dialogs underneath the sticky header.
+ */
 .page-enter {
-  animation: rise 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: rise 360ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
 /* Slow floating for the decorative cards in the hero preview. */
@@ -333,20 +338,47 @@ select:focus-visible {
 
 /* Soft mint glow and a faint dot grid behind the hero. */
 .hero-glow {
-  background:
-    radial-gradient(640px circle at 12% 0%, rgba(22, 133, 107, 0.16), transparent 62%),
-    radial-gradient(560px circle at 92% 18%, rgba(18, 59, 53, 0.12), transparent 64%);
+  background: radial-gradient(640px circle at 50% 0%, rgba(10, 10, 10, 0.06), transparent 62%);
 }
 .dot-grid {
-  background-image: radial-gradient(rgba(18, 59, 53, 0.13) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image:
+    linear-gradient(to right, #e4e4e7 1px, transparent 1px),
+    linear-gradient(to bottom, #e4e4e7 1px, transparent 1px);
+  background-size: 56px 56px;
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 78%);
   mask-image: linear-gradient(to bottom, #000 0%, transparent 78%);
 }
 
-/* Headline accent: a green-to-deep-teal gradient across the words. */
+/*
+ * Landing-page type scale and section spacing (wrapper class "rasim-look" on the landing page).
+ * Colours, fonts and the grid are global, so they are not repeated here.
+ */
+.rasim-look {
+  --spacing-section: 7rem;
+
+  --text-display-lg: 5.5rem;
+  --text-display-lg--line-height: 1.02;
+  --text-display-lg--letter-spacing: -0.03em;
+  --text-display-lg-mobile: 3rem;
+  --text-display-lg-mobile--line-height: 1.04;
+  --text-display-lg-mobile--letter-spacing: -0.03em;
+  --text-headline-lg: 3rem;
+  --text-headline-lg--line-height: 1.1;
+  --text-headline-lg--letter-spacing: -0.02em;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-lg-mobile: 2.25rem;
+  --text-headline-lg-mobile--line-height: 1.12;
+  --text-headline-lg-mobile--letter-spacing: -0.02em;
+  --text-headline-lg-mobile--font-weight: 600;
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.7;
+  --text-body-md: 1rem;
+  --text-body-md--line-height: 1.6;
+}
+
+/* Headline accent: black to grey across the words (Rasim Labs). */
 .text-gradient {
-  background: linear-gradient(115deg, #123b35 8%, #16856b 55%, #2fb08f 95%);
+  background: linear-gradient(180deg, #0a0a0a 0%, #52525b 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -354,7 +386,7 @@ select:focus-visible {
 
 /* Gradient hairline used on cards and section edges. */
 .hairline-top {
-  background: linear-gradient(90deg, transparent, #16856b, transparent);
+  background: linear-gradient(90deg, transparent, #71717a, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth/session";
-import { canManageTeam, viewerFor } from "@/lib/staff-data";
+import { can, viewerFor } from "@/lib/staff-data";
 import { deleteService, setServiceActive, updateService } from "@/lib/services-data";
 import { readServiceInput } from "@/lib/services-shared";
 import { prepareUpiQr } from "@/lib/payment-settings";
@@ -13,7 +13,7 @@ async function managerFor(): Promise<{ response: NextResponse } | { workspaceId:
   if (!user) return { response: NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE }) };
   const viewer = await viewerFor(user.id);
   if (!viewer) return { response: NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE }) };
-  if (!canManageTeam(viewer.role)) {
+  if (!can(viewer, "clinic")) {
     return { response: NextResponse.json({ error: "Only the clinic owner or an administrator can change services." }, { status: 403, headers: NO_STORE }) };
   }
   return { workspaceId: viewer.workspaceId };

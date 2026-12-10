@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Badge, Icon } from "../ui";
 import { commonInvestigations, findDrug, frequencies, instructionLanguages, sampleDrugs, sampleIcd10, type IcdRef } from "@/lib/clinical-reference";
-import { bmi, clinic, type Patient, type Visit } from "@/lib/mock-data";
+import { bmi, type Patient, type Visit } from "@/lib/mock-data";
+import { clinicTodayISO, DEFAULT_TIME_ZONE } from "@/lib/date-format";
 import {
   addDays,
   bmiCategory,
@@ -19,7 +20,7 @@ import {
   type RxAlert,
   type RxLine,
 } from "./clinical-helpers";
-import { useDateFormatter } from "../workspace-context";
+import { useDateFormatter, useWorkspace } from "../workspace-context";
 
 type Vitals = { systolic: string; diastolic: string; pulse: string; tempF: string; spo2: string; weightKg: string; heightCm: string };
 
@@ -123,6 +124,8 @@ export default function ConsultationWizard({
   onSigned: (visit: Visit) => void;
 }) {
   const fmtDate = useDateFormatter();
+  const { load: workspaceLoad } = useWorkspace();
+  const today = clinicTodayISO(workspaceLoad.status === "ready" ? workspaceLoad.data.workspace.timeZone : DEFAULT_TIME_ZONE);
   const key = draftKey(patient.id);
   const [form, setForm] = useState<FormState>(() => initialState(patient));
   const [step, setStep] = useState(0);
@@ -538,14 +541,14 @@ export default function ConsultationWizard({
               { l: "1 month", d: 30 },
               { l: "3 months", d: 90 },
             ].map((o) => {
-              const date = addDays(clinic.todayISO, o.d);
+              const date = addDays(today, o.d);
               return (
                 <button key={o.l} type="button" aria-pressed={form.followUp === date} onClick={() => set("followUp", form.followUp === date ? "" : date)} className={chip(form.followUp === date)}>
                   {o.l}
                 </button>
               );
             })}
-            <input aria-label="Follow-up date" type="date" min={clinic.todayISO} value={form.followUp} onChange={(e) => set("followUp", e.target.value)} className={`${input} max-w-[180px]`} />
+            <input aria-label="Follow-up date" type="date" min={today} value={form.followUp} onChange={(e) => set("followUp", e.target.value)} className={`${input} max-w-[180px]`} />
           </div>
           <p className="font-body text-body-sm text-on-surface-variant">
             {form.followUp ? `Follow-up on ${fmtDate(form.followUp)}. A reminder can be sent once messaging is connected.` : "No follow-up scheduled."}

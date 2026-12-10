@@ -5,6 +5,10 @@ export type DemoRequestInput = {
   name: string;
   workEmail: string;
   organisation?: string;
+  /** ISO country code chosen for the phone number, e.g. "IN". Optional. */
+  phoneCountry?: string;
+  /** National number as typed. Spaces are allowed. */
+  phone?: string;
 };
 
 export async function sendDemoRequest(input: DemoRequestInput): Promise<{ ok: true } | { ok: false; error: string }> {

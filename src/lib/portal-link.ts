@@ -28,7 +28,7 @@ function hashCode(code: string) {
 export type RedeemResult = { ok: true; patientId: string } | { ok: false; error: string };
 
 /** Links the signed-in patient's login to the record the code belongs to. */
-export async function redeemPortalCode(profileId: string, email: string, fullName: string, code: string): Promise<RedeemResult> {
+export async function redeemPortalCode(profileId: string, email: string | null, fullName: string, code: string): Promise<RedeemResult> {
   const digits = digitsOnly(code);
   if (digits.length === 8) return redeemPatientCode(profileId, email, fullName, digits);
   return redeemInvite(profileId, email, fullName, code);
@@ -42,7 +42,7 @@ async function linkProblem(profileId: string, patientId: string): Promise<string
 }
 
 /** The permanent code on the patient's record. */
-async function redeemPatientCode(profileId: string, email: string, fullName: string, digits: string): Promise<RedeemResult> {
+async function redeemPatientCode(profileId: string, email: string | null, fullName: string, digits: string): Promise<RedeemResult> {
   const patient = await db.patient.findUnique({ where: { portalCode: digits }, select: { id: true, workspaceId: true } });
   if (!patient) return { ok: false, error: INVALID };
 
@@ -61,7 +61,7 @@ async function redeemPatientCode(profileId: string, email: string, fullName: str
 }
 
 /** An older one-time invite code. */
-async function redeemInvite(profileId: string, email: string, fullName: string, code: string): Promise<RedeemResult> {
+async function redeemInvite(profileId: string, email: string | null, fullName: string, code: string): Promise<RedeemResult> {
   if (normalise(code).length !== 8) return { ok: false, error: INVALID };
 
   const invite = await db.patientInvite.findUnique({

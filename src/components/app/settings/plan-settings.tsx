@@ -122,7 +122,7 @@ export default function PlanSettings() {
         order_id: order.orderId,
         name: "Swwasth OS",
         description: `${order.planName} plan, ${order.cycle === "ANNUAL" ? "billed yearly" : "billed monthly"}`,
-        theme: { color: "#123b35" },
+        theme: { color: "#0a0a0a" },
         modal: { ondismiss: () => setPaying(false) },
         handler: async (r: RazorpayResponse) => {
           try {
@@ -198,8 +198,11 @@ export default function PlanSettings() {
                 {current.periodEnd ? `Current period ends ${fmtDate(current.periodEnd)}. Pay again before then to keep this plan.` : "No period set yet."}
               </p>
             </>
-          ) : (
+          ) : summary ? (
             <p className="font-headline text-headline-md text-on-primary">No paid plan yet</p>
+          ) : (
+            // Still loading: a placeholder, not "No paid plan yet", which would be wrong for a paying clinic.
+            <span aria-hidden="true" className="mt-1 block h-8 w-64 animate-pulse rounded-sm bg-on-primary/20" />
           )}
           <p className="mt-1 font-body text-body-sm text-soft-mint">Active patients are those registered or seen in the last 12 months.</p>
         </div>

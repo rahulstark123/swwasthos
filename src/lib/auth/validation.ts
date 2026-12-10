@@ -4,7 +4,7 @@
  * Plain functions only, so this file is safe to import from both sides.
  */
 
-export type AuthField = "firstName" | "lastName" | "email" | "organisation" | "role" | "password" | "terms";
+export type AuthField = "firstName" | "lastName" | "email" | "phone" | "organisation" | "role" | "password" | "terms";
 export type FieldErrors = Partial<Record<AuthField, string>>;
 
 export const PASSWORD_MIN = 12;
@@ -56,10 +56,15 @@ export function newPasswordError(password: string): string | undefined {
   return undefined;
 }
 
-export function validateSignIn(input: { email: string; password: string }): FieldErrors {
+/** Patients can sign in with an email or a phone number. Clinic staff always use email. */
+export function validateSignIn(input: { email: string; password: string; method?: "email" | "phone"; phoneProblem?: string }): FieldErrors {
   const errors: FieldErrors = {};
-  const email = emailError(input.email);
-  if (email) errors.email = email;
+  if (input.method === "phone") {
+    if (input.phoneProblem) errors.phone = input.phoneProblem;
+  } else {
+    const email = emailError(input.email);
+    if (email) errors.email = email;
+  }
   const password = signInPasswordError(input.password);
   if (password) errors.password = password;
   return errors;
@@ -74,6 +79,9 @@ export type SignUpInput = {
   role: string;
   password: string;
   terms: boolean;
+  /** Patients may sign up with a phone number instead of an email. */
+  method?: "email" | "phone";
+  phoneProblem?: string;
 };
 
 export function validateSignUp(input: SignUpInput): FieldErrors {
@@ -83,8 +91,12 @@ export function validateSignUp(input: SignUpInput): FieldErrors {
   else if (input.firstName.trim().length > 60) errors.firstName = "Use 60 characters or fewer.";
   if (!input.lastName.trim()) errors.lastName = "Enter your last name.";
   else if (input.lastName.trim().length > 60) errors.lastName = "Use 60 characters or fewer.";
-  const email = emailError(input.email);
-  if (email) errors.email = email;
+  if (input.method === "phone") {
+    if (input.phoneProblem) errors.phone = input.phoneProblem;
+  } else {
+    const email = emailError(input.email);
+    if (email) errors.email = email;
+  }
   if (!isPatient) {
     if (!input.organisation.trim()) errors.organisation = "Enter your clinic or hospital name.";
     else if (input.organisation.trim().length > 120) errors.organisation = "Use 120 characters or fewer.";
@@ -96,4 +108,4 @@ export function validateSignUp(input: SignUpInput): FieldErrors {
   return errors;
 }
 
-export const SIGN_UP_FIELDS: AuthField[] = ["firstName", "lastName", "email", "organisation", "role", "password", "terms"];
+export const SIGN_UP_FIELDS: AuthField[] = ["firstName", "lastName", "email", "phone", "organisation", "role", "password", "terms"];

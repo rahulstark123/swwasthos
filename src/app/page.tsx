@@ -3,7 +3,7 @@ import LandingPage from "@/components/landing/landing-page";
 import TawkChat from "@/components/landing/tawk-chat";
 import { faqs, features } from "@/components/landing/landing-data";
 import { PLANS } from "@/lib/plans";
-import { HOME_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl, jsonLd } from "@/lib/site";
+import { HOME_TITLE, PARENT_LOGO_PATH, PARENT_NAME, PARENT_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl, jsonLd } from "@/lib/site";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -22,7 +22,8 @@ const structuredData = {
       "@id": `${SITE_URL}/#organization`,
       name: SITE_NAME,
       url: SITE_URL,
-      logo: { "@type": "ImageObject", url: absoluteUrl("/swwasth-logo.png"), width: 284, height: 260 },
+      logo: { "@type": "ImageObject", url: absoluteUrl(PARENT_LOGO_PATH), width: 512, height: 512 },
+      parentOrganization: { "@type": "Organization", name: PARENT_NAME, url: PARENT_URL, logo: absoluteUrl(PARENT_LOGO_PATH) },
       areaServed: { "@type": "Country", name: "India" },
       contactPoint: [{ "@type": "ContactPoint", contactType: "customer support", email: "support@swwasthos.online", availableLanguage: ["English"] }],
     },

@@ -3,7 +3,6 @@
  * Money is worked in whole paise (1/100 rupee) so totals never drift by a paisa.
  */
 
-export const BILLING_ROLES = ["OWNER", "ADMIN", "RECEPTIONIST"] as const;
 
 export const PAYMENT_METHODS = [
   { value: "CASH", label: "Cash" },

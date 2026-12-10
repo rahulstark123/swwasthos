@@ -3,10 +3,9 @@ import { Prisma } from "@/generated/prisma/client";
 import { currentUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { newBookingSlug } from "@/lib/booking-slug";
-import { viewerFor } from "@/lib/staff-data";
+import { can, viewerFor } from "@/lib/staff-data";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const MANAGER_ROLES = ["OWNER", "ADMIN"];
 const TRIES = 5;
 
 /**
@@ -18,7 +17,7 @@ export async function POST() {
   if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
   const viewer = await viewerFor(user.id);
   if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
-  if (!MANAGER_ROLES.includes(viewer.role)) {
+  if (!can(viewer, "clinic")) {
     return NextResponse.json({ error: "Only the clinic owner or an administrator can create the booking page." }, { status: 403, headers: NO_STORE });
   }
 

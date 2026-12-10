@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUserStrict } from "@/lib/auth/session";
-import { viewerFor, canManageTeam } from "@/lib/staff-data";
+import { can, viewerFor } from "@/lib/staff-data";
 import { razorpayWebhookDetails, resetRazorpayWebhook } from "@/lib/razorpay-account";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -11,7 +11,7 @@ async function managerOrError() {
   if (!user) return { error: NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE }) };
   const viewer = await viewerFor(user.id);
   if (!viewer) return { error: NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE }) };
-  if (!canManageTeam(viewer.role)) {
+  if (!can(viewer, "clinic")) {
     return { error: NextResponse.json({ error: "Only the clinic owner or an administrator can see the Razorpay webhook." }, { status: 403, headers: NO_STORE }) };
   }
   return { workspaceId: viewer.workspaceId };

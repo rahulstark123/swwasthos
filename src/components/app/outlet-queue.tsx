@@ -11,6 +11,15 @@ import { useDateFormatter } from "./workspace-context";
 import { Skeleton } from "./skeleton";
 import { useToast } from "@/components/toast";
 
+const MODE_ICON: Record<Exclude<ScheduledRow["mode"], "IN_CLINIC">, string> = { VIDEO: "videocam", PHONE: "call" };
+
+/** How a booked visit came in, shown as a chip on the booked list. */
+const SOURCE_CHIP: Record<ScheduledRow["source"], { label: string; icon: string; tone: "info" | "neutral" }> = {
+  ONLINE: { label: "Booked by appointment link", icon: "link", tone: "info" },
+  PATIENT_PORTAL: { label: "Booked by patient portal", icon: "person", tone: "info" },
+  FRONT_DESK: { label: "Booked at front desk", icon: "storefront", tone: "neutral" },
+};
+
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const input =
   "rounded-sm border border-outline bg-surface px-gutter-md py-2 font-body text-body-md text-on-surface focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20";
@@ -238,8 +247,20 @@ export default function OutletQueue() {
                     <p className="font-body text-body-sm text-on-surface-variant">
                       {[v.doctorName, v.visitType].filter(Boolean).join(" · ")}
                       {v.status === "PENDING_APPROVAL" ? " · Awaiting approval" : ""}
-                      {!v.patientId ? " · Online booking, no patient yet" : ""}
+                      {!v.patientId ? " · Patient not linked yet" : ""}
                     </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      <Badge tone={SOURCE_CHIP[v.source].tone}>
+                        <Icon name={SOURCE_CHIP[v.source].icon} className="mr-1 text-title-md" />
+                        {SOURCE_CHIP[v.source].label}
+                      </Badge>
+                      {v.mode !== "IN_CLINIC" && (
+                        <Badge tone="neutral">
+                          <Icon name={MODE_ICON[v.mode]} className="mr-1 text-title-md" />
+                          {v.mode === "VIDEO" ? "Video visit" : "Phone visit"}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                   {!isToday ? (
                     <p className="font-body text-body-sm text-on-surface-variant">Check in on the day</p>

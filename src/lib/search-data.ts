@@ -1,8 +1,8 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { canManageTeam } from "@/lib/staff-data";
 import { displayPhone } from "@/lib/phone";
-import { navFor, ROLE_LABELS } from "@/lib/workspace-types";
+import { ROLE_LABELS } from "@/lib/workspace-types";
+import { navFor } from "@/lib/permissions";
 import { formatClinicDate } from "@/lib/date-format";
 
 /**
@@ -32,11 +32,11 @@ const contains = (q: string) => ({ contains: q, mode: "insensitive" as const });
 const money = (amount: unknown, currency: string) =>
   Number(amount).toLocaleString("en-IN", { style: "currency", currency, maximumFractionDigits: 0 });
 
-export async function searchClinic(workspaceId: number, role: string, rawQuery: string): Promise<SearchResult[]> {
+export async function searchClinic(workspaceId: number, permissions: readonly string[], rawQuery: string): Promise<SearchResult[]> {
   const q = rawQuery.trim().replace(/\s+/g, " ").slice(0, MAX_QUERY);
   if (!q) return [];
 
-  const nav = navFor(role);
+  const nav = navFor(permissions);
   const allowed = (href: string) => nav.some((n) => href === n || href.startsWith(`${n}/`));
   // Phone numbers are stored as +countrycode digits, so a run of digits in the query is matched inside them.
   const digits = q.replace(/\D/g, "");
@@ -66,7 +66,7 @@ export async function searchClinic(workspaceId: number, role: string, rawQuery: 
           select: { id: true, number: true, total: true, currency: true, issuedAt: true, patient: { select: { fullName: true } } },
         })
       : [],
-    canManageTeam(role)
+    permissions.includes("team")
       ? db.membership.findMany({
           where: { workspaceId, status: "ACTIVE", profile: { fullName: contains(q) } },
           orderBy: { profile: { fullName: "asc" } },

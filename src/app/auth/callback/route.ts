@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
   const next = safe(searchParams.get("next"), defaultNext);
 
   if (audience === "patient") {
-    await ensureProfile(user.id, user.email ?? "", fullName);
+    await ensureProfile(user.id, user.email ?? null, fullName);
     return NextResponse.redirect(new URL(next, origin));
   }
 

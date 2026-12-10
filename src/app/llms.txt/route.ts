@@ -1,6 +1,6 @@
 import { faqs, features, specialties } from "@/components/landing/landing-data";
 import { PLANS, formatPrice } from "@/lib/plans";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, absoluteUrl } from "@/lib/site";
+import { PARENT_NAME, PARENT_URL, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, absoluteUrl } from "@/lib/site";
 
 /**
  * /llms.txt: a plain summary of the product for AI assistants and AI search (the llms.txt convention).
@@ -11,6 +11,8 @@ export function GET() {
     `# ${SITE_NAME}`,
     "",
     `> ${SITE_TAGLINE}. ${SITE_DESCRIPTION}`,
+    "",
+    `${SITE_NAME} is an initiative by ${PARENT_NAME} (${PARENT_URL}).`,
     "",
     "## What it does",
     ...features.map((f) => `- **${f.title}**: ${f.desc}`),

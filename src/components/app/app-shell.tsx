@@ -1,11 +1,12 @@
 "use client";
 
-import BrandMark from "@/components/brand/brand-mark";
+import BrandMark, { BRAND_WORDMARK } from "@/components/brand/brand-mark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Avatar, Icon } from "./ui";
 import ClockTimezone from "./clock-timezone";
+import RasimLabsCredit from "@/components/brand/rasim-labs-credit";
 import { SignOutButton } from "./account-menu";
 import OutletSwitcher from "./outlet-switcher";
 import GlobalSearch from "./global-search";
@@ -16,6 +17,7 @@ import { PageSkeleton, Skeleton, SkeletonNav } from "./skeleton";
 import { useDateFormatter, useWorkspace } from "./workspace-context";
 import { MOBILE_NAV_HREFS } from "@/lib/workspace-types";
 import OfflineBanner from "./offline-banner";
+import { COMMUNITY_LAUNCHED } from "@/lib/feature-flags";
 import HelpMenu from "./help-menu";
 
 type NavItem = { href: string; label: string; icon: string; soon?: boolean };
@@ -25,6 +27,7 @@ const nav: NavItem[] = [
   { href: "/queue", label: "Queue", icon: "confirmation_number" },
   { href: "/appointments", label: "Appointments", icon: "calendar_month" },
   { href: "/patients", label: "Patients", icon: "group" },
+  ...(COMMUNITY_LAUNCHED ? [{ href: "/community", label: "Community", icon: "forum" }] : []),
   { href: "/billing", label: "Billing", icon: "receipt_long" },
   { href: "/reports", label: "Reports", icon: "bar_chart" },
   { href: "/staff", label: "Staff", icon: "badge" },
@@ -81,7 +84,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <div className="flex h-full flex-col gap-gutter-lg">
       <Link href="/dashboard" className="flex items-center gap-gutter-sm px-gutter-md pt-gutter-sm">
         <BrandMark size={32} />
-        <span className="whitespace-nowrap font-headline text-title-md text-on-surface">SWWASTH OS</span>
+        <span className="whitespace-nowrap font-headline text-title-md text-on-surface">{BRAND_WORDMARK}</span>
       </Link>
 
       {ready ? (
@@ -135,7 +138,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <>
                 <p className="truncate font-label text-label-lg text-on-surface">{ready.profile.name}</p>
                 <p className="truncate font-body text-body-sm text-on-surface-variant">
-                  {`${ready.profile.roleLabel} · Workspace ${ready.workspace.id}`}
+                  {ready.profile.roleLabel}
                 </p>
               </>
             ) : (
@@ -148,6 +151,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <SignOutButton to="/login" />
         </div>
       </div>
+      <RasimLabsCredit />
     </div>
   );
 
@@ -215,7 +219,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main id="main" className="flex-1 px-gutter-md py-gutter-xl pb-28 md:px-page-margin lg:pb-gutter-xl">
+        {/* Right padding keeps page content clear of the fixed "Tools" tab on the right edge. */}
+        <main id="main" className="flex-1 px-gutter-md py-gutter-xl pb-28 pe-14 md:px-page-margin md:pe-16 lg:pb-gutter-xl">
           {/* Keyed by route so each page eases in when the person moves to it. */}
           <div key={pathname} className="page-enter mx-auto flex max-w-[1200px] min-w-0 flex-col gap-gutter-xl">
             {content}

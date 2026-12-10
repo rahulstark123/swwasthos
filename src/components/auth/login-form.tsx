@@ -5,7 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useState, type ChangeEvent, type FocusEvent, type FormEvent } from "react";
 import { signInAction } from "@/lib/auth/actions";
 import { emailError, signInPasswordError, validateSignIn, type FieldErrors } from "@/lib/auth/validation";
+import { DEFAULT_COUNTRY, phoneError } from "@/lib/phone";
 import { useToast } from "@/components/toast";
+import { PhoneField } from "@/components/onboarding/ui";
+import MethodToggle, { type AuthMethod } from "./method-toggle";
 import { AuthShell, FieldError, authSubmitButton, fieldLabel, inputClass, type AuthAudience } from "./auth-shell";
 import AuthTransition from "./auth-transition";
 import GoogleButton, { OrDivider } from "./google-button";
@@ -31,15 +34,19 @@ const URL_ERRORS: Record<string, string> = {
 
 export default function LoginForm({ initialAudience = "clinic", urlError = null }: { initialAudience?: AuthAudience; urlError?: string | null }) {
   const [audience, setAudience] = useState<AuthAudience>(initialAudience);
+  const [method, setMethod] = useState<AuthMethod>("email");
   const [showPassword, setShowPassword] = useState(false);
   const [capsOn, setCapsOn] = useState(false);
-  // Email is controlled so it survives a failed attempt. The password stays uncontrolled and is read from the form.
+  // Email and phone are controlled so they survive a failed attempt. The password stays uncontrolled and is read from the form.
   const [email, setEmail] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState<string>(DEFAULT_COUNTRY);
+  const [phoneNational, setPhoneNational] = useState("");
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
   const [state, formAction, pending] = useActionState(signInAction, null);
   const hydrated = useHydrated();
   const toast = useToast();
   const isClinic = audience === "clinic";
+  const usePhone = method === "phone";
 
   // A failed sign-in, and a failure sent back in the URL, are shown as toasts.
   useEffect(() => {
@@ -49,9 +56,10 @@ export default function LoginForm({ initialAudience = "clinic", urlError = null 
     if (urlError && URL_ERRORS[urlError]) toast.error(URL_ERRORS[urlError]);
   }, [urlError, toast]);
 
-  const errorFor = (key: "email" | "password") => clientErrors[key] ?? state?.fieldErrors?.[key];
+  const errorFor = (key: "email" | "password" | "phone") => clientErrors[key] ?? state?.fieldErrors?.[key];
   const emailMessage = errorFor("email");
   const passwordMessage = errorFor("password");
+  const phoneMessage = errorFor("phone");
 
   const onEmailChange = (e: ChangeEvent<HTMLInputElement>) => {
     setEmail(e.target.value);
@@ -60,6 +68,15 @@ export default function LoginForm({ initialAudience = "clinic", urlError = null 
   };
   const onEmailBlur = () => setClientErrors((prev) => ({ ...prev, email: emailError(email) }));
 
+  const onPhoneChange = (value: string) => {
+    setPhoneNational(value);
+    if (clientErrors.phone) setClientErrors((prev) => ({ ...prev, phone: phoneError(phoneCountry, value) }));
+  };
+  const onPhoneCountry = (code: string) => {
+    setPhoneCountry(code);
+    if (clientErrors.phone) setClientErrors((prev) => ({ ...prev, phone: phoneError(code, phoneNational) }));
+  };
+
   const onPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (clientErrors.password) setClientErrors((prev) => ({ ...prev, password: signInPasswordError(e.target.value) }));
   };
@@ -67,13 +84,20 @@ export default function LoginForm({ initialAudience = "clinic", urlError = null 
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     const data = new FormData(e.currentTarget);
-    const found = validateSignIn({ email: String(data.get("email") ?? ""), password: String(data.get("password") ?? "") });
+    const phoneProblem = usePhone ? phoneError(phoneCountry, phoneNational) : undefined;
+    const found = validateSignIn({
+      email: String(data.get("email") ?? ""),
+      password: String(data.get("password") ?? ""),
+      method: usePhone ? "phone" : "email",
+      phoneProblem,
+    });
     setClientErrors(found);
     const first = Object.keys(found)[0];
     if (first) {
       // Stop the submit and send focus to the first field that needs fixing.
       e.preventDefault();
-      (e.currentTarget.elements.namedItem(first) as HTMLInputElement | null)?.focus();
+      if (first === "phone") document.getElementById("login-phone")?.focus();
+      else (e.currentTarget.elements.namedItem(first) as HTMLInputElement | null)?.focus();
     }
   };
 
@@ -132,33 +156,60 @@ export default function LoginForm({ initialAudience = "clinic", urlError = null 
         </div>
       </fieldset>
 
-      <GoogleButton audience={audience} intent="signin" label="Sign in with Google" />
+      <div className="mb-gutter-lg">
+        <MethodToggle value={method} onChange={setMethod} label="Sign in with" />
+      </div>
 
-      <div className="my-gutter-lg"><OrDivider /></div>
+      {method === "email" && <GoogleButton audience={audience} intent="signin" label="Sign in with Google" />}
+
+      {method === "email" && (
+        <div className="my-gutter-lg">
+          <OrDivider />
+        </div>
+      )}
 
       <form action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-gutter-lg">
         <input type="hidden" name="audience" value={audience} />
+        <input type="hidden" name="method" value={usePhone ? "phone" : "email"} />
+        {usePhone && (
+          <>
+            <input type="hidden" name="phoneCountry" value={phoneCountry} />
+            <input type="hidden" name="phone" value={phoneNational} />
+          </>
+        )}
 
-        <div className="flex flex-col gap-1.5">
-          <label className={fieldLabel}>
-            {isClinic ? "Work email" : "Email"}
-            <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              inputMode="email"
-              spellCheck={false}
-              placeholder={isClinic ? "you@clinic.com" : "you@example.com"}
-              value={email}
-              onChange={onEmailChange}
-              onBlur={onEmailBlur}
-              aria-invalid={emailMessage ? true : undefined}
-              aria-describedby={emailMessage ? "login-email-error" : undefined}
-              className={inputClass(!!emailMessage)}
-            />
-          </label>
-          <FieldError id="login-email-error" message={emailMessage} />
-        </div>
+        {usePhone ? (
+          <PhoneField
+            id="login-phone"
+            label="Phone number"
+            country={phoneCountry}
+            national={phoneNational}
+            onCountry={onPhoneCountry}
+            onNational={onPhoneChange}
+            error={phoneMessage}
+          />
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <label className={fieldLabel}>
+              {isClinic ? "Work email" : "Email"}
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                inputMode="email"
+                spellCheck={false}
+                placeholder={isClinic ? "you@clinic.com" : "you@example.com"}
+                value={email}
+                onChange={onEmailChange}
+                onBlur={onEmailBlur}
+                aria-invalid={emailMessage ? true : undefined}
+                aria-describedby={emailMessage ? "login-email-error" : undefined}
+                className={inputClass(!!emailMessage)}
+              />
+            </label>
+            <FieldError id="login-email-error" message={emailMessage} />
+          </div>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <label className={fieldLabel}>

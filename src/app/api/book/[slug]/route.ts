@@ -31,6 +31,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     phoneCountry: text("phoneCountry"),
     note: text("note"),
     consent: body.consent === true,
+    portalCode: text("portalCode"),
   };
 
   // Signed-in patients are recognised so their visit is linked to their own record. Guests stay unlinked.

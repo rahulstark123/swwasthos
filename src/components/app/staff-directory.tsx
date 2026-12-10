@@ -4,14 +4,16 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Avatar, Badge, Card, CardHeader, Icon } from "./ui";
 import { Pagination, usePagination } from "./pagination";
 import { Skeleton, SkeletonStats, SkeletonTable } from "./skeleton";
-import { INVITABLE_ROLES, type StaffMemberRow, type StaffResponse, type StaffRole, type StaffStatus } from "@/lib/staff-types";
+import { INVITABLE_ROLES, type CustomRoleRow, type StaffMemberRow, type StaffResponse, type StaffRole, type StaffStatus } from "@/lib/staff-types";
+import { presetFor, type BasicRolePresets, type Permission } from "@/lib/permissions";
+import { AccessFields, RolesPanel } from "./staff-access";
 import { ROLE_LABELS } from "@/lib/workspace-types";
 import { useApi } from "@/lib/use-api";
 import { PhoneField } from "@/components/onboarding/ui";
 import { passwordRules } from "@/lib/auth/validation";
 import { suggestPassword, validateNewStaff, validateStaffDetails, type NewStaffInput, type StaffDetailsInput } from "@/lib/staff-form";
 import { splitPhone } from "@/lib/phone";
-import { useDateFormatter } from "./workspace-context";
+import { useDateFormatter, useWorkspace } from "./workspace-context";
 import { useToast } from "@/components/toast";
 
 const statusBadge: Record<StaffStatus, { tone: "success" | "warning" | "neutral"; label: string }> = {
@@ -29,6 +31,9 @@ const labelClass = "flex flex-col gap-1 font-label text-label-lg text-on-surface
  * administrators can invite people and activate or deactivate team members. Everyone else gets a message
  * instead of the list.
  */
+/** The built-in starting access, used until the clinic has saved its own. */
+const BUILTIN_BASIC_ROLES: BasicRolePresets = { DOCTOR: presetFor("DOCTOR"), RECEPTIONIST: presetFor("RECEPTIONIST") };
+
 export default function StaffDirectory() {
   const { data: fetched, error, loading, reload } = useApi<StaffResponse>("/api/staff");
   const fmtDate = useDateFormatter();
@@ -40,6 +45,11 @@ export default function StaffDirectory() {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [editing, setEditing] = useState<StaffMemberRow | null>(null);
   const [removing, setRemoving] = useState<StaffMemberRow | null>(null);
+  const [view, setView] = useState<"team" | "roles">("team");
+  const { load: workspaceLoad } = useWorkspace();
+  const me = workspaceLoad.status === "ready" ? workspaceLoad.data.profile : null;
+  const isOwner = me?.role === "OWNER";
+  const viewerPermissions: Permission[] = (me?.permissions ?? []) as Permission[];
 
   // Nothing to show yet: skeletons. Otherwise the list (kept on screen while it refreshes) or the error.
   const current = loading ? null : { data: fetched ?? null, error: fetched ? null : error };
@@ -116,6 +126,37 @@ export default function StaffDirectory() {
 
   return (
     <div className="flex flex-col gap-gutter-lg">
+      {data?.canManage && (
+        <div role="tablist" aria-label="Team sections" className="flex flex-wrap gap-gutter-sm">
+          {(["team", "roles"] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={view === key}
+              onClick={() => setView(key)}
+              className={`rounded-full px-gutter-md py-1.5 font-label text-label-lg transition-colors duration-state-change ${
+                view === key ? "bg-primary text-on-primary" : "border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              {key === "team" ? "Team" : "Roles and permissions"}
+            </button>
+          ))}
+        </div>
+      )}
+      {view === "roles" && data?.canManage ? (
+        <RolesPanel
+          customRoles={data.customRoles}
+          basicRoles={data.basicRoles}
+          members={members}
+          viewerPermissions={viewerPermissions}
+          onChanged={(message) => {
+            toast.success(message);
+            void reload();
+          }}
+        />
+      ) : (
+      <>
       <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-3">
         {[
           { label: "Active staff", value: activeCount, icon: "group" },
@@ -200,6 +241,7 @@ export default function StaffDirectory() {
                       {p.speciality ?? p.department ?? (p.branches[0] ?? "")}
                     </span>
                     <Badge tone="info">{p.roleLabel}</Badge>
+                    {p.customRoleName && <Badge tone="neutral">Custom: {p.customRoleName}</Badge>}
                     <Badge tone={s.tone}>{s.label}</Badge>
                     <span className="font-body text-body-sm text-on-surface-variant">Joined {fmtDate(new Date(p.joinedAt))}</span>
                     {p.canChange && p.status !== "INVITED" && (
@@ -293,6 +335,10 @@ export default function StaffDirectory() {
 
       {inviteOpen && (
         <AddStaffDialog
+          customRoles={data?.customRoles ?? []}
+          basicRoles={(data?.basicRoles as BasicRolePresets | undefined) ?? BUILTIN_BASIC_ROLES}
+          isOwner={isOwner}
+          viewerPermissions={viewerPermissions}
           onClose={() => setInviteOpen(false)}
           onAdded={(message) => {
             toast.success(message);
@@ -304,6 +350,10 @@ export default function StaffDirectory() {
       {editing && (
         <EditStaffDialog
           member={editing}
+          customRoles={data?.customRoles ?? []}
+          basicRoles={(data?.basicRoles as BasicRolePresets | undefined) ?? BUILTIN_BASIC_ROLES}
+          isOwner={isOwner}
+          viewerPermissions={viewerPermissions}
           onClose={() => setEditing(null)}
           onSaved={(message) => {
             setEditing(null);
@@ -324,15 +374,104 @@ export default function StaffDirectory() {
           }}
         />
       )}
+      </>
+      )}
+    </div>
+  );
+}
+
+/** Whether two permission lists hold the same permissions. */
+function sameAccess(a: readonly string[], b: readonly string[]) {
+  return a.length === b.length && a.every((p) => b.includes(p));
+}
+
+/**
+ * The access picker for one person: a standard starting point, a custom role, or permissions set by hand. Picking a
+ * custom role copies its permissions; changing a box means the person has custom permissions instead.
+ */
+function AccessPicker({
+  role,
+  customRoleId,
+  permissions,
+  customRoles,
+  basicRoles,
+  viewerPermissions,
+  locked,
+  idPrefix,
+  onCustomRole,
+  onPermissions,
+}: {
+  role: string;
+  customRoleId: string | null;
+  permissions: readonly string[];
+  customRoles: CustomRoleRow[];
+  basicRoles: BasicRolePresets;
+  viewerPermissions: readonly string[];
+  locked: boolean;
+  idPrefix: string;
+  onCustomRole: (id: string | null, permissions: Permission[]) => void;
+  onPermissions: (next: Permission[]) => void;
+}) {
+  const standard = presetFor(role, basicRoles);
+  const handChosen = customRoleId === null && !sameAccess(permissions, standard);
+  const value = customRoleId ?? (handChosen ? "__custom" : "");
+  return (
+    <div className="flex flex-col gap-gutter-md">
+      {!locked && (
+        <label className={labelClass}>
+          Access
+          <select
+            id={`${idPrefix}-access`}
+            value={value}
+            onChange={(e) => {
+              const picked = e.target.value;
+              if (picked === "__custom") return;
+              if (picked === "") {
+                onCustomRole(null, standard);
+                return;
+              }
+              const custom = customRoles.find((c) => c.id === picked);
+              if (custom) onCustomRole(custom.id, custom.permissions as Permission[]);
+            }}
+            className={inputClass}
+          >
+            <option value="">Standard for {ROLE_LABELS[role] ?? role}</option>
+            {customRoles.map((c) => (
+              <option key={c.id} value={c.id}>
+                Custom: {c.name}
+              </option>
+            ))}
+            {handChosen && <option value="__custom">Custom permissions</option>}
+          </select>
+          <span className="font-body text-body-sm font-normal text-on-surface-variant">
+            Standard gives the starting permissions for this role. Change a box below to set permissions by hand.
+          </span>
+        </label>
+      )}
+      <AccessFields idPrefix={`${idPrefix}-perm`} value={permissions} onChange={onPermissions} locked={locked} allowed={viewerPermissions} />
     </div>
   );
 }
 
 /**
- * Adds a team member with their own login: name, email, phone (required), role and a first password.
+ * Adds a team member with their own login: name, email, phone (required), role, access and a first password.
  * After saving, the login details are shown once so the owner can pass them on privately.
  */
-function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (message: string) => void }) {
+function AddStaffDialog({
+  basicRoles,
+  onClose,
+  onAdded,
+  customRoles,
+  isOwner,
+  viewerPermissions,
+}: {
+  onClose: () => void;
+  onAdded: (message: string) => void;
+  customRoles: CustomRoleRow[];
+  basicRoles: BasicRolePresets;
+  isOwner: boolean;
+  viewerPermissions: readonly string[];
+}) {
   const [form, setForm] = useState<NewStaffInput>({
     fullName: "",
     email: "",
@@ -342,6 +481,8 @@ function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
     role: "RECEPTIONIST",
     speciality: "",
     department: "",
+    customRoleId: null,
+    permissions: presetFor("RECEPTIONIST", basicRoles),
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -356,6 +497,21 @@ function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
       if (!e[key]) return e;
       const next = { ...e };
       delete next[key];
+      return next;
+    });
+  };
+
+  // Changing the role moves to that role's starting permissions, unless a custom role is chosen.
+  const chooseRole = (role: string) => {
+    setForm((f) => ({
+      ...f,
+      role,
+      customRoleId: role === "ADMIN" ? null : f.customRoleId,
+      permissions: role === "ADMIN" || !f.customRoleId ? presetFor(role, basicRoles) : f.permissions,
+    }));
+    setErrors((e) => {
+      const next = { ...e };
+      delete next.role;
       return next;
     });
   };
@@ -402,6 +558,9 @@ function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
   const err = (key: keyof NewStaffInput) =>
     errors[key] ? <span className="font-body text-body-sm font-normal text-error">{errors[key]}</span> : null;
 
+  const roleOptions = INVITABLE_ROLES.filter((r) => r !== "ADMIN" || isOwner);
+  const roleLocked = form.role === "ADMIN";
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="add-staff-title">
       <div className="saas-shadow flex max-h-[92vh] w-full max-w-lg flex-col overflow-y-auto rounded-xl border border-outline-variant bg-surface p-gutter-xl">
@@ -411,7 +570,7 @@ function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
               {created ? "Team member added" : "Add a team member"}
             </h2>
             <p className="mt-1 font-body text-body-sm text-on-surface-variant">
-              {created ? "They can sign in straight away." : "They get their own login, and see only what their role allows."}
+              {created ? "They can sign in straight away." : "They get their own login, and see only what their access allows."}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="inline-flex h-9 w-9 items-center justify-center rounded-sm bg-surface-container-low text-on-surface hover:bg-surface-container">
@@ -473,8 +632,8 @@ function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
             />
             <label className={labelClass}>
               Role
-              <select value={form.role} onChange={(e) => set("role", e.target.value)} className={inputClass}>
-                {INVITABLE_ROLES.map((r) => (
+              <select value={form.role} onChange={(e) => chooseRole(e.target.value)} className={inputClass}>
+                {roleOptions.map((r) => (
                   <option key={r} value={r}>
                     {ROLE_LABELS[r]}
                   </option>
@@ -482,6 +641,20 @@ function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
               </select>
               {err("role")}
             </label>
+            <AccessPicker
+              idPrefix="add-staff"
+              role={form.role}
+              customRoleId={form.customRoleId}
+              permissions={form.permissions}
+              customRoles={customRoles}
+              basicRoles={basicRoles}
+              viewerPermissions={viewerPermissions}
+              locked={roleLocked}
+              onCustomRole={(id, perms) => setForm((f) => ({ ...f, customRoleId: id, permissions: perms }))}
+              onPermissions={(next) => setForm((f) => ({ ...f, customRoleId: null, permissions: next }))}
+            />
+            {err("permissions")}
+            {err("customRoleId")}
             {form.role === "DOCTOR" ? (
               <label className={labelClass}>
                 Speciality
@@ -553,12 +726,30 @@ function AddStaffDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
 const NETWORK_ERROR = "Oops, looks like your internet is not working. Check the connection and try again.";
 
 /**
- * Changes a team member's name, phone, role, department or speciality. Their email is their sign-in, and the
- * password is theirs to change, so neither is offered here. The owner's role cannot be changed.
+ * Changes a team member's name, phone, role, department, speciality and access. Their email is their sign-in, and the
+ * password is theirs to change, so neither is offered here. The owner's role cannot be changed, and only the owner
+ * can change an administrator. Owners and administrators always keep every permission.
  */
-function EditStaffDialog({ member, onClose, onSaved }: { member: StaffMemberRow; onClose: () => void; onSaved: (message: string) => void }) {
+function EditStaffDialog({
+  basicRoles,
+  member,
+  onClose,
+  onSaved,
+  customRoles,
+  isOwner,
+  viewerPermissions,
+}: {
+  member: StaffMemberRow;
+  onClose: () => void;
+  onSaved: (message: string) => void;
+  customRoles: CustomRoleRow[];
+  basicRoles: BasicRolePresets;
+  isOwner: boolean;
+  viewerPermissions: readonly string[];
+}) {
   const phone = splitPhone(member.phone);
   const roleLocked = member.role === "OWNER";
+  const adminFixed = member.role === "ADMIN" && !isOwner;
   const [form, setForm] = useState<StaffDetailsInput>({
     fullName: member.name,
     phoneCountry: phone.country,
@@ -566,6 +757,8 @@ function EditStaffDialog({ member, onClose, onSaved }: { member: StaffMemberRow;
     role: member.role,
     speciality: member.speciality ?? "",
     department: member.department ?? "",
+    customRoleId: member.customRoleId,
+    permissions: member.permissions,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -579,6 +772,16 @@ function EditStaffDialog({ member, onClose, onSaved }: { member: StaffMemberRow;
       delete next[key];
       return next;
     });
+  };
+
+  // Changing the role moves to that role's starting permissions, unless a custom role is in use.
+  const chooseRole = (role: string) => {
+    setForm((f) => ({
+      ...f,
+      role,
+      customRoleId: role === "ADMIN" ? null : f.customRoleId,
+      permissions: role === "ADMIN" || !f.customRoleId ? presetFor(role, basicRoles) : f.permissions,
+    }));
   };
 
   const submit = async (e: FormEvent) => {
@@ -610,6 +813,10 @@ function EditStaffDialog({ member, onClose, onSaved }: { member: StaffMemberRow;
 
   const err = (key: keyof StaffDetailsInput) =>
     errors[key] ? <span className="font-body text-body-sm font-normal text-error">{errors[key]}</span> : null;
+
+  const roleOptions = INVITABLE_ROLES.filter((r) => r !== "ADMIN" || isOwner);
+  // Owners and administrators keep every permission, so their boxes stay fixed while they hold the role.
+  const accessLocked = roleLocked || form.role === "ADMIN" || adminFixed;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="edit-staff-title">
@@ -649,21 +856,42 @@ function EditStaffDialog({ member, onClose, onSaved }: { member: StaffMemberRow;
           />
           <label className={labelClass}>
             Role
-            {roleLocked ? (
-              <select value="OWNER" disabled className={inputClass}>
-                <option value="OWNER">{ROLE_LABELS.OWNER}</option>
+            {roleLocked || adminFixed ? (
+              <select value={member.role} disabled className={inputClass}>
+                <option value={member.role}>{ROLE_LABELS[member.role]}</option>
               </select>
             ) : (
-              <select value={form.role} onChange={(e) => set("role", e.target.value)} className={inputClass}>
-                {INVITABLE_ROLES.map((r) => (
+              <select value={form.role} onChange={(e) => chooseRole(e.target.value)} className={inputClass}>
+                {roleOptions.map((r) => (
                   <option key={r} value={r}>
                     {ROLE_LABELS[r]}
                   </option>
                 ))}
               </select>
             )}
+            {adminFixed && <span className="font-body text-body-sm font-normal text-on-surface-variant">Only the clinic owner can change an administrator.</span>}
             {err("role")}
           </label>
+          {roleLocked ? (
+            <p className="rounded-sm bg-surface-container-low px-gutter-md py-2 font-body text-body-sm text-on-surface-variant">
+              The clinic owner has every permission, and it cannot be reduced.
+            </p>
+          ) : (
+            <AccessPicker
+              idPrefix="edit-staff"
+              role={form.role}
+              customRoleId={form.customRoleId}
+              permissions={form.permissions}
+              customRoles={customRoles}
+              basicRoles={basicRoles}
+              viewerPermissions={viewerPermissions}
+              locked={accessLocked}
+              onCustomRole={(id, perms) => setForm((f) => ({ ...f, customRoleId: id, permissions: perms }))}
+              onPermissions={(next) => setForm((f) => ({ ...f, customRoleId: null, permissions: next }))}
+            />
+          )}
+          {err("permissions")}
+          {err("customRoleId")}
           {form.role === "DOCTOR" && !roleLocked ? (
             <label className={labelClass}>
               Speciality

@@ -1,36 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Badge, Card, CardHeader, Icon } from "../ui";
 import { Skeleton } from "../skeleton";
 import { useCurrentOutlet } from "../outlet-switcher";
 import { useDateFormat, useDateFormatter } from "../workspace-context";
 import { formatMoney } from "@/lib/money";
 import type { PaymentView } from "@/lib/appointment-payment-view";
-import { ModeBadge, modeMeta, sourceLabel, statusMeta } from "@/components/booking/booking-ui";
-import {
-  addDaysISO,
-  bookingTypes,
-  dayLabelLong,
-  doctorName,
-  formatTime12,
-  locationName,
-  locationsFor,
-  MOCK_NOW,
-  ONLINE,
-  slotsFor,
-  weekdayOf,
-  type Booking,
-  type BookingStatus,
-  type VisitMode,
-} from "@/lib/booking-data";
-import { OFFLINE_MESSAGE, useApi } from "@/lib/use-api";
+import { ModeBadge, sourceLabel, statusMeta } from "@/components/booking/booking-ui";
+import { addDaysISO, dayLabelLong, formatTime12, ONLINE, weekdayOf, type Booking, type BookingStatus, type VisitMode } from "@/lib/booking-data";
+import { invalidateApi, OFFLINE_MESSAGE, useApi } from "@/lib/use-api";
 import { useToast } from "@/components/toast";
-
-const input =
-  "w-full rounded-sm border border-outline bg-surface px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20";
-const label = "flex flex-col gap-1 font-label text-label-lg text-on-surface";
+import NewBookingDialog from "./new-booking-dialog";
 
 /** One appointment as the calendar shows it. Comes from GET /api/appointments. */
 type CalendarAppointment = {
@@ -64,168 +46,6 @@ type CalendarData = {
 };
 
 const ENDPOINT = "/api/appointments";
-
-/** The shape the new-booking dialog uses to avoid times that are already taken. */
-const asBooking = (a: CalendarAppointment): Booking => ({
-  id: a.id,
-  date: a.date,
-  time: a.time,
-  durationMin: a.durationMin,
-  doctorId: a.doctorId,
-  locationId: a.locationId,
-  mode: a.mode,
-  typeId: "",
-  patientName: a.patientName,
-  patientEmail: a.patientEmail,
-  source: a.source,
-  status: a.status,
-});
-
-function NewBookingDialog({ doctorIds, taken, onClose, onBook }: { doctorIds: string[]; taken: Booking[]; onClose: () => void; onBook: (b: Booking) => void }) {
-  const types = bookingTypes.filter((t) => t.active && doctorIds.includes(t.doctorId));
-  const [typeId, setTypeId] = useState(types[0]?.id ?? "");
-  const type = types.find((t) => t.id === typeId);
-  const [mode, setMode] = useState<VisitMode>(type?.modes[0] ?? "in-clinic");
-  const locs = type ? locationsFor(type, mode) : [];
-  const [loc, setLoc] = useState(locs[0] ?? "");
-  const [date, setDate] = useState(MOCK_NOW.date);
-  const [time, setTime] = useState("");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-
-  const location = locs.includes(loc) ? loc : (locs[0] ?? "");
-  const slots = type && location ? slotsFor({ type, locationId: location, date, taken }) : [];
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!type || !time) return;
-    onBook({
-      id: `fd-${taken.length + 1}`,
-      date,
-      time,
-      durationMin: type.durationMin,
-      doctorId: type.doctorId,
-      locationId: location,
-      mode,
-      typeId: type.id,
-      patientName: name.trim(),
-      patientEmail: email.trim(),
-      source: "front-desk",
-      status: "confirmed",
-    });
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-on-surface/50 sm:items-center sm:p-gutter-md">
-      <div role="dialog" aria-modal="true" aria-labelledby="nb-title" className="saas-shadow max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-xl border border-outline-variant bg-surface p-gutter-xl sm:rounded-xl">
-        <div className="flex items-start justify-between gap-gutter-md">
-          <div>
-            <h2 id="nb-title" className="font-headline text-headline-md text-on-surface">New booking</h2>
-            <p className="mt-1 font-body text-body-sm text-on-surface-variant">For a patient booking by phone or at the front desk.</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="inline-flex h-9 w-9 items-center justify-center rounded-sm bg-surface-container-low text-on-surface hover:bg-surface-container">
-            <Icon name="close" className="text-title-md" />
-          </button>
-        </div>
-        <form onSubmit={submit} className="mt-gutter-lg flex flex-col gap-gutter-md">
-          <label className={label}>
-            Booking type
-            <select
-              value={typeId}
-              onChange={(e) => {
-                const t = types.find((x) => x.id === e.target.value);
-                setTypeId(e.target.value);
-                setMode(t?.modes[0] ?? "in-clinic");
-                setTime("");
-              }}
-              className={input}
-            >
-              {types.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} · {t.durationMin} min · {doctorName(t.doctorId)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {type && (
-            <fieldset className="flex flex-col gap-1">
-              <legend className="font-label text-label-lg text-on-surface">Mode</legend>
-              <div className="mt-1 flex flex-wrap gap-gutter-sm">
-                {type.modes.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    aria-pressed={mode === m}
-                    onClick={() => {
-                      setMode(m);
-                      setTime("");
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-gutter-md py-1.5 font-label text-label-lg ${mode === m ? "bg-primary text-on-primary" : "border border-outline-variant bg-surface text-on-surface-variant"}`}
-                  >
-                    <Icon name={modeMeta[m].icon} className="text-title-md" />
-                    {modeMeta[m].label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          )}
-          {mode === "in-clinic" && locs.length > 1 && (
-            <label className={label}>
-              Outlet
-              <select value={location} onChange={(e) => { setLoc(e.target.value); setTime(""); }} className={input}>
-                {locs.map((l) => (
-                  <option key={l} value={l}>
-                    {locationName(l)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className={label}>
-            Date
-            <input type="date" min={MOCK_NOW.date} value={date} onChange={(e) => { setDate(e.target.value); setTime(""); }} className={input} />
-          </label>
-          <div className="flex flex-col gap-1">
-            <span className="font-label text-label-lg text-on-surface">Time</span>
-            {slots.length === 0 ? (
-              <p className="rounded-sm bg-surface-container-low px-gutter-md py-2 font-body text-body-sm text-on-surface-variant">No free slots on this day. Try another date.</p>
-            ) : (
-              <div className="grid grid-cols-3 gap-gutter-sm sm:grid-cols-4">
-                {slots.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={time === s}
-                    onClick={() => setTime(s)}
-                    className={`rounded-sm py-2 font-label text-label-lg tabular-nums ${time === s ? "bg-primary text-on-primary" : "border border-outline-variant bg-surface text-on-surface hover:border-primary"}`}
-                  >
-                    {formatTime12(s)}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <label className={label}>
-            Patient name
-            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className={input} />
-          </label>
-          <label className={label}>
-            Patient email
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="For the confirmation (optional)" className={input} />
-          </label>
-          <div className="flex justify-end gap-gutter-sm">
-            <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
-              Cancel
-            </button>
-            <button type="submit" disabled={!time || !name.trim()} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
-              Book {time ? formatTime12(time) : "slot"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
 
 const PAYMENT_TONE = { awaiting: "neutral", "to-verify": "warning", paid: "success" } as const;
 const PAYMENT_LABEL = { awaiting: "Awaiting payment", "to-verify": "To check", paid: "Paid" } as const;
@@ -409,8 +229,7 @@ export default function CalendarTab() {
   const [doctorFilter, setDoctorFilter] = useState("all");
   const [dialog, setDialog] = useState(false);
   const toast = useToast();
-  // Bookings added from the New booking dialog, and status changes made on this screen.
-  const [added, setAdded] = useState<CalendarAppointment[]>([]);
+  // No-show marks made on this screen (not saved yet), so the row shows them until the page reloads.
   const [statusNow, setStatusNow] = useState<Record<string, BookingStatus>>({});
   const [deciding, setDeciding] = useState<string | null>(null);
   const [viewing, setViewing] = useState<CalendarAppointment | null>(null);
@@ -449,7 +268,7 @@ export default function CalendarTab() {
   const doctorId = doctorFilter === "all" || outletDoctors.some((d) => d.id === doctorFilter) ? doctorFilter : "all";
 
   // Every appointment in the shown week, with this screen's status changes applied.
-  const all = [...data.appointments, ...added]
+  const all = data.appointments
     .filter((b) => b.date >= data.from && b.date <= data.to)
     .map((b) => {
       const status = statusNow[b.id] ?? b.status;
@@ -472,6 +291,30 @@ export default function CalendarTab() {
   const setStatus = (id: string, status: BookingStatus, message: string) => {
     setStatusNow((s) => ({ ...s, [id]: status }));
     toast.success(message);
+  };
+
+  // Check in saves the visit to today's queue, the same as checking in from the queue screen.
+  const checkIn = async (b: CalendarAppointment) => {
+    setDeciding(b.id);
+    try {
+      const res = await fetch("/api/queue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "check-in", outletId: outlet.id, appointmentId: b.id, patientId: b.patientId }),
+        cache: "no-store",
+      });
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        toast.error(body?.error ?? "Could not check in. Try again.");
+        return;
+      }
+      invalidateApi(ENDPOINT);
+      toast.success(`${b.patientName} checked in and added to the queue.`);
+    } catch {
+      toast.error(OFFLINE_MESSAGE);
+    } finally {
+      setDeciding(null);
+    }
   };
 
   // Approve and Decline are saved on the server. A visit paid online can only be approved once its payment is received.
@@ -654,7 +497,7 @@ export default function CalendarTab() {
                     )}
                     {b.status === "confirmed" && b.date === data.today && (
                       <>
-                        <button type="button" onClick={() => setStatus(b.id, "checked-in", `${b.patientName} checked in${b.mode === "in-clinic" ? " and added to the queue" : ""}.`)} className="rounded-sm bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+                        <button type="button" disabled={deciding !== null} onClick={() => void checkIn(b)} className="rounded-sm bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
                           {b.mode === "in-clinic" ? "Check in" : "Start visit"}
                         </button>
                         <button type="button" onClick={() => setStatus(b.id, "no-show", `Marked ${b.patientName} as a no-show.`)} className="rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
@@ -683,37 +526,15 @@ export default function CalendarTab() {
 
       {dialog && (
         <NewBookingDialog
-          doctorIds={outlet.doctorIds}
-          taken={all.map(asBooking)}
+          outletId={outlet.id}
+          doctorIds={outletDoctors.map((d) => d.id)}
           onClose={() => setDialog(false)}
-          onBook={(b) => {
-            // Sample booking types only: this screen does not save new bookings yet.
-            setAdded((l) => [
-              ...l,
-              {
-                id: b.id,
-                date: b.date,
-                time: b.time,
-                durationMin: b.durationMin,
-                doctorId: b.doctorId,
-                doctorName: doctorName(b.doctorId),
-                locationId: b.locationId,
-                locationName: b.locationId === ONLINE ? "Online" : locationName(b.locationId),
-                mode: b.mode,
-                typeName: bookingTypes.find((t) => t.id === b.typeId)?.name ?? null,
-                patientId: null,
-                patientName: b.patientName,
-                patientPhone: "",
-                patientEmail: b.patientEmail,
-                source: b.source,
-                status: b.status,
-                note: null,
-                payment: null,
-              },
-            ]);
-            setPickedDay(b.date);
+          onBooked={(visit) => {
+            // Saved on the server; reload the calendar so the new visit comes from there.
+            invalidateApi(ENDPOINT);
+            setPickedDay(visit.date);
             setDialog(false);
-            toast.success(`Booked ${b.patientName} at ${formatTime12(b.time)} on ${dayLabelLong(b.date, dateFormat)}.`);
+            toast.success(`Booked ${visit.patientName} at ${formatTime12(visit.time)} on ${dayLabelLong(visit.date, dateFormat)}.`);
           }}
         />
       )}

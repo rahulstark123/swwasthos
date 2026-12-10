@@ -17,6 +17,13 @@ export type StaffMemberRow = {
   joinedAt: string; // ISO date
   isYou: boolean;
   canChange: boolean; // whether this person's status can be changed by the viewer
+  permissions: string[]; // what this person may do (catalog keys)
+  customRoleId: string | null;
+  customRoleName: string | null;
+  /** Owners and administrators hold every permission, so their access cannot be edited. */
+  accessLocked: boolean;
+  /** Whether the viewer may change this person's role, custom role and permissions. */
+  canEditAccess: boolean;
 };
 
 export type InvitationRow = {
@@ -29,10 +36,21 @@ export type InvitationRow = {
   expiresAt: string;
 };
 
+export type CustomRoleRow = {
+  id: string;
+  name: string;
+  description: string | null;
+  permissions: string[];
+  memberCount: number;
+};
+
 export type StaffResponse = {
   members: StaffMemberRow[];
   invitations: InvitationRow[];
-  canManage: boolean;
+  customRoles: CustomRoleRow[];
+  /** What the doctor and receptionist roles start with in this clinic. */
+  basicRoles: Record<"DOCTOR" | "RECEPTIONIST", string[]>;
+  canManage: boolean; // the viewer has the Team permission
 };
 
 /** Roles that can be given to someone new. Owners are created at sign-up, so they are not offered. */

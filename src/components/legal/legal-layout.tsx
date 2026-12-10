@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import BrandMark from "@/components/brand/brand-mark";
+import BrandMark, { BRAND_WORDMARK } from "@/components/brand/brand-mark";
 
 /**
  * Shared shell for public pages (About, Privacy, Terms). No app sidebar: these pages are read by
@@ -45,7 +45,7 @@ export function LegalLayout({
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-gutter-md px-gutter-md md:px-page-margin">
           <Link href="/" className="inline-flex items-center gap-gutter-sm rounded-sm">
             <BrandMark size={28} />
-            <span className="font-headline text-title-md tracking-tight text-on-surface">SWWASTH OS</span>
+            <span className="font-headline text-title-md tracking-tight text-on-surface">{BRAND_WORDMARK}</span>
           </Link>
           <nav aria-label="Site pages" className="flex items-center gap-gutter-md font-label text-label-lg">
             {publicPages.map((p) => (
@@ -100,7 +100,7 @@ export function LegalLayout({
         <div className="mx-auto flex max-w-[1200px] flex-col gap-gutter-md sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-gutter-sm">
             <BrandMark size={24} />
-            <span className="font-label text-label-lg text-on-surface">SWWASTH OS</span>
+            <span className="font-label text-label-lg text-on-surface">{BRAND_WORDMARK}</span>
           </div>
           <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-gutter-lg gap-y-2 font-label text-label-lg text-on-surface-variant">
             <Link href="/" className="hover:text-on-surface">Home</Link>

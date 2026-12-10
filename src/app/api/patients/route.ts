@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth/session";
+import { can, viewerFor } from "@/lib/staff-data";
 import { DEFAULT_PATIENT_PAGE_SIZE } from "@/lib/patient-types";
 import { listPatients } from "@/lib/patient-data";
 import { parseList, phoneToStore, validateRegisterPatient, type RegisterPatientInput } from "@/lib/patient-form";
 import { createPatient, findPatientByContact } from "@/lib/patient-write";
 import { patientRoom } from "@/lib/billing/capacity";
-import { workspaceIdForUser } from "@/lib/workspace";
 
 // Patient records are personal health data: never cached by browsers or proxies.
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -20,8 +20,10 @@ export async function GET(request: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
 
-  const workspaceId = await workspaceIdForUser(user.id);
-  if (workspaceId === null) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  const viewer = await viewerFor(user.id);
+  if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  if (!can(viewer, "patients")) return NextResponse.json({ error: "Your role cannot use patients." }, { status: 403, headers: NO_STORE });
+  const workspaceId = viewer.workspaceId;
 
   const params = request.nextUrl.searchParams;
   const q = (params.get("q") ?? "").slice(0, 100);
@@ -49,8 +51,10 @@ export async function POST(request: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Your session has ended. Sign in again." }, { status: 401, headers: NO_STORE });
 
-  const workspaceId = await workspaceIdForUser(user.id);
-  if (workspaceId === null) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  const viewer = await viewerFor(user.id);
+  if (!viewer) return NextResponse.json({ error: "No clinic is linked to this account." }, { status: 404, headers: NO_STORE });
+  if (!can(viewer, "patients")) return NextResponse.json({ error: "Your role cannot use patients." }, { status: 403, headers: NO_STORE });
+  const workspaceId = viewer.workspaceId;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body !== "object") {

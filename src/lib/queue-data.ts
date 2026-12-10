@@ -65,6 +65,22 @@ export function resolveQueueDate(timeZone: string, requested: string | null | un
   return { ok: true, date, today, maxDate };
 }
 
+/**
+ * Which visits belong in one outlet's booked list. In-clinic visits carry their outlet. Video and phone
+ * visits have no outlet, so they show at the outlet their booking type is linked to. A type linked to no
+ * outlet, or a visit with no type, shows at the clinic's first outlet only, so it is not listed twice.
+ */
+async function outletVisitsWhere(workspaceId: number, outletId: string): Promise<Prisma.AppointmentWhereInput> {
+  const first = await db.outlet.findFirst({ where: { workspaceId, archivedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true } });
+  const unassigned: Prisma.AppointmentWhereInput[] = first?.id === outletId ? [{ bookingTypeId: null }, { bookingType: { outlets: { none: {} } } }] : [];
+  return {
+    OR: [
+      { outletId },
+      { outletId: null, OR: [{ bookingType: { outlets: { some: { outletId } } } }, ...unassigned] },
+    ],
+  };
+}
+
 async function findOutlet(workspaceId: number, outletId: string) {
   if (!isUuid(outletId)) return null;
   return db.outlet.findFirst({ where: { id: outletId, workspaceId, archivedAt: null }, select: { id: true, name: true, branch: true } });
@@ -103,7 +119,7 @@ export async function getQueueView(workspaceId: number, outletId: string, reques
     db.appointment.findMany({
       where: {
         workspaceId,
-        outletId,
+        ...(await outletVisitsWhere(workspaceId, outlet.id)),
         startsAt: { gte: zonedToUtc(day.date, 0, timeZone), lt: zonedToUtc(addDays(day.date, 1), 0, timeZone) },
         status: { in: ["CONFIRMED", "PENDING_APPROVAL"] },
         queueEntry: { is: null },
@@ -147,6 +163,8 @@ export async function getQueueView(workspaceId: number, outletId: string, reques
     doctorName: nameOf(a.doctor),
     visitType: a.bookingType?.name ?? null,
     status: a.status === "PENDING_APPROVAL" ? "PENDING_APPROVAL" : "CONFIRMED",
+    source: a.source,
+    mode: a.mode,
   }));
 
   return {
@@ -224,7 +242,7 @@ export async function checkInVisit(
   if (!outlet) return { ok: false, status: 404, error: "That outlet could not be found." };
   if (!isUuid(input.appointmentId)) return { ok: false, status: 404, error: "That visit could not be found." };
   const visit = await db.appointment.findFirst({
-    where: { id: input.appointmentId, workspaceId, outletId: outlet.id },
+    where: { id: input.appointmentId, workspaceId, ...(await outletVisitsWhere(workspaceId, outlet.id)) },
     include: { queueEntry: { select: { id: true } }, bookingType: { select: { name: true } } },
   });
   if (!visit) return { ok: false, status: 404, error: "That visit could not be found." };
@@ -267,7 +285,8 @@ export async function checkInVisit(
           },
           select: { id: true, token: true },
         });
-        await tx.appointment.update({ where: { id: visit.id }, data: { status: "CHECKED_IN" } });
+        // A video or phone visit takes on this outlet once it is checked in here.
+        await tx.appointment.update({ where: { id: visit.id }, data: { status: "CHECKED_IN", ...(visit.outletId ? {} : { outletId: outlet.id }) } });
         return entry;
       });
       return { ok: true, id: created.id, token: created.token, serviceDate: today };

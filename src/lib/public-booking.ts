@@ -10,6 +10,8 @@ import { partsIn, zonedToUtc } from "@/lib/clinic-time";
 import { alertOnlineBooking } from "@/lib/notifications-data";
 import { razorpayStatus } from "@/lib/razorpay-account";
 import { hashPaymentToken, newPaymentToken, paymentHoldCutoff } from "@/lib/appointment-payments";
+import { NO_MATCH_MESSAGE, findPatientForBooking } from "@/lib/patient-match";
+import { addToCommunity } from "@/lib/community";
 
 /** How many days ahead the public page loads. A doctor's own rules can allow fewer. */
 const WINDOW_DAYS = 120;
@@ -192,6 +194,8 @@ export type PublicBookingInput = {
   phoneCountry: string;
   note: string;
   consent: boolean;
+  /** A returning patient's permanent portal code. It is checked again on the server before the visit is linked. */
+  portalCode?: string;
 };
 
 export type PublicBookingResult =
@@ -269,8 +273,15 @@ export async function bookPublicSlot(slug: string, input: PublicBookingInput, vi
   }
   // A visit paid online gets a token for the patient's browser; only its hash is saved.
   const paymentToken = online ? newPaymentToken() : null;
+  // A returning patient who gave their portal code is checked again here, and linked to that record.
+  let verifiedPatientId: string | null = null;
+  if (input.portalCode?.trim()) {
+    const match = await findPatientForBooking(workspace.id, input.portalCode);
+    if (!match) return { ok: false, status: 400, error: "Check the highlighted details.", fieldErrors: { portalCode: NO_MATCH_MESSAGE } };
+    verifiedPatientId = match.id;
+  }
   // A patient signed in to their own login books into their own record, so the visit shows in their portal.
-  const linkedPatientId = viewerProfileId ? await linkedPatientFor(viewerProfileId, workspace.id, email) : null;
+  const linkedPatientId = (viewerProfileId ? await linkedPatientFor(viewerProfileId, workspace.id, email) : null) ?? verifiedPatientId;
   const timeZone = workspace.timeZone;
   const booked = await db.$transaction(async (tx) => {
     const schedule = await loadSchedule(tx, {
@@ -324,6 +335,8 @@ export async function bookPublicSlot(slug: string, input: PublicBookingInput, vi
   });
 
   if (!booked.ok) return booked;
+  // A patient linked to their record is added to the clinic community. Guests with no record are not added.
+  if (linkedPatientId) await addToCommunity(workspace.id, linkedPatientId);
   await alertOnlineBooking({
     workspaceId: workspace.id,
     appointmentId: booked.id,

@@ -129,7 +129,7 @@ export function PhoneField({
   hint?: string;
 }) {
   const countrySelectClass =
-    "w-40 shrink-0 appearance-none rounded-sm border border-outline bg-surface px-gutter-sm py-3 font-body text-body-md text-on-surface focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20 sm:w-56";
+    "w-36 shrink-0 appearance-none truncate rounded-sm border border-outline bg-surface px-gutter-sm py-3 font-body text-body-md text-on-surface focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20 sm:w-44";
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className={fieldLabel}>

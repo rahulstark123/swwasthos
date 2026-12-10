@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth/session";
-import { viewerFor, canManageTeam } from "@/lib/staff-data";
+import { viewerFor, can } from "@/lib/staff-data";
 import { db } from "@/lib/db";
 import { clinicVisit, setPaymentVerdict } from "@/lib/appointment-payments";
 import { paymentView } from "@/lib/appointment-payment-view";
@@ -8,8 +8,8 @@ import { paymentView } from "@/lib/appointment-payment-view";
 const NO_STORE = { "Cache-Control": "no-store" };
 
 /**
- * Loads the signed-in clinic member and the visit's payment. The payment is checked by the owner or an
- * administrator, or by the doctor the visit is with. Returns an error response when the visit cannot be checked.
+ * Loads the signed-in clinic member and the visit's payment. The payment is checked by anyone with the
+ * Billing permission, or by the doctor the visit is with. Returns an error response when the visit cannot be checked.
  */
 async function clinicPaymentFor(id: string) {
   const user = await currentUser();
@@ -21,10 +21,10 @@ async function clinicPaymentFor(id: string) {
   if (!visit) return { error: NextResponse.json({ error: "This visit could not be found." }, { status: 404, headers: NO_STORE }) };
 
   const allowed =
-    canManageTeam(viewer.role) ||
+    can(viewer, "billing") ||
     (await db.doctorProfile.findFirst({ where: { id: visit.doctorId, membership: { id: viewer.id } }, select: { id: true } })) !== null;
   if (!allowed) {
-    return { error: NextResponse.json({ error: "Only the doctor for this visit, the owner or an administrator can check its payment." }, { status: 403, headers: NO_STORE }) };
+    return { error: NextResponse.json({ error: "Only the doctor for this visit, or someone with the Billing permission, can check its payment." }, { status: 403, headers: NO_STORE }) };
   }
   return { viewer, visit, profileId: viewer.profileId ?? user.id };
 }

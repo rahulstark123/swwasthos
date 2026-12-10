@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { createPatient, findPatientByContact, type PatientRef } from "@/lib/patient-write";
 import { patientRoom } from "@/lib/billing/capacity";
+import { addToCommunity } from "@/lib/community";
 
 export type BookingInput = {
   doctorId: string; // DoctorProfile id
@@ -112,5 +113,7 @@ export async function bookAppointment(workspaceId: number, input: BookingInput):
     select: { id: true },
   });
 
+  // A patient who books is added to the clinic community, so they receive its updates.
+  if (patient) await addToCommunity(workspaceId, patient.id);
   return { ok: true, appointmentId: appointment.id, patient };
 }

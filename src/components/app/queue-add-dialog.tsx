@@ -151,10 +151,10 @@ export default function QueueAddDialog({
           </div>
 
           <div className="flex shrink-0 justify-end gap-gutter-sm border-t border-outline-variant pt-gutter-md">
-            <button type="button" disabled={busy} onClick={onClose} className="rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={onClose} className="rounded-full border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
               Cancel
             </button>
-            <button type="submit" disabled={busy || !patient} className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+            <button type="submit" disabled={busy || !patient} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
               <Icon name={isWalkIn ? "add" : "check"} className="text-title-md" />
               {busy ? "Saving…" : isWalkIn ? "Add to queue" : "Check in"}
             </button>

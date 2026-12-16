@@ -32,11 +32,11 @@ export default function BrandCarousel({ slides, intervalMs = 6000 }: { slides: r
       className="flex w-full max-w-md flex-col gap-gutter-xl"
     >
       <div key={index} aria-live={paused ? "polite" : "off"} className="brand-slide flex flex-col gap-gutter-lg">
-        <p className="font-display text-headline-lg text-balance text-on-primary">{slide.headline}</p>
-        <ul className="flex flex-col gap-gutter-md font-body text-body-md text-soft-mint">
+        <p className="text-balance font-display text-5xl font-light leading-[1.08] tracking-[-0.02em] text-white">{slide.headline}</p>
+        <ul className="flex flex-col gap-gutter-md font-body text-body-md text-white/80">
           {slide.points.map((p) => (
             <li key={p} className="flex items-center gap-gutter-sm">
-              <span className="material-symbols-outlined text-title-md text-soft-mint" aria-hidden="true">
+              <span className="material-symbols-outlined text-title-md text-sand-300" aria-hidden="true">
                 check_circle
               </span>
               {p}
@@ -53,7 +53,7 @@ export default function BrandCarousel({ slides, intervalMs = 6000 }: { slides: r
             onClick={() => setIndex(i)}
             aria-label={`Show highlight ${i + 1} of ${slides.length}`}
             aria-current={i === index ? "true" : undefined}
-            className={`h-1.5 rounded-full transition-all duration-500 ${i === index ? "w-8 bg-soft-mint" : "w-3 bg-on-primary/30 hover:bg-on-primary/60"}`}
+            className={`h-1.5 rounded-full transition-all duration-500 ${i === index ? "w-8 bg-sand-300" : "w-3 bg-white/30 hover:bg-white/60"}`}
           />
         ))}
       </div>

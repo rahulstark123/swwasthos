@@ -263,7 +263,7 @@ export default function PlanSettings() {
                 ) : isFree ? (
                   <p className="py-2 text-center font-body text-body-sm text-on-surface-variant">Included after the free trial</p>
                 ) : allowed?.ok ? (
-                  <button type="button" onClick={() => setConfirm(p.key)} className="rounded-sm bg-primary py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+                  <button type="button" onClick={() => setConfirm(p.key)} className="rounded-full bg-primary py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
                     {current ? `Upgrade to ${p.name}` : `Choose ${p.name}`}
                   </button>
                 ) : (
@@ -388,10 +388,10 @@ export default function PlanSettings() {
               </p>
             )}
             <div className="mt-gutter-lg flex justify-end gap-gutter-sm">
-              <button type="button" disabled={paying} onClick={() => setConfirm(null)} className="rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
+              <button type="button" disabled={paying} onClick={() => setConfirm(null)} className="rounded-full border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
                 Not now
               </button>
-              <button type="button" disabled={paying || !decision?.ok} onClick={pay} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+              <button type="button" disabled={paying || !decision?.ok} onClick={pay} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
                 {paying ? "Opening payment…" : `Pay ${formatPrice(cycle === "ANNUAL" ? target.annual * 12 : target.monthly)}`}
               </button>
             </div>

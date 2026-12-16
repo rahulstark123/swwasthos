@@ -5,7 +5,7 @@ import LoginForm, { LoginFromQuery } from "@/components/auth/login-form";
 export const metadata = pageMeta({
   title: "Sign in",
   description:
-    "Sign in to Swwasth OS to manage your clinic's OPD queue, appointments, prescriptions and billing, or to see your own health records as a patient.",
+    "Sign in to Health by Rasim Labs to manage your clinic's OPD queue, appointments, prescriptions and billing, or to see your own health records as a patient.",
   path: "/login",
 });
 

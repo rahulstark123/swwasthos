@@ -226,7 +226,7 @@ export function DocumentsTab({ patient }: { patient: Patient }) {
                   {d.kind} · {fmtDate(d.date)} · {d.size}
                 </p>
               </div>
-              <button type="button" disabled title="Opens once storage is connected" className="rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface disabled:opacity-50">
+              <button type="button" disabled title="Opens once storage is connected" className="rounded-full border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface disabled:opacity-50">
                 View
               </button>
             </li>

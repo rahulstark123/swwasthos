@@ -212,7 +212,7 @@ function NewTicketForm({ defaultName, onCreated, onCancel }: { defaultName: stri
           <button
             type="submit"
             disabled={sending}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
           >
             <Icon name="send" className="text-title-md" />
             {sending ? "Sending…" : "Send ticket"}
@@ -323,7 +323,7 @@ function TicketThread({ ticket, onBack }: { ticket: TicketDetail; onBack: () => 
               <button
                 type="submit"
                 disabled={sending || !text.trim()}
-                className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
               >
                 <Icon name="send" className="text-title-md" />
                 {sending ? "Sending…" : "Send reply"}
@@ -337,7 +337,7 @@ function TicketThread({ ticket, onBack }: { ticket: TicketDetail; onBack: () => 
               type="button"
               disabled={changing}
               onClick={() => setStatus("OPEN")}
-              className="rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+              className="rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
             >
               Reopen ticket
             </button>
@@ -435,7 +435,7 @@ export default function SupportView() {
               <button
                 type="button"
                 onClick={() => go("new")}
-                className="inline-flex items-center gap-2 rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover"
+                className="inline-flex items-center gap-2 rounded-full bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover"
               >
                 <Icon name="add" className="text-title-md" />
                 Add ticket

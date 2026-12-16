@@ -90,7 +90,7 @@ export default function HelpMenu() {
         aria-controls={panelId}
         aria-label="Help and more"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-outline-variant bg-surface px-gutter-sm font-label text-label-lg text-on-surface-variant hover:border-outline hover:bg-surface-container-low hover:text-on-surface md:px-gutter-md"
+        className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-outline-variant bg-surface px-gutter-sm font-label text-label-lg text-on-surface-variant hover:border-outline hover:bg-surface-container-low hover:text-on-surface md:px-gutter-md"
       >
         <Icon name="help" className="text-title-md" />
         <span className="hidden xl:inline">Help &amp; more</span>

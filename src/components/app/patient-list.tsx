@@ -117,7 +117,7 @@ export default function PatientList({ refreshKey = 0 }: { refreshKey?: number })
           <button
             type="button"
             onClick={() => void reload()}
-            className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover"
+            className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover"
           >
             Try again
           </button>

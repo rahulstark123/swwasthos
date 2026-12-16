@@ -36,7 +36,7 @@ export default function DashboardView() {
             : `${outlet.branch}: loading today's numbers.`
         }
         actions={
-          <Link href="/queue" className="inline-flex items-center gap-2 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+          <Link href="/queue" className="inline-flex items-center gap-2 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
             <Icon name="confirmation_number" className="text-title-md" />
             Open live queue
           </Link>

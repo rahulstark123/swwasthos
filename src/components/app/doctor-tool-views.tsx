@@ -300,7 +300,7 @@ function ConvertTool() {
       <button
         type="button"
         onClick={() => setReverse((r) => !r)}
-        className="inline-flex w-fit items-center gap-2 rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+        className="inline-flex w-fit items-center gap-2 rounded-full border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
       >
         <Icon name="swap_horiz" className="text-title-md" />
         Convert {toUnit} to {fromUnit}

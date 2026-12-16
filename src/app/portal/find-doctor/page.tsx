@@ -49,7 +49,7 @@ export default async function FindDoctorPage({ searchParams }: { searchParams: P
                   </p>
                   <Link
                     href={href}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
                   >
                     <Icon name="calendar_add_on" className="text-title-md" />
                     Book

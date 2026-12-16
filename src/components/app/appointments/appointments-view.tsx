@@ -100,11 +100,11 @@ function ShareCard() {
               <Icon name={copied ? "check" : "link"} className="text-title-md" />
               {copied ? "Copied" : "Copy link"}
             </button>
-            <button type="button" onClick={share} className="inline-flex items-center gap-1.5 rounded-sm border border-emerald px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+            <button type="button" onClick={share} className="inline-flex items-center gap-1.5 rounded-full border border-emerald px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
               <Icon name="share" className="text-title-md" />
               Share
             </button>
-            <Link href={path} target="_blank" className="inline-flex items-center gap-1.5 rounded-sm border border-emerald px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+            <Link href={path} target="_blank" className="inline-flex items-center gap-1.5 rounded-full border border-emerald px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
               <Icon name="open_in_new" className="text-title-md" />
               Open
             </Link>

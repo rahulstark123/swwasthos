@@ -111,7 +111,7 @@ export default function IntegrationSettings({ result }: { result: string | null 
                       type="button"
                       disabled={busy !== null}
                       onClick={() => disconnect(key, name)}
-                      className="rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+                      className="rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
                     >
                       {busy === key ? "Disconnecting…" : "Disconnect"}
                     </button>
@@ -119,7 +119,7 @@ export default function IntegrationSettings({ result }: { result: string | null 
                     // A full page visit, not client navigation: the browser must follow the redirect to the provider.
                     <a
                       href={`/api/integrations/${key}/start`}
-                      className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover"
                     >
                       <Icon name="link" className="text-title-md" />
                       Connect

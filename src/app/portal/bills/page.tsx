@@ -37,7 +37,7 @@ export default async function PortalBillsPage() {
                 type="button"
                 disabled
                 title="Online payment is not available yet"
-                className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary disabled:opacity-50"
+                className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary disabled:opacity-50"
               >
                 <Icon name="payments" className="text-title-md" />
                 Pay online
@@ -77,7 +77,7 @@ export default async function PortalBillsPage() {
                         type="button"
                         disabled
                         title="Receipts are not available yet"
-                        className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface disabled:opacity-50"
                       >
                         <Icon name="download" className="text-title-md" />
                         Receipt

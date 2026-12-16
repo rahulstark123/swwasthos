@@ -60,7 +60,7 @@ export default async function ClinicPage({ params }: { params: Promise<{ id: str
         <Panel title="Subscription">
           <div className="flex flex-col gap-gutter-md p-gutter-lg">
             <div className="flex flex-wrap items-center gap-gutter-sm">
-              <span className="font-headline text-title-md text-on-surface">{sub ? PLAN_LABEL[sub.plan] : "No subscription"}</span>
+              <span className="font-title text-title-md text-on-surface">{sub ? PLAN_LABEL[sub.plan] : "No subscription"}</span>
               {sub ? <StatusBadge value={sub.status} /> : null}
               {sub?.cancelAtPeriodEnd ? <span className="font-label text-label-md text-warning">Cancels at period end</span> : null}
             </div>

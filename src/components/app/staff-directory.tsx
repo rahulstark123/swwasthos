@@ -112,7 +112,7 @@ export default function StaffDirectory() {
         <p className="font-title text-title-md text-on-surface">We could not load the team.</p>
         <p className="font-body text-body-md text-on-surface-variant">{current.error}</p>
         {current.error.startsWith("Only") ? null : (
-          <button type="button" onClick={() => void reload()} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+          <button type="button" onClick={() => void reload()} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
             Try again
           </button>
         )}
@@ -180,7 +180,7 @@ export default function StaffDirectory() {
           title="Team members"
           action={
             data?.canManage ? (
-              <button type="button" onClick={() => setInviteOpen(true)} className="inline-flex items-center gap-2 rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+              <button type="button" onClick={() => setInviteOpen(true)} className="inline-flex items-center gap-2 rounded-full bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
                 <Icon name="person_add" className="text-title-md" />
                 Add staff member
               </button>
@@ -249,7 +249,7 @@ export default function StaffDirectory() {
                         type="button"
                         disabled={busyId === p.id}
                         onClick={() => setStatus(p.id, p.status === "ACTIVE" ? "INACTIVE" : "ACTIVE")}
-                        className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
                       >
                         <Icon name={p.status === "ACTIVE" ? "person_off" : "how_to_reg"} className="text-title-md" />
                         {p.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
@@ -600,10 +600,10 @@ function AddStaffDialog({
               Share these details privately, for example in person. This is the only time the password is shown. Ask them to change it after they sign in.
             </p>
             <div className="flex justify-end gap-gutter-sm">
-              <button type="button" onClick={copyDetails} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+              <button type="button" onClick={copyDetails} className="rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                 {copied ? "Copied" : "Copy sign-in details"}
               </button>
-              <button type="button" onClick={onClose} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+              <button type="button" onClick={onClose} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
                 Done
               </button>
             </div>
@@ -709,10 +709,10 @@ function AddStaffDialog({
               {err("password")}
             </div>
             <div className="mt-gutter-sm flex justify-end gap-gutter-sm">
-              <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+              <button type="button" onClick={onClose} className="rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                 Cancel
               </button>
-              <button type="submit" disabled={saving} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
+              <button type="submit" disabled={saving} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
                 {saving ? "Adding…" : "Add team member"}
               </button>
             </div>
@@ -906,10 +906,10 @@ function EditStaffDialog({
             </label>
           )}
           <div className="mt-gutter-sm flex justify-end gap-gutter-sm">
-            <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+            <button type="button" onClick={onClose} className="rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
+            <button type="submit" disabled={saving} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
               {saving ? "Saving…" : "Save changes"}
             </button>
           </div>
@@ -954,10 +954,10 @@ function RemoveStaffDialog({ member, onClose, onRemoved }: { member: StaffMember
           They lose access to this clinic straight away. Their sign-in stays, so it cannot be used to open this clinic. If they may come back, deactivate them instead.
         </p>
         <div className="flex justify-end gap-gutter-sm">
-          <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+          <button type="button" onClick={onClose} className="rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
             Cancel
           </button>
-          <button type="button" onClick={remove} disabled={busy} className="rounded-sm bg-error px-gutter-lg py-2.5 font-label text-label-lg text-on-error hover:opacity-90 disabled:opacity-60">
+          <button type="button" onClick={remove} disabled={busy} className="rounded-full bg-error px-gutter-lg py-2.5 font-label text-label-lg text-on-error hover:opacity-90 disabled:opacity-60">
             {busy ? "Removing…" : "Remove from team"}
           </button>
         </div>

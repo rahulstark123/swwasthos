@@ -1,6 +1,7 @@
 "use client";
 
-import BrandMark, { BRAND_WORDMARK } from "@/components/brand/brand-mark";
+import { SiteLogo } from "@/components/site/site-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -83,8 +84,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const sidebar = (
     <div className="flex h-full flex-col gap-gutter-lg">
       <Link href="/dashboard" className="flex items-center gap-gutter-sm px-gutter-md pt-gutter-sm">
-        <BrandMark size={32} />
-        <span className="whitespace-nowrap font-headline text-title-md text-on-surface">{BRAND_WORDMARK}</span>
+        <SiteLogo />
       </Link>
 
       {ready ? (
@@ -148,6 +148,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               </div>
             )}
           </div>
+          <ThemeToggle className="size-9 sm:hidden" />
           <SignOutButton to="/login" />
         </div>
       </div>
@@ -163,7 +164,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <div role="alert" className="flex flex-col items-start gap-3 rounded-md border border-outline-variant bg-surface p-gutter-lg">
         <p className="font-title text-title-md text-on-surface">We could not load your clinic.</p>
         <p className="font-body text-body-md text-on-surface-variant">{load.message}</p>
-        <button type="button" onClick={reload} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+        <button type="button" onClick={reload} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
           Try again
         </button>
       </div>
@@ -204,6 +205,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="flex items-center gap-gutter-sm">
+            <ThemeToggle className="size-10 max-sm:hidden" />
             <HelpMenu />
             <NotificationBell />
             <GlobalSearch />
@@ -211,7 +213,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/patients"
               aria-label="Add new patient"
-              className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm bg-primary px-gutter-md font-label text-label-lg text-on-primary hover:bg-primary-hover"
+              className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-gutter-md font-label text-label-lg text-on-primary hover:bg-primary-hover"
             >
               <Icon name="add" className="text-title-md" />
               <span className="hidden lg:inline">{"New patient"}</span>

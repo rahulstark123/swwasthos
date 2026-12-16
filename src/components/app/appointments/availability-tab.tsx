@@ -99,7 +99,7 @@ export default function AvailabilityTab() {
         <Card>
           <div className="flex flex-col items-start gap-gutter-sm p-gutter-lg">
             <p className="font-body text-body-md text-on-surface">{api.error}</p>
-            <button type="button" onClick={() => void api.reload()} className="rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+            <button type="button" onClick={() => void api.reload()} className="rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
               Try again
             </button>
           </div>
@@ -329,7 +329,7 @@ function HoursEditor({ doctorId, locationId, locationName, weekly, rules, today,
           type="button"
           onClick={() => void save()}
           disabled={!dirty || !!problem || saving}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
           <Icon name="save" className="text-title-md" />
           {saving ? "Saving…" : "Save availability"}
@@ -393,7 +393,7 @@ function DaysOffCard({ doctorId, today, daysOff, refresh }: { doctorId: string; 
             type="button"
             disabled={!date || busy}
             onClick={() => void add()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
           >
             <Icon name="event_busy" className="text-title-md" />
             {busy ? "Adding…" : "Add day off"}

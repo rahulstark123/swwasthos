@@ -142,7 +142,7 @@ export default function ProfileSettings() {
       <div role="alert" className="flex flex-col items-start gap-3 rounded-md border border-outline-variant bg-surface p-gutter-lg">
         <p className="font-title text-title-md text-on-surface">We could not load your profile.</p>
         <p className="font-body text-body-md text-on-surface-variant">{loadError}</p>
-        <button type="button" onClick={() => setReloadKey((n) => n + 1)} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+        <button type="button" onClick={() => setReloadKey((n) => n + 1)} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
           Try again
         </button>
       </div>
@@ -182,7 +182,7 @@ export default function ProfileSettings() {
           ) : (
             <Avatar name={form.fullName || view.fullName} size="lg" />
           )}
-          <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low focus-within:ring-[3px] focus-within:ring-emerald/30">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low focus-within:ring-[3px] focus-within:ring-emerald/30">
             <Icon name="upload" className="text-title-md" />
             {busy === "photo" ? "Uploading…" : "Upload photo"}
             <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy === "photo"} onChange={onPhoto} className="sr-only" />

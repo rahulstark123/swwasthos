@@ -97,7 +97,7 @@ export default function AccountMenu({ name, subtitle, signOutTo, settingsHref }:
               setOpen(false);
               signOut();
             }}
-            className="mt-1 flex w-full items-center gap-gutter-sm rounded-sm px-gutter-sm py-2.5 text-left font-label text-label-lg text-error hover:bg-error-container/50"
+            className="mt-1 flex w-full items-center gap-gutter-sm rounded-full px-gutter-sm py-2.5 text-left font-label text-label-lg text-error hover:bg-error-container/50"
           >
             <Icon name="logout" className="text-title-md" />
             {"Sign out"}

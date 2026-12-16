@@ -109,14 +109,14 @@ export default function LoginForm({ initialAudience = "clinic", urlError = null 
       footer={
         isClinic ? (
           <>
-            {"New to Swwasth OS?"}{" "}
+            {"New to Health?"}{" "}
             <Link href="/signup" className="font-label text-label-lg text-primary underline underline-offset-4">
               {"Create a clinic account"}
             </Link>
           </>
         ) : (
           <>
-            {"New to Swwasth OS?"}{" "}
+            {"New to Health?"}{" "}
             <Link href="/signup?as=patient" className="font-label text-label-lg text-primary underline underline-offset-4">
               {"Create a patient account"}
             </Link>

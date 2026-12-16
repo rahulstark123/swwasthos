@@ -46,14 +46,14 @@ export function ConfirmDialog({
           {body}
         </p>
         <div className="mt-gutter-lg flex justify-end gap-gutter-sm">
-          <button type="button" onClick={onClose} disabled={busy} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
+          <button type="button" onClick={onClose} disabled={busy} className="rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
             Cancel
           </button>
           <button
             type="button"
             onClick={confirm}
             disabled={busy}
-            className={`rounded-sm px-gutter-lg py-2.5 font-label text-label-lg disabled:opacity-50 ${danger ? "bg-error text-on-error hover:opacity-90" : "bg-primary text-on-primary hover:bg-primary-hover"}`}
+            className={`rounded-full px-gutter-lg py-2.5 font-label text-label-lg disabled:opacity-50 ${danger ? "bg-error text-on-error hover:opacity-90" : "bg-primary text-on-primary hover:bg-primary-hover"}`}
           >
             {busy ? busyLabel : confirmLabel}
           </button>

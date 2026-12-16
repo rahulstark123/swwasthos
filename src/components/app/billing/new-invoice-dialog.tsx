@@ -279,7 +279,7 @@ export default function NewInvoiceDialog({
                 type="button"
                 disabled={lines.length >= MAX_ITEMS}
                 onClick={() => setLines((list) => [...list, newLine()])}
-                className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
               >
                 <Icon name="add" className="text-title-md" />
                 Add item
@@ -360,10 +360,10 @@ export default function NewInvoiceDialog({
           </fieldset>
 
           <div className="flex justify-end gap-gutter-sm">
-            <button type="button" disabled={busy} onClick={onClose} className="rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={onClose} className="rounded-full border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
               Cancel
             </button>
-            <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+            <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
               <Icon name="receipt_long" className="text-title-md" />
               {busy ? "Saving…" : "Create invoice"}
             </button>

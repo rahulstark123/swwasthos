@@ -61,7 +61,7 @@ export default function QrUpload({
       <div className="flex flex-col items-start gap-2">
         <label
           htmlFor={id}
-          className={`inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low focus-within:ring-[3px] focus-within:ring-emerald/20 ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+          className={`inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low focus-within:ring-[3px] focus-within:ring-emerald/20 ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
         >
           <Icon name="attach_file" className="text-title-md" />
           {hasQr ? "Replace QR" : "Upload QR"}

@@ -73,7 +73,7 @@ export function Section({
                 setPending(false);
               }
             }}
-            className="rounded-sm bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60"
+            className="rounded-full bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60"
           >
             {pending ? "Saving…" : saveLabel}
           </button>

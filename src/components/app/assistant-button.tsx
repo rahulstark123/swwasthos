@@ -111,7 +111,7 @@ export default function AssistantButton() {
         }}
         aria-haspopup="dialog"
         title="AI assistant"
-        className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm border border-outline-variant bg-surface px-gutter-md font-label text-label-lg text-on-surface hover:border-outline hover:bg-surface-container-low"
+        className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-outline-variant bg-surface px-gutter-md font-label text-label-lg text-on-surface hover:border-outline hover:bg-surface-container-low"
       >
         <Icon name="auto_awesome" className="text-title-md text-primary" />
         <span className="hidden 2xl:inline">Assistant</span>
@@ -243,7 +243,7 @@ export default function AssistantButton() {
                     type="button"
                     disabled={!!asking || cannotAffordTyped || typed.trim().length < 3}
                     onClick={askTyped}
-                    className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
                   >
                     <Icon name="auto_awesome" className="text-title-md" />
                     {asking === "typed" ? "Thinking…" : "Ask"}

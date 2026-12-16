@@ -89,7 +89,7 @@ export default function NotificationsView() {
             type="button"
             onClick={() => void markRead(null)}
             disabled={busy}
-            className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-sm border border-outline-variant bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-soft-mint disabled:opacity-60"
+            className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-outline-variant bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-soft-mint disabled:opacity-60"
           >
             <Icon name="mark_chat_read" className="text-title-md" />
             Mark all as read
@@ -100,7 +100,7 @@ export default function NotificationsView() {
       {error && (
         <div role="alert" className="flex flex-col items-start gap-3 rounded-md border border-outline-variant bg-surface p-gutter-lg">
           <p className="font-body text-body-md text-on-surface-variant">{error}</p>
-          <button type="button" onClick={() => void load()} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+          <button type="button" onClick={() => void load()} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
             Try again
           </button>
         </div>

@@ -125,7 +125,7 @@ export default function DeletionRequestSection() {
                 setState({ status: "loading" });
                 setAttempt((n) => n + 1);
               }}
-              className="rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+              className="rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
             >
               Try again
             </button>
@@ -147,7 +147,7 @@ export default function DeletionRequestSection() {
                 type="button"
                 disabled={busy}
                 onClick={withdraw}
-                className="w-fit rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+                className="w-fit rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
               >
                 {busy ? "Withdrawing…" : "Withdraw request"}
               </button>
@@ -163,7 +163,7 @@ export default function DeletionRequestSection() {
             <button
               type="button"
               onClick={() => setDialog(true)}
-              className="w-fit inline-flex items-center gap-1.5 rounded-sm border border-error/60 px-gutter-md py-2 font-label text-label-lg text-error hover:bg-error-container/50"
+              className="w-fit inline-flex items-center gap-1.5 rounded-full border border-error/60 px-gutter-md py-2 font-label text-label-lg text-error hover:bg-error-container/50"
             >
               <Icon name="delete" className="text-title-md" />
               Request deletion
@@ -230,7 +230,7 @@ export default function DeletionRequestSection() {
                 <button
                   type="submit"
                   disabled={busy || !confirmed}
-                  className="rounded-sm bg-error px-gutter-lg py-2.5 font-label text-label-lg text-on-error hover:opacity-90 disabled:opacity-40"
+                  className="rounded-full bg-error px-gutter-lg py-2.5 font-label text-label-lg text-on-error hover:opacity-90 disabled:opacity-40"
                 >
                   {busy ? "Sending…" : "Send request"}
                 </button>

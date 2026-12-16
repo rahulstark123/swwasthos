@@ -31,7 +31,7 @@ export default async function PortalHome() {
   return (
     <>
       <div className="flex flex-col gap-gutter-xs">
-        <p className="font-label text-label-sm uppercase tracking-wider text-success">Your health, from {view.patient.clinicName}</p>
+        <p className="font-mono text-xs uppercase tracking-widest text-brand">Your health, from {view.patient.clinicName}</p>
         <h1 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">
           <Greeting name={firstName} />
         </h1>

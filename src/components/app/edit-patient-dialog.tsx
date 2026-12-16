@@ -144,7 +144,7 @@ export default function EditPatientDialog({ patientId, onClose, onSaved }: { pat
               {loadError}
             </p>
             <div className="flex justify-end">
-              <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+              <button type="button" onClick={onClose} className="rounded-full border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                 Close
               </button>
             </div>

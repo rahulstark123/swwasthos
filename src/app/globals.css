@@ -1,40 +1,72 @@
 @import "tailwindcss";
 
+/* Dark mode follows the .dark class on <html> (set by the theme toggle), not the operating system setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
- * Design tokens: Rasim Labs look (black, white and greys; Instrument Sans and JetBrains Mono).
- * Source: Rasim Labs STYLE-GUIDE.md. Semantic status colours (success, warning, error) are kept for badges.
- * Light theme only.
+ * Design tokens: Rasim Labs style guide (cobalt brand, sand accent, warm off-white; Instrument Sans,
+ * Newsreader for display headlines, JetBrains Mono for numbers). Light by default, dark via the .dark class.
+ * Semantic status colours (success, warning, error) are kept for badges.
  */
+/* Inline: utilities read these variables where they are used, so a .dark area inside a light page works too. */
+@theme inline {
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-emerald: var(--brand);
+  --color-on-emerald: var(--on-primary);
+  --color-soft-mint: var(--soft);
+  --color-on-soft-mint: var(--foreground);
+  --color-background: var(--background);
+  --color-on-background: var(--foreground);
+  --color-surface: var(--surface);
+  --color-on-surface: var(--foreground);
+  --color-surface-container-low: var(--background);
+  --color-surface-container: var(--soft);
+  --color-surface-container-high: var(--border);
+  --color-on-surface-variant: var(--muted-foreground);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--border);
+
+  /* The same colours under the names the Rasim Labs site uses, for the public pages. */
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--on-primary);
+  --color-foreground: var(--foreground);
+  --color-card: var(--surface);
+  --color-muted: var(--soft);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--soft);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
+  --color-success-container: var(--success-container);
+  --color-on-success-container: var(--on-success-container);
+  --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
+  --color-error: var(--error);
+  --color-on-error: var(--on-error);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+}
+
 @theme {
-  --color-primary: #0a0a0a;
-  --color-on-primary: #ffffff;
-  --color-primary-hover: #27272a;
-  --color-emerald: #71717a;
-  --color-on-emerald: #ffffff;
-  --color-soft-mint: #f4f4f5;
-  --color-on-soft-mint: #0a0a0a;
-  --color-background: #ffffff;
-  --color-on-background: #0a0a0a;
-  --color-surface: #ffffff;
-  --color-on-surface: #0a0a0a;
-  --color-surface-container-low: #fafafa;
-  --color-surface-container: #f4f4f5;
-  --color-surface-container-high: #e4e4e7;
-  --color-on-surface-variant: #44444d;
-  --color-outline: #71717a;
-  --color-outline-variant: #e4e4e7;
-  --color-success: #006b55;
-  --color-on-success: #ffffff;
-  --color-success-container: #cff9f0;
-  --color-on-success-container: #002118;
-  --color-warning: #b45309;
-  --color-on-warning: #ffffff;
-  --color-warning-container: #fef3c7;
-  --color-on-warning-container: #451a03;
-  --color-error: #ba1a1a;
-  --color-on-error: #ffffff;
-  --color-error-container: #ffdad6;
-  --color-on-error-container: #410002;
+  /* Brand ramps from the Rasim Labs style guide: cobalt is the brand, sand is the one accent. */
+  --color-cobalt-50: #eff2ff;
+  --color-cobalt-200: #c3cfff;
+  --color-cobalt-300: #9db2ff;
+  --color-cobalt-400: #6f8bf5;
+  --color-cobalt-700: #1f3fbf;
+  --color-cobalt-900: #142a80;
+  --color-cobalt-950: #0e1c57;
+  --color-sand-50: #fbf7f0;
+  --color-sand-200: #ebdabf;
+  --color-sand-300: #e0c7a0;
+  --color-sand-400: #d9b88a;
+  --color-sand-700: #7a5a2b;
 
   --radius: 14px;
   --radius-sm: 10px;
@@ -50,8 +82,8 @@
   --spacing-section: 80px;
   --spacing-page-margin: 24px;
 
-  --font-display: var(--font-instrument), system-ui, sans-serif;
-  --font-headline: var(--font-instrument), system-ui, sans-serif;
+  --font-display: var(--font-serif), ui-serif, Georgia, serif;
+  --font-headline: var(--font-serif), ui-serif, Georgia, serif;
   --font-title: var(--font-instrument), system-ui, sans-serif;
   --font-body: var(--font-instrument), system-ui, sans-serif;
   --font-label: var(--font-instrument), system-ui, sans-serif;
@@ -60,23 +92,23 @@
   --text-display-lg: 56px;
   --text-display-lg--line-height: 62px;
   --text-display-lg--letter-spacing: -1.5px;
-  --text-display-lg--font-weight: 700;
+  --text-display-lg--font-weight: 400;
   --text-display-lg-mobile: 32px;
   --text-display-lg-mobile--line-height: 38px;
   --text-display-lg-mobile--letter-spacing: -0.75px;
-  --text-display-lg-mobile--font-weight: 700;
+  --text-display-lg-mobile--font-weight: 400;
   --text-headline-lg: 40px;
   --text-headline-lg--line-height: 46px;
   --text-headline-lg--letter-spacing: -1px;
-  --text-headline-lg--font-weight: 700;
+  --text-headline-lg--font-weight: 400;
   --text-headline-lg-mobile: 28px;
   --text-headline-lg-mobile--line-height: 34px;
   --text-headline-lg-mobile--letter-spacing: -0.5px;
-  --text-headline-lg-mobile--font-weight: 700;
-  --text-headline-md: 28px;
-  --text-headline-md--line-height: 34px;
+  --text-headline-lg-mobile--font-weight: 400;
+  --text-headline-md: 32px;
+  --text-headline-md--line-height: 38px;
   --text-headline-md--letter-spacing: -0.5px;
-  --text-headline-md--font-weight: 600;
+  --text-headline-md--font-weight: 400;
   --text-title-lg: 20px;
   --text-title-lg--line-height: 28px;
   --text-title-lg--letter-spacing: -0.25px;
@@ -109,8 +141,63 @@
   --duration-surface-enter: 220ms;
 }
 
+/* Light is the default. Dark is the same structure with inverted values (Rasim Labs style guide, section 2). */
 :root {
   color-scheme: light;
+  --background: #f9f9f7;
+  --foreground: #0a0a0a;
+  --surface: #ffffff;
+  --soft: #efeee9;
+  --surface-low: #f9f9f7;
+  --primary: #1f3fbf;
+  --primary-hover: #142a80;
+  --on-primary: #ffffff;
+  --brand: #1f3fbf;
+  --muted-foreground: #44444d;
+  --border: #e3e2dc;
+  --outline: #71717a;
+  --ring: #1f3fbf;
+  --success: #006b55;
+  --on-success: #ffffff;
+  --success-container: #cff9f0;
+  --on-success-container: #002118;
+  --warning: #b45309;
+  --on-warning: #ffffff;
+  --warning-container: #fef3c7;
+  --on-warning-container: #451a03;
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #410002;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0a0f1f;
+  --foreground: #f5f6fb;
+  --surface: #111830;
+  --soft: #161f3a;
+  --surface-low: #0a0f1f;
+  --primary: #9db2ff;
+  --primary-hover: #c3cfff;
+  --on-primary: #0e1c57;
+  --brand: #9db2ff;
+  --muted-foreground: #b3bcd3;
+  --border: #24304f;
+  --outline: #7482ad;
+  --ring: #9db2ff;
+  --success: #6fd9bb;
+  --on-success: #00382b;
+  --success-container: #0c3d33;
+  --on-success-container: #b9f3e2;
+  --warning: #f3b760;
+  --on-warning: #452b00;
+  --warning-container: #46300b;
+  --on-warning-container: #fde3b3;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #5a1a1a;
+  --on-error-container: #ffdad6;
 }
 
 html {
@@ -119,8 +206,8 @@ html {
 }
 
 body {
-  background: var(--color-background);
-  color: var(--color-on-background);
+  background: var(--background);
+  color: var(--foreground);
   font-family: var(--font-body);
   font-weight: 450;
   -webkit-font-smoothing: antialiased;
@@ -164,7 +251,7 @@ details summary::-webkit-details-marker {
   width: 5px;
   height: 5px;
   border-radius: 9999px;
-  background: var(--color-emerald);
+  background: var(--brand);
   animation: auth-dot 1.2s ease-in-out infinite;
 }
 .auth-dots span:nth-child(2) {
@@ -235,11 +322,24 @@ select::-ms-expand {
   display: none;
 }
 
-/* Keyboard focus ring for buttons and links only. Form fields show focus on their container instead. */
-:focus-visible {
-  outline: 3px solid var(--color-emerald);
-  outline-offset: 2px;
-  border-radius: 4px;
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  /* Keyboard focus ring for buttons and links only. Form fields show focus on their container instead. */
+  :focus-visible {
+    outline: 3px solid var(--brand);
+    outline-offset: 2px;
+  }
 }
 
 input:not([type='checkbox']):not([type='radio']):focus-visible,
@@ -270,20 +370,6 @@ select:focus-visible {
   animation: brand-slide-in 600ms ease-out both;
 }
 
-/* ---------- Landing page motion and surfaces ---------- */
-/* Scroll reveal: content eases up once it enters the viewport (set by the Reveal component). */
-.reveal {
-  opacity: 0;
-  transform: translateY(18px);
-  transition:
-    opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms),
-    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
-}
-.reveal.is-in {
-  opacity: 1;
-  transform: none;
-}
-
 /* Hero entrance: a quick, staggered rise on first paint. */
 @keyframes rise {
   from {
@@ -309,79 +395,145 @@ select:focus-visible {
   animation: rise 360ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
-/* Slow floating for the decorative cards in the hero preview. */
-@keyframes float-y {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
+/* Cobalt aurora behind the landing hero, and sand warmth on the side. Decorative only. */
+.hero-aurora {
+  background:
+    radial-gradient(42% 55% at 14% 8%, rgb(111 139 245 / 0.36), transparent 70%),
+    radial-gradient(38% 50% at 88% 4%, rgb(217 184 138 / 0.3), transparent 70%),
+    radial-gradient(48% 55% at 58% 100%, rgb(111 139 245 / 0.18), transparent 70%);
 }
-.float-y {
-  animation: float-y 7s ease-in-out infinite;
+.dark .hero-aurora {
+  background:
+    radial-gradient(42% 55% at 14% 8%, rgb(111 139 245 / 0.24), transparent 70%),
+    radial-gradient(38% 50% at 88% 4%, rgb(217 184 138 / 0.12), transparent 70%),
+    radial-gradient(48% 55% at 58% 100%, rgb(111 139 245 / 0.12), transparent 70%);
 }
 
-/* Capability ticker: the track is duplicated, so moving it by half its width loops seamlessly. */
-@keyframes ticker {
+/* Soft cobalt-to-sand band behind the "For doctors" carousel. */
+.bg-aurora-band {
+  background-image: linear-gradient(120deg, rgb(111 139 245 / 0.26) 0%, rgb(217 184 138 / 0.22) 100%);
+}
+.dark .bg-aurora-band {
+  background-image: linear-gradient(120deg, rgb(111 139 245 / 0.16) 0%, rgb(217 184 138 / 0.08) 100%);
+}
+
+/* Fine grid that fades out from the top of the hero. */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 30%, transparent 75%);
+}
+
+/* Dark blueprint panel for the Rasim Labs section: fine grid plus cobalt and sand glows. */
+.name-blueprint {
+  background:
+    radial-gradient(50% 60% at 100% 0%, rgb(111 139 245 / 0.22), transparent 70%),
+    radial-gradient(45% 55% at 0% 100%, rgb(217 184 138 / 0.1), transparent 70%),
+    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px) 0 0 / 40px 40px;
+}
+
+/* Soft light that follows the cursor over the hero. Positioned by HeroSpotlight. */
+.hero-spotlight {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  background: radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 30%), rgb(0 0 0 / 0.035), transparent 70%);
+}
+.dark .hero-spotlight {
+  background: radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 30%), rgb(255 255 255 / 0.08), transparent 70%);
+}
+
+/* Slow horizontal scroll. Each half of the track is identical, so -50% loops cleanly. */
+@keyframes marquee {
   to {
     transform: translateX(-50%);
   }
 }
-.ticker-track {
-  animation: ticker 38s linear infinite;
-}
-.ticker:hover .ticker-track {
-  animation-play-state: paused;
+.animate-marquee {
+  animation: marquee 45s linear infinite;
 }
 
-/* Soft mint glow and a faint dot grid behind the hero. */
-.hero-glow {
-  background: radial-gradient(640px circle at 50% 0%, rgba(10, 10, 10, 0.06), transparent 62%);
-}
-.dot-grid {
-  background-image:
-    linear-gradient(to right, #e4e4e7 1px, transparent 1px),
-    linear-gradient(to bottom, #e4e4e7 1px, transparent 1px);
-  background-size: 56px 56px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 78%);
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 78%);
+/* Header menus drop in from just above. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
 }
 
-/*
- * Landing-page type scale and section spacing (wrapper class "rasim-look" on the landing page).
- * Colours, fonts and the grid are global, so they are not repeated here.
- */
-.rasim-look {
-  --spacing-section: 7rem;
-
-  --text-display-lg: 5.5rem;
-  --text-display-lg--line-height: 1.02;
-  --text-display-lg--letter-spacing: -0.03em;
-  --text-display-lg-mobile: 3rem;
-  --text-display-lg-mobile--line-height: 1.04;
-  --text-display-lg-mobile--letter-spacing: -0.03em;
-  --text-headline-lg: 3rem;
-  --text-headline-lg--line-height: 1.1;
-  --text-headline-lg--letter-spacing: -0.02em;
-  --text-headline-lg--font-weight: 600;
-  --text-headline-lg-mobile: 2.25rem;
-  --text-headline-lg-mobile--line-height: 1.12;
-  --text-headline-lg-mobile--letter-spacing: -0.02em;
-  --text-headline-lg-mobile--font-weight: 600;
-  --text-body-lg: 1.125rem;
-  --text-body-lg--line-height: 1.7;
-  --text-body-md: 1rem;
-  --text-body-md--line-height: 1.6;
+/* FAQ conversation: the question is sent, dots show for a moment, then the reply lands. */
+@keyframes faq-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+@keyframes faq-dots {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  85% {
+    opacity: 1;
+  }
+}
+.faq-typing {
+  opacity: 0;
 }
 
-/* Headline accent: black to grey across the words (Rasim Labs). */
-.text-gradient {
-  background: linear-gradient(180deg, #0a0a0a 0%, #52525b 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+@media (prefers-reduced-motion: no-preference) {
+  .animate-menu-in {
+    animation: menu-in 0.25s ease-out;
+  }
+  .faq-reply[data-open="true"] .faq-sent {
+    animation: faq-in 0.35s ease-out both;
+  }
+  .faq-reply[data-open="true"] .faq-typing {
+    animation: faq-dots 0.8s linear 0.25s both;
+  }
+  .faq-reply[data-open="true"] .faq-answer {
+    transform-origin: 0 100%;
+    animation: faq-in 0.45s ease-out 1s both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}
+
+/* Very faint film grain over the whole page, so flat areas feel less digital. Decorative only. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Closing CTA band: deep cobalt, a bright light from the top, a faint sand hint and a grid. */
+.cta-glow {
+  background:
+    radial-gradient(60% 90% at 50% -20%, rgb(111 139 245 / 0.45), transparent 70%),
+    radial-gradient(40% 60% at 100% 100%, rgb(111 139 245 / 0.3), transparent 70%),
+    radial-gradient(35% 55% at 0% 100%, rgb(217 184 138 / 0.16), transparent 70%),
+    linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 48px 48px;
+}
+
+/* Modal backdrop: a neutral scrim in both modes. */
+.bg-on-surface\/50 {
+  background-color: rgb(10 10 10 / 0.5);
+}
+.dark .bg-on-surface\/50 {
+  background-color: rgb(0 0 0 / 0.6);
 }
 
 /* Gradient hairline used on cards and section edges. */
@@ -390,14 +542,7 @@ select:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-  .rise,
-  .float-y,
-  .ticker-track {
+  .rise {
     animation: none;
   }
 }
@@ -419,7 +564,7 @@ select:focus-visible {
   scroll-behavior: smooth;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: var(--color-outline-variant) transparent;
+  scrollbar-color: var(--border) transparent;
 }
 .smooth-scroll::-webkit-scrollbar {
   width: 8px;
@@ -429,12 +574,12 @@ select:focus-visible {
   margin-block: 8px;
 }
 .smooth-scroll::-webkit-scrollbar-thumb {
-  background: var(--color-outline-variant);
+  background: var(--border);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 .smooth-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--color-outline);
+  background: var(--outline);
   background-clip: padding-box;
 }

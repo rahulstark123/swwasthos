@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { requireAdmin } from "@/lib/admin/auth";
 import { signOut } from "../actions";
 import { Icon } from "@/components/app/ui";
+import { SiteLogo } from "@/components/site/site-logo";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -32,12 +33,9 @@ async function AdminFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh bg-background">
       <aside className="sticky top-0 flex h-dvh w-60 shrink-0 flex-col border-r border-outline-variant bg-surface-container-low">
-        <div className="flex items-center gap-gutter-sm px-gutter-md py-gutter-md">
-          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary font-label text-label-md text-on-primary">SO</span>
-          <div className="min-w-0">
-            <p className="font-headline text-title-sm text-on-surface">Admin</p>
-            <p className="font-label text-label-sm text-on-surface-variant">Swwasth OS</p>
-          </div>
+        <div className="flex flex-col gap-gutter-md px-gutter-md py-gutter-lg">
+          <SiteLogo />
+          <p className="font-mono text-xs uppercase tracking-widest text-on-surface-variant">Admin</p>
         </div>
 
         <nav aria-label="Admin sections" className="flex flex-col gap-1 px-gutter-sm">

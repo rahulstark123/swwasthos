@@ -145,7 +145,7 @@ function PaymentPanel({ visitId, initial, onChange }: { visitId: string; initial
             type="button"
             disabled={busy}
             onClick={() => verdict("received")}
-            className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
           >
             <Icon name="check_circle" className="text-title-md" />
             Mark payment received
@@ -155,7 +155,7 @@ function PaymentPanel({ visitId, initial, onChange }: { visitId: string; initial
               type="button"
               disabled={busy}
               onClick={() => verdict("not-received")}
-              className="rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+              className="rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
             >
               Not received, ask again
             </button>
@@ -207,12 +207,12 @@ function BookingDetailsDialog({ booking, onClose, onPayment }: { booking: Calend
         {booking.payment && <PaymentPanel visitId={booking.id} initial={booking.payment} onChange={onPayment} />}
         <div className="mt-gutter-lg flex flex-wrap justify-end gap-gutter-sm">
           {booking.patientId && (
-            <Link href={`/patients/${booking.patientId}`} className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+            <Link href={`/patients/${booking.patientId}`} className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
               <Icon name="person" className="text-title-md" />
               Open patient record
             </Link>
           )}
-          <button type="button" onClick={onClose} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+          <button type="button" onClick={onClose} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
             Close
           </button>
         </div>
@@ -246,7 +246,7 @@ export default function CalendarTab() {
         <Card>
           <div className="flex flex-col items-start gap-gutter-sm p-gutter-lg">
             <p className="font-body text-body-md text-on-surface">{api.error}</p>
-            <button type="button" onClick={() => void api.reload()} className="rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+            <button type="button" onClick={() => void api.reload()} className="rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
               Try again
             </button>
           </div>
@@ -353,7 +353,7 @@ export default function CalendarTab() {
           <button type="button" aria-label="Previous week" onClick={() => setPickedDay(addDaysISO(day, -7))} className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-outline-variant hover:bg-surface-container-low">
             <Icon name="chevron_left" className="text-title-lg" />
           </button>
-          <button type="button" onClick={() => setPickedDay(null)} className="rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+          <button type="button" onClick={() => setPickedDay(null)} className="rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
             Today
           </button>
           <button type="button" aria-label="Next week" onClick={() => setPickedDay(addDaysISO(day, 7))} className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-outline-variant hover:bg-surface-container-low">
@@ -374,11 +374,11 @@ export default function CalendarTab() {
           </select>
         </div>
         <div className="flex flex-wrap gap-gutter-sm">
-          <Link href="/queue" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-outline-variant bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+          <Link href="/queue" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-outline-variant bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
             <Icon name="directions_walk" className="text-title-md" />
             Add walk-in
           </Link>
-          <button type="button" onClick={() => setDialog(true)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+          <button type="button" onClick={() => setDialog(true)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
             <Icon name="add" className="text-title-md" />
             New booking
           </button>
@@ -486,27 +486,27 @@ export default function CalendarTab() {
                           type="button"
                           disabled={deciding !== null || (b.payment !== null && b.payment.status !== "paid")}
                           onClick={() => decide(b, "approve")}
-                          className="rounded-sm bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+                          className="rounded-full bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
                         >
                           {deciding === b.id ? "Saving…" : "Approve"}
                         </button>
-                        <button type="button" disabled={deciding !== null} onClick={() => decide(b, "decline")} className="rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
+                        <button type="button" disabled={deciding !== null} onClick={() => decide(b, "decline")} className="rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
                           Decline
                         </button>
                       </>
                     )}
                     {b.status === "confirmed" && b.date === data.today && (
                       <>
-                        <button type="button" disabled={deciding !== null} onClick={() => void checkIn(b)} className="rounded-sm bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+                        <button type="button" disabled={deciding !== null} onClick={() => void checkIn(b)} className="rounded-full bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
                           {b.mode === "in-clinic" ? "Check in" : "Start visit"}
                         </button>
-                        <button type="button" onClick={() => setStatus(b.id, "no-show", `Marked ${b.patientName} as a no-show.`)} className="rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                        <button type="button" onClick={() => setStatus(b.id, "no-show", `Marked ${b.patientName} as a no-show.`)} className="rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                           No-show
                         </button>
                       </>
                     )}
                     {b.status === "checked-in" && b.patientId && (
-                      <Link href={`/patients/${b.patientId}`} className="rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                      <Link href={`/patients/${b.patientId}`} className="rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                         Open record
                       </Link>
                     )}

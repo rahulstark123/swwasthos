@@ -230,7 +230,7 @@ export default function CommunityChannel({
                         <button type="button" onClick={() => setConfirmingId(null)} className="rounded-sm px-2 py-0.5 font-label text-label-md text-on-surface hover:bg-surface-container-low">
                           Keep
                         </button>
-                        <button type="button" onClick={() => remove(p.id)} disabled={deletingId === p.id} className="rounded-sm bg-error px-2 py-0.5 font-label text-label-md text-on-error disabled:opacity-60">
+                        <button type="button" onClick={() => remove(p.id)} disabled={deletingId === p.id} className="rounded-full bg-error px-2 py-0.5 font-label text-label-md text-on-error disabled:opacity-60">
                           {deletingId === p.id ? "…" : "Delete"}
                         </button>
                       </div>

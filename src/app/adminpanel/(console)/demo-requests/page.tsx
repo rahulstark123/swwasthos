@@ -63,7 +63,7 @@ export default async function DemoRequestsPage({ searchParams }: { searchParams:
                     </a>
                   </td>
                   <td className={tdClass}>{displayPhone(r.phone) || "—"}</td>
-                  <td className={tdClass}>{r.source === "HERO" ? "Hero form" : "Demo popup"}</td>
+                  <td className={tdClass}>{r.source === "HERO" ? "Website form" : "Demo popup"}</td>
                   <td className={tdClass}>{fmtDateTime(r.createdAt)}</td>
                   <td className={tdClass}>
                     <form action={setDemoContacted}>

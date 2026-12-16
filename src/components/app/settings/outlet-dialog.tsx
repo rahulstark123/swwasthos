@@ -229,7 +229,7 @@ export default function OutletDialog({
             <button type="button" onClick={onClose} disabled={saving} className="rounded-sm px-gutter-md py-2.5 font-label text-label-lg text-on-surface-variant hover:text-on-surface disabled:opacity-50">
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="rounded-sm bg-primary px-gutter-xl py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
+            <button type="submit" disabled={saving} className="rounded-full bg-primary px-gutter-xl py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
               {saving ? "Saving…" : outlet ? "Save location" : "Add location"}
             </button>
           </div>

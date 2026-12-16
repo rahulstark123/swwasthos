@@ -99,10 +99,10 @@ export default function SignaturePad({ onSave, saving = false }: { onSave: (data
         )}
       </div>
       <div className="flex flex-wrap gap-gutter-sm">
-        <button type="button" onClick={save} disabled={!hasInk || saving} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+        <button type="button" onClick={save} disabled={!hasInk || saving} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
           {saving ? "Saving…" : "Save drawn signature"}
         </button>
-        <button type="button" onClick={clear} disabled={!hasInk} className="rounded-sm border border-outline-variant px-gutter-md py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
+        <button type="button" onClick={clear} disabled={!hasInk} className="rounded-full border border-outline-variant px-gutter-md py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
           Clear
         </button>
       </div>

@@ -59,15 +59,15 @@ export default async function OverviewPage() {
           <div className="grid grid-cols-3 divide-x divide-outline-variant">
             <div className="p-gutter-lg">
               <p className="font-label text-label-md text-on-surface-variant">All time</p>
-              <p className="mt-1 font-headline text-title-lg tabular-nums text-on-surface">{formatCount(s.demoTotal)}</p>
+              <p className="mt-1 font-title text-title-lg tabular-nums text-on-surface">{formatCount(s.demoTotal)}</p>
             </div>
             <div className="p-gutter-lg">
               <p className="font-label text-label-md text-on-surface-variant">Last 7 days</p>
-              <p className="mt-1 font-headline text-title-lg tabular-nums text-on-surface">{formatCount(s.demo7)}</p>
+              <p className="mt-1 font-title text-title-lg tabular-nums text-on-surface">{formatCount(s.demo7)}</p>
             </div>
             <div className="p-gutter-lg">
               <p className="font-label text-label-md text-on-surface-variant">Not contacted</p>
-              <p className="mt-1 font-headline text-title-lg tabular-nums text-warning">{formatCount(s.demoUncontacted)}</p>
+              <p className="mt-1 font-title text-title-lg tabular-nums text-warning">{formatCount(s.demoUncontacted)}</p>
             </div>
           </div>
         </Panel>

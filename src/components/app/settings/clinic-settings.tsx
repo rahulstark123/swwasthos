@@ -45,7 +45,7 @@ export default function ClinicSettings() {
               <Icon name="local_hospital" className="text-headline-md text-primary" />
             )}
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low focus-within:ring-[3px] focus-within:ring-emerald/30">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low focus-within:ring-[3px] focus-within:ring-emerald/30">
             <Icon name="upload" className="text-title-md" />
             Upload logo
             <input type="file" accept="image/png,image/jpeg,image/svg+xml" onChange={onLogo} className="sr-only" />
@@ -128,7 +128,7 @@ export default function ClinicSettings() {
             </div>
             <p className="font-label text-label-md">Dr. Anil Sharma · MBBS, MD (General Medicine) · Reg. REG-2011-48213</p>
             <p className="font-body text-body-sm text-on-surface-variant">Patient: Aarav Patel · 34 y · Male · 30 Nov 2026</p>
-            <p className="pt-gutter-sm font-headline text-title-lg">℞</p>
+            <p className="pt-gutter-sm font-title text-title-lg">℞</p>
             <p className="font-body text-body-md">1. Telmisartan 40 mg — 1-0-0, after breakfast, 30 days</p>
             <div className="mt-auto flex items-end justify-between pt-gutter-lg">
               <p className="max-w-[70%] font-body text-[11px] leading-snug text-on-surface-variant">{lh.footer}</p>

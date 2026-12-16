@@ -26,11 +26,11 @@ export default function AuthTransition({ title, detail }: { title: string; detai
           <svg viewBox="0 0 112 112" className="auth-spin absolute inset-0 h-full w-full" aria-hidden="true">
             <defs>
               <linearGradient id="auth-arc" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#16856B" stopOpacity="0" />
-                <stop offset="100%" stopColor="#16856B" />
+                <stop offset="0%" stopColor="var(--brand)" stopOpacity="0" />
+                <stop offset="100%" stopColor="var(--brand)" />
               </linearGradient>
             </defs>
-            <circle cx="56" cy="56" r="50" fill="none" stroke="#D6E6E1" strokeWidth="4" />
+            <circle cx="56" cy="56" r="50" fill="none" stroke="var(--border)" strokeWidth="4" />
             <circle cx="56" cy="56" r="50" fill="none" stroke="url(#auth-arc)" strokeWidth="4" strokeLinecap="round" strokeDasharray="200 114" />
           </svg>
           {/* logo */}

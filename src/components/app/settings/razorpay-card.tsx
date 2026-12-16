@@ -93,7 +93,7 @@ function WebhookSetup() {
                 <dt className="font-label text-label-lg text-on-surface">Webhook URL</dt>
                 <dd className="flex flex-wrap items-center gap-gutter-sm">
                   <code className="min-w-0 flex-1 break-all rounded-sm bg-surface-container-low px-gutter-sm py-1.5 font-body text-body-sm text-on-surface">{details.url}</code>
-                  <button type="button" onClick={() => copy(details.url, "Webhook URL")} className="rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                  <button type="button" onClick={() => copy(details.url, "Webhook URL")} className="rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                     Copy
                   </button>
                 </dd>
@@ -102,7 +102,7 @@ function WebhookSetup() {
                 <dt className="font-label text-label-lg text-on-surface">Secret</dt>
                 <dd className="flex flex-wrap items-center gap-gutter-sm">
                   <code className="min-w-0 flex-1 break-all rounded-sm bg-surface-container-low px-gutter-sm py-1.5 font-body text-body-sm text-on-surface">{details.secret}</code>
-                  <button type="button" onClick={() => copy(details.secret, "Secret")} className="rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                  <button type="button" onClick={() => copy(details.secret, "Secret")} className="rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                     Copy
                   </button>
                 </dd>
@@ -117,7 +117,7 @@ function WebhookSetup() {
                 type="button"
                 disabled={busy}
                 onClick={() => setConfirmReset(true)}
-                className="shrink-0 rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+                className="shrink-0 rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
               >
                 Create a new address
               </button>
@@ -241,7 +241,7 @@ export default function RazorpayCard() {
               <button
                 type="button"
                 onClick={() => setConfirmDisconnect(true)}
-                className="shrink-0 rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+                className="shrink-0 rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
               >
                 Disconnect
               </button>
@@ -266,7 +266,7 @@ export default function RazorpayCard() {
               <button
                 type="submit"
                 disabled={busy || keyId.trim() === "" || keySecret.trim() === ""}
-                className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
               >
                 <Icon name="link" className="text-title-md" />
                 {busy ? "Checking the keys…" : "Connect Razorpay"}

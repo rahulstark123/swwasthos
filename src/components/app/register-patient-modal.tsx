@@ -124,10 +124,10 @@ export default function RegisterPatientModal({ onClose, onRegistered }: { onClos
               <button type="button" onClick={() => setDuplicate(null)} className="rounded-sm px-gutter-md py-2.5 font-label text-label-lg text-on-surface-variant hover:text-on-surface">
                 Change details
               </button>
-              <button type="button" onClick={() => void save(true)} disabled={submitting} className="rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-60">
+              <button type="button" onClick={() => void save(true)} disabled={submitting} className="rounded-full border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-60">
                 Register as a separate patient
               </button>
-              <Link href={`/patients/${duplicate.id}`} onClick={onClose} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+              <Link href={`/patients/${duplicate.id}`} onClick={onClose} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
                 Open existing record
               </Link>
             </div>

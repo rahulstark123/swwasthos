@@ -7,9 +7,9 @@ import { dateOf, dayLabel, keepRecent, lastDays, newId, timeOf, todayKey, useSto
 const field =
   "w-full rounded-sm border border-outline bg-surface px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-emerald focus:outline-none focus:ring-[3px] focus:ring-emerald/20";
 const primary =
-  "inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50";
+  "inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50";
 const quiet =
-  "inline-flex items-center gap-1.5 rounded-sm border border-outline-variant bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50";
+  "inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50";
 const iconButton =
   "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-on-surface-variant hover:bg-surface-container-low hover:text-error";
 
@@ -83,7 +83,7 @@ export function WaterPanel() {
       <Card>
         <CardHeader title="Today" />
         <div className="flex flex-col gap-gutter-md p-gutter-lg">
-          <p className="font-headline text-title-lg text-on-surface">
+          <p className="font-title text-title-lg text-on-surface">
             {glasses.length} of {WATER_GOAL} glasses
           </p>
           <Progress value={glasses.length} max={WATER_GOAL} label="Glasses of water today" />
@@ -139,7 +139,7 @@ export function WalkingPanel() {
       <Card>
         <CardHeader title="Today" />
         <div className="flex flex-col gap-gutter-md p-gutter-lg">
-          <p className="font-headline text-title-lg text-on-surface">
+          <p className="font-title text-title-lg text-on-surface">
             {total} of {WALK_GOAL} minutes
           </p>
           <Progress value={total} max={WALK_GOAL} label="Minutes walked today" />
@@ -264,7 +264,7 @@ export function MedicinesPanel() {
             <Empty>No medicines yet.</Empty>
           ) : (
             <>
-              <p className="font-headline text-title-lg text-on-surface">
+              <p className="font-title text-title-lg text-on-surface">
                 {ordered.filter((m) => isTaken(m.id)).length} of {ordered.length} taken
               </p>
               <ul className="flex flex-col divide-y divide-outline-variant">
@@ -537,7 +537,7 @@ export function WeightPanel() {
         <div className="flex flex-col gap-gutter-sm p-gutter-lg">
           {latest ? (
             <>
-              <p className="font-headline text-title-lg text-on-surface">{latest.kg} kg</p>
+              <p className="font-title text-title-lg text-on-surface">{latest.kg} kg</p>
               <p className="font-body text-body-md text-on-surface-variant">Last logged {dateOf(latest.at)}, {timeOf(latest.at)}.</p>
               {change !== null && (
                 <p className="font-body text-body-md text-on-surface">

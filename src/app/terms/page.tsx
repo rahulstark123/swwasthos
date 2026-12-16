@@ -32,7 +32,6 @@ const toc = [
 export default function TermsPage() {
   return (
     <LegalLayout
-      current="/terms"
       eyebrow="Legal"
       title="Terms and conditions"
       updated="30 November 2026"

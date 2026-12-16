@@ -563,12 +563,12 @@ export default function ConsultationWizard({
           <p className="font-body text-body-sm text-on-surface-variant">Safety checks use a small sample drug list for now.</p>
           <div className="flex flex-wrap gap-gutter-sm">
             {patient.medications.length > 0 && (
-              <button type="button" onClick={continueCurrent} className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+              <button type="button" onClick={continueCurrent} className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                 <Icon name="replay" className="text-title-md" />
                 Continue current medicines
               </button>
             )}
-            <button type="button" onClick={addLine} className="inline-flex items-center gap-1.5 rounded-sm border border-primary bg-surface px-gutter-md py-1.5 font-label text-label-lg text-primary hover:bg-soft-mint">
+            <button type="button" onClick={addLine} className="inline-flex items-center gap-1.5 rounded-full border border-primary bg-surface px-gutter-md py-1.5 font-label text-label-lg text-primary hover:bg-soft-mint">
               <Icon name="add" className="text-title-md" />
               Add medicine
             </button>
@@ -742,7 +742,7 @@ export default function ConsultationWizard({
         {/* Header */}
         <header className="flex items-start justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
           <div className="min-w-0">
-            <h2 id="consult-title" ref={titleRef} tabIndex={-1} className="font-headline text-title-lg text-on-surface outline-none">
+            <h2 id="consult-title" ref={titleRef} tabIndex={-1} className="font-title text-title-lg text-on-surface outline-none">
               New consultation
             </h2>
             <p className="flex flex-wrap items-center gap-x-gutter-sm gap-y-1 font-body text-body-sm text-on-surface-variant">
@@ -773,11 +773,11 @@ export default function ConsultationWizard({
             </p>
             <p className="max-w-md font-body text-body-sm text-on-surface-variant">Saving to the clinic record and the printable prescription PDF connect with the backend.</p>
             <div className="flex flex-wrap justify-center gap-gutter-sm">
-              <button type="button" disabled title="Connects with the backend" className="inline-flex items-center gap-2 rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface disabled:opacity-50">
+              <button type="button" disabled title="Connects with the backend" className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface disabled:opacity-50">
                 <Icon name="print" className="text-title-md" />
                 Print prescription
               </button>
-              <button type="button" onClick={onClose} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+              <button type="button" onClick={onClose} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
                 Done
               </button>
             </div>
@@ -825,10 +825,10 @@ export default function ConsultationWizard({
                     An unsigned draft for this patient was found in this browser tab.
                   </p>
                   <div className="flex gap-gutter-sm">
-                    <button type="button" onClick={restoreDraft} className="rounded-sm bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary">
+                    <button type="button" onClick={restoreDraft} className="rounded-full bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary">
                       Restore draft
                     </button>
-                    <button type="button" onClick={discardDraft} className="rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface">
+                    <button type="button" onClick={discardDraft} className="rounded-full border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface">
                       Start fresh
                     </button>
                   </div>
@@ -854,7 +854,7 @@ export default function ConsultationWizard({
                   type="button"
                   onClick={() => goTo(step - 1)}
                   disabled={step === 0}
-                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-40 sm:flex-none"
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-40 sm:flex-none"
                 >
                   <Icon name="arrow_back" className="text-title-md" />
                   Back
@@ -864,7 +864,7 @@ export default function ConsultationWizard({
                     type="button"
                     onClick={sign}
                     disabled={!canSign || saving}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                   >
                     <Icon name="draw" className="text-title-md" />
                     {prescribed.length ? "Sign and finish" : "Sign consultation"}
@@ -873,7 +873,7 @@ export default function ConsultationWizard({
                   <button
                     type="button"
                     onClick={() => goTo(step + 1)}
-                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover sm:flex-none"
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover sm:flex-none"
                   >
                     <span className="sm:hidden">Next</span>
                     <span className="hidden sm:inline">Next: {steps[step + 1].short}</span>

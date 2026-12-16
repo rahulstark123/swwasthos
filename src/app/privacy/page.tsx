@@ -29,7 +29,6 @@ const toc = [
 export default function PrivacyPage() {
   return (
     <LegalLayout
-      current="/privacy"
       eyebrow="Legal"
       title="Privacy policy"
       updated="30 November 2026"
@@ -58,7 +57,7 @@ export default function PrivacyPage() {
         <Prose>
           <p>
             Data protection law separates the organisation that decides why and how personal data is used from the organisation that handles it on that
-            organisation&apos;s behalf. Under India&apos;s Digital Personal Data Protection Act, 2023 (&ldquo;DPDP Act&rdquo;) these are the <strong>Data Fiduciary</strong>
+            organisation&apos;s behalf. Under India&apos;s Digital Personal Data Protection Act, 2023 (&ldquo;DPDP Act&rdquo;) these are the <strong>Data Fiduciary</strong>{" "}
             and the <strong>Data Processor</strong>. Our roles are:
           </p>
           <ul>

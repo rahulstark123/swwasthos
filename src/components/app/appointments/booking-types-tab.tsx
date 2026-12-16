@@ -325,10 +325,10 @@ function NewServiceDialog({ data, outletId, existing, onClose, onSaved }: { data
           </label>
 
           <div className="flex justify-end gap-gutter-sm">
-            <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+            <button type="button" onClick={onClose} className="rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+            <button type="submit" disabled={saving} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
               {saving ? "Saving…" : existing ? "Save changes" : "Create booking type"}
             </button>
           </div>
@@ -372,7 +372,7 @@ function BookingQr({ url, name, disabled }: { url: string; name: string; disable
         onClick={() => setOpen((o) => !o)}
         disabled={disabled}
         aria-expanded={open}
-        className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
       >
         <Icon name="qr_code_2" className="text-title-md" />
         {open ? "Hide QR" : "Show QR"}
@@ -397,7 +397,7 @@ function BookingQr({ url, name, disabled }: { url: string; name: string; disable
               <a
                 href={image}
                 download={fileName}
-                className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover"
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover"
               >
                 <Icon name="download" className="text-title-md" />
                 Download PNG
@@ -488,7 +488,7 @@ export default function BookingTypesTab() {
     return (
       <div role="alert" className="flex flex-col gap-gutter-sm rounded-md bg-error-container px-gutter-md py-gutter-sm font-body text-body-sm text-on-error-container sm:flex-row sm:items-center sm:justify-between">
         <span>Could not load your services. {error}</span>
-        <button type="button" onClick={() => void reload()} className="shrink-0 rounded-sm border border-current px-gutter-md py-1.5 font-label text-label-lg">
+        <button type="button" onClick={() => void reload()} className="shrink-0 rounded-full border border-current px-gutter-md py-1.5 font-label text-label-lg">
           Try again
         </button>
       </div>
@@ -515,7 +515,7 @@ export default function BookingTypesTab() {
       <div className="flex flex-col gap-gutter-sm sm:flex-row sm:items-center sm:justify-between">
         <p className="font-body text-body-md text-on-surface-variant">Services patients can book at {outlet.branch}, and online. Turn one off to hide it from the booking page.</p>
         {data.canManage && data.providers.length > 0 && (
-          <button type="button" onClick={() => setEditing("new")} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+          <button type="button" onClick={() => setEditing("new")} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover">
             <Icon name="add" className="text-title-md" />
             New booking type
           </button>
@@ -591,7 +591,7 @@ export default function BookingTypesTab() {
                   type="button"
                   onClick={() => copy(t.id, url)}
                   disabled={!t.active || !slug}
-                  className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
                 >
                   <Icon name={copied === t.id ? "check" : "link"} className="text-title-md" />
                   {copied === t.id ? "Link copied" : "Copy link"}
@@ -601,7 +601,7 @@ export default function BookingTypesTab() {
                   <Link
                     href={`/book/${slug}?type=${t.id}`}
                     target="_blank"
-                    className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
                   >
                     <Icon name="open_in_new" className="text-title-md" />
                     Preview
@@ -612,7 +612,7 @@ export default function BookingTypesTab() {
                     <button
                       type="button"
                       onClick={() => setEditing(t)}
-                      className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
                     >
                       <Icon name="edit" className="text-title-md" />
                       Edit
@@ -620,7 +620,7 @@ export default function BookingTypesTab() {
                     <button
                       type="button"
                       onClick={() => setRemoving(t)}
-                      className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-error hover:bg-error-container/40"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-error hover:bg-error-container/40"
                     >
                       <Icon name="delete" className="text-title-md" />
                       Delete

@@ -238,10 +238,10 @@ export default function NewBookingDialog({
             </label>
 
             <div className="flex justify-end gap-gutter-sm">
-              <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+              <button type="button" onClick={onClose} className="rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                 Cancel
               </button>
-              <button type="submit" disabled={!slot || !name.trim() || busy} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+              <button type="submit" disabled={!slot || !name.trim() || busy} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
                 {busy ? "Booking…" : `Book ${slot ? formatTime12(slot.time) : "slot"}`}
               </button>
             </div>

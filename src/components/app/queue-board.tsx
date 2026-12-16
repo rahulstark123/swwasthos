@@ -65,12 +65,12 @@ export default function QueueBoard({
                         {canAct ? "Arrived" : "Token issued"} {e.arrivedAt}
                       </p>
                       {canAct && col.status === "waiting" && (
-                        <button type="button" disabled={busy} onClick={() => onMove(e.id, "in-room")} className="shrink-0 whitespace-nowrap rounded-sm bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+                        <button type="button" disabled={busy} onClick={() => onMove(e.id, "in-room")} className="shrink-0 whitespace-nowrap rounded-full bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
                           Call in
                         </button>
                       )}
                       {canAct && col.status === "in-room" && (
-                        <button type="button" disabled={busy} onClick={() => onMove(e.id, "done")} className="shrink-0 whitespace-nowrap rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
+                        <button type="button" disabled={busy} onClick={() => onMove(e.id, "done")} className="shrink-0 whitespace-nowrap rounded-full border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
                           Mark complete
                         </button>
                       )}

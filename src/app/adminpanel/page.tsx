@@ -27,7 +27,7 @@ async function LoginGate() {
         <div className="mb-gutter-lg flex items-center gap-gutter-sm">
           <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary font-label text-label-lg text-on-primary">SO</span>
           <div>
-            <p className="font-headline text-title-md text-on-surface">Swwasth OS admin</p>
+            <p className="font-title text-title-md text-on-surface">Swwasth OS admin</p>
             <p className="font-label text-label-md text-on-surface-variant">Restricted. Authorised staff only.</p>
           </div>
         </div>

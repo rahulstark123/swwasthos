@@ -230,7 +230,7 @@ export default function PatientImportDialog({ onClose, onImported }: { onClose: 
 
             <div className="flex justify-end gap-gutter-sm">
               {source === "paste" && (
-                <button type="button" disabled={!text.trim()} onClick={readPaste} className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+                <button type="button" disabled={!text.trim()} onClick={readPaste} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
                   Next: match columns
                   <Icon name="arrow_forward" className="text-title-md" />
                 </button>
@@ -294,12 +294,12 @@ export default function PatientImportDialog({ onClose, onImported }: { onClose: 
                   setTable(null);
                   clearResults();
                 }}
-                className="inline-flex items-center gap-1 rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-full border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
               >
                 <Icon name="arrow_back" className="text-title-md" />
                 Back
               </button>
-              <button type="button" disabled={busy || !hasName} onClick={check} className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+              <button type="button" disabled={busy || !hasName} onClick={check} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
                 <Icon name="check" className="text-title-md" />
                 {busy ? "Checking…" : "Check rows"}
               </button>
@@ -355,17 +355,17 @@ export default function PatientImportDialog({ onClose, onImported }: { onClose: 
                 setSummary(null);
                 setRows(null);
               }}
-              className="inline-flex items-center gap-1 rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-full border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
             >
               <Icon name="arrow_back" className="text-title-md" />
               Change columns
             </button>
           )}
-          <button type="button" disabled={busy} onClick={onClose} className="rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={onClose} className="rounded-full border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50">
             {done ? "Close" : "Cancel"}
           </button>
           {step === "results" && !done && rows && summary && summary.ready > 0 && (
-            <button type="button" disabled={busy} onClick={importReady} className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={importReady} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
               <Icon name="person_add" className="text-title-md" />
               {busy ? "Importing…" : `Import ${summary.ready} ${summary.ready === 1 ? "patient" : "patients"}`}
             </button>

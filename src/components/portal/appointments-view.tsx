@@ -109,10 +109,10 @@ function RequestDialog({
             If you feel very unwell or it is an emergency, do not wait for an appointment. Call your local emergency number.
           </p>
           <div className="flex justify-end gap-gutter-sm">
-            <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+            <button type="button" onClick={onClose} className="rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
               Cancel
             </button>
-            <button type="submit" className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+            <button type="submit" className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
               Send request
             </button>
           </div>
@@ -208,7 +208,7 @@ export default function AppointmentsView({
           <p className="font-body text-body-md text-on-surface-variant">Your visits with {clinicName}.</p>
         </div>
         {bookingSlug && (
-          <Link href={`/book/${bookingSlug}`} className="inline-flex items-center justify-center gap-2 rounded-sm bg-primary px-gutter-lg py-3 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+          <Link href={`/book/${bookingSlug}`} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-gutter-lg py-3 font-label text-label-lg text-on-primary hover:bg-primary-hover">
             <Icon name="add" className="text-title-md" />
             Book an appointment
           </Link>
@@ -230,7 +230,7 @@ export default function AppointmentsView({
                   <button
                     type="button"
                     onClick={() => setDialog({ reason: `Change my appointment on ${formatClinicDate(a.date, dateFormat)}` })}
-                    className="rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+                    className="rounded-full border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
                   >
                     Request a change
                   </button>

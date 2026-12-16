@@ -1,6 +1,7 @@
 "use client";
 
-import BrandMark, { BRAND_WORDMARK } from "@/components/brand/brand-mark";
+import { SiteLogo } from "@/components/site/site-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import Link from "next/link";
 import { COMMUNITY_LAUNCHED } from "@/lib/feature-flags";
 import { usePathname } from "next/navigation";
@@ -43,8 +44,7 @@ export default function PortalShell({
   const sidebar = (
     <div className="flex h-full flex-col gap-gutter-lg">
       <Link href="/portal" className="flex items-center gap-gutter-sm px-gutter-md pt-gutter-sm" onClick={() => setOpen(false)}>
-        <BrandMark size={32} />
-        <span className="whitespace-nowrap font-headline text-title-md text-on-surface">{BRAND_WORDMARK}</span>
+        <SiteLogo />
       </Link>
 
       {records.length > 0 && <RecordSwitcher records={records} activeId={activeId} />}
@@ -108,10 +108,11 @@ export default function PortalShell({
             <ClockTimezone />
           </div>
           <div className="flex items-center gap-gutter-sm">
+            <ThemeToggle />
             {who.bookingSlug && (
               <Link
                 href={`/book/${who.bookingSlug}`}
-                className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm bg-primary px-gutter-md font-label text-label-lg text-on-primary hover:bg-primary-hover"
+                className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-gutter-md font-label text-label-lg text-on-primary hover:bg-primary-hover"
               >
                 <Icon name="add" className="text-title-md" />
                 <span className="hidden lg:inline">{"Book appointment"}</span>

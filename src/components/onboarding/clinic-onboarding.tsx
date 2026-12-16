@@ -44,7 +44,7 @@ const outletPartsOf = (v: ClinicOnboardingInput) => ({
 });
 
 const buttonClass =
-  "inline-flex items-center gap-2 rounded-sm border border-outline-variant bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:border-outline disabled:opacity-50";
+  "inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:border-outline disabled:opacity-50";
 
 const selectClass = (error?: string) => textInput(error, "appearance-none");
 

@@ -165,7 +165,7 @@ export default function ReportsView() {
             type="button"
             onClick={exportCsv}
             disabled={!data}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-outline-variant bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-outline-variant bg-surface px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
           >
             <Icon name="download" className="text-title-md" />
             Export CSV

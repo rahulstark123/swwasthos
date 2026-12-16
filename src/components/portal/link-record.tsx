@@ -76,7 +76,7 @@ export default function LinkRecord({ another = false }: { another?: boolean }) {
           <button
             type="submit"
             disabled={busy || code.trim().length < 8}
-            className="w-fit rounded-sm bg-primary px-gutter-xl py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+            className="w-fit rounded-full bg-primary px-gutter-xl py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
           >
             {busy ? "Linking…" : "Link my record"}
           </button>

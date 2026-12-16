@@ -113,7 +113,7 @@ function PatientRecord({ patient, saved }: { patient: Patient; saved: boolean })
             type="button"
             onClick={() => setConsultOpen(true)}
             aria-haspopup="dialog"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-sm bg-primary px-gutter-lg py-3 font-label text-label-lg text-on-primary hover:bg-primary-hover"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-gutter-lg py-3 font-label text-label-lg text-on-primary hover:bg-primary-hover"
           >
             <Icon name={hasDraft ? "edit_note" : "add"} className="text-title-lg" />
             {hasDraft ? "Resume consultation" : "New consultation"}

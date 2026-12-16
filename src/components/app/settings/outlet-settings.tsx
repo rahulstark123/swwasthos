@@ -74,7 +74,7 @@ export default function OutletSettings() {
             type="button"
             disabled={outlets === null || busy}
             onClick={() => setDialog({ outlet: null })}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
           >
             <Icon name="add_business" className="text-title-md" />
             Add location
@@ -108,7 +108,7 @@ export default function OutletSettings() {
             <button
               type="button"
               onClick={() => void reload()}
-              className="rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+              className="rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
             >
               Try again
             </button>
@@ -155,7 +155,7 @@ export default function OutletSettings() {
                         type="button"
                         disabled={busy}
                         onClick={() => setDialog({ outlet: o })}
-                        className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50"
                       >
                         <Icon name="edit" className="text-title-md" />
                         Edit

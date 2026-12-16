@@ -32,7 +32,7 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
   return (
     <div className="flex flex-col gap-gutter-md md:flex-row md:items-end md:justify-between">
       <div className="flex flex-col gap-gutter-xs">
-        {eyebrow && <p className="font-label text-label-sm uppercase tracking-wider text-success">{eyebrow}</p>}
+        {eyebrow && <p className="font-mono text-xs uppercase tracking-widest text-brand">{eyebrow}</p>}
         <h1 className="font-headline text-headline-md text-on-surface">{title}</h1>
         {description && <p className="font-body text-body-md text-on-surface-variant">{description}</p>}
       </div>

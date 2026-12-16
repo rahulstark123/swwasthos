@@ -386,11 +386,11 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
             </dl>
             <p className="font-body text-body-sm text-on-surface-variant">{modeMeta[done.mode].hint}. To change or cancel, use the link in your email.</p>
             <div className="flex flex-wrap justify-center gap-gutter-sm">
-              <button type="button" onClick={() => downloadIcs(done)} className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+              <button type="button" onClick={() => downloadIcs(done)} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
                 <Icon name="calendar_add_on" className="text-title-md" />
                 Add to calendar
               </button>
-              <button type="button" onClick={reset} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+              <button type="button" onClick={reset} className="rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                 Book another visit
               </button>
             </div>
@@ -549,11 +549,11 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                       </fieldset>
                     )}
                     <div className="flex justify-between gap-gutter-sm">
-                      <button type="button" onClick={() => setStep(0)} className="inline-flex items-center gap-1 rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                      <button type="button" onClick={() => setStep(0)} className="inline-flex items-center gap-1 rounded-full border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                         <Icon name="arrow_back" className="text-title-md" />
                         Back
                       </button>
-                      <button type="button" disabled={!mode || !loc} onClick={() => setStep(2)} className="inline-flex items-center gap-1 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
+                      <button type="button" disabled={!mode || !loc} onClick={() => setStep(2)} className="inline-flex items-center gap-1 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50">
                         Choose a time
                         <Icon name="arrow_forward" className="text-title-md" />
                       </button>
@@ -619,7 +619,7 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                       ))}
                     </div>
                     <div className="flex justify-between gap-gutter-sm">
-                      <button type="button" onClick={() => setStep(1)} className="inline-flex items-center gap-1 rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                      <button type="button" onClick={() => setStep(1)} className="inline-flex items-center gap-1 rounded-full border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                         <Icon name="arrow_back" className="text-title-md" />
                         Back
                       </button>
@@ -630,7 +630,7 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                           setDate(activeDate);
                           setStep(3);
                         }}
-                        className="inline-flex items-center gap-1 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
                       >
                         Continue
                         <Icon name="arrow_forward" className="text-title-md" />
@@ -772,11 +772,11 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
                       If this is an emergency, do not book online. Call your local emergency number.
                     </p>
                     <div className="flex justify-between gap-gutter-sm">
-                      <button type="button" onClick={() => setStep(2)} className="inline-flex items-center gap-1 rounded-sm border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                      <button type="button" onClick={() => setStep(2)} className="inline-flex items-center gap-1 rounded-full border border-outline-variant px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                         <Icon name="arrow_back" className="text-title-md" />
                         Back
                       </button>
-                      <button type="submit" disabled={sending} className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
+                      <button type="submit" disabled={sending} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
                         <Icon name="event_available" className="text-title-md" />
                         {type.onlinePayment ? "Continue to payment" : type.requiresApproval ? "Send booking request" : "Confirm booking"}
                       </button>
@@ -791,7 +791,7 @@ export default function BookingFlow({ page }: { page: PublicBookingPage }) {
       </main>
 
       <footer className="border-t border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-body text-body-sm text-on-surface-variant">
-        Online booking by Swwasth OS
+        Online booking by Health, from Rasim Labs
       </footer>
     </div>
   );

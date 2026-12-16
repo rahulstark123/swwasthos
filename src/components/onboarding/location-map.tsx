@@ -53,7 +53,7 @@ export default function LocationMap({
         className: "",
         iconSize: [22, 22],
         iconAnchor: [11, 11],
-        html: '<span style="display:block;width:22px;height:22px;border-radius:9999px;background:#16856B;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)"></span>',
+        html: '<span style="display:block;width:22px;height:22px;border-radius:9999px;background:#1f3fbf;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)"></span>',
       });
 
       const placePin = (lat: number, lng: number) => {
@@ -98,7 +98,7 @@ export default function LocationMap({
         className: "",
         iconSize: [22, 22],
         iconAnchor: [11, 11],
-        html: '<span style="display:block;width:22px;height:22px;border-radius:9999px;background:#16856B;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)"></span>',
+        html: '<span style="display:block;width:22px;height:22px;border-radius:9999px;background:#1f3fbf;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)"></span>',
       });
       const marker = L.marker([latitude, longitude], { draggable: true, icon, keyboard: false }).addTo(map);
       marker.on("dragend", () => {

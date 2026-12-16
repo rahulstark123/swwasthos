@@ -5,7 +5,7 @@ import SignupForm, { SignupFromQuery } from "@/components/auth/signup-form";
 export const metadata = pageMeta({
   title: "Create a free clinic account",
   description:
-    "Start with Swwasth OS: set up your clinic in minutes with a 7-day free trial. OPD token queue, online booking, digital prescriptions and billing for doctors, clinics and hospitals in India.",
+    "Start with Health by Rasim Labs: set up your clinic in minutes with a 7-day free trial. OPD token queue, online booking, digital prescriptions and billing for doctors, clinics and hospitals in India.",
   path: "/signup",
 });
 

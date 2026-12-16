@@ -118,7 +118,7 @@ export default function UpiCard() {
               <button
                 type="submit"
                 disabled={busy || !dirty}
-                className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
               >
                 <Icon name="check" className="text-title-md" />
                 {busy ? "Saving…" : "Save UPI details"}

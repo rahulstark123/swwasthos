@@ -197,14 +197,14 @@ export default function OutletQueue() {
             />
           </label>
           {!isToday && (
-            <button type="button" onClick={() => setDate("")} className="rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+            <button type="button" onClick={() => setDate("")} className="rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
               Back to today
             </button>
           )}
           <button
             type="button"
             onClick={() => setDialog({ kind: "walk-in" })}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover"
           >
             <Icon name="add" className="text-title-md" />
             {isToday ? "Add patient" : "Get a token"}
@@ -269,7 +269,7 @@ export default function OutletQueue() {
                       type="button"
                       disabled={busy}
                       onClick={() => checkIn(v)}
-                      className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-sm bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50 sm:self-auto"
+                      className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-primary px-gutter-md py-1.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50 sm:self-auto"
                     >
                       <Icon name="check" className="text-title-md" />
                       {busy ? "Checking in…" : "Check in"}
@@ -279,7 +279,7 @@ export default function OutletQueue() {
                       type="button"
                       disabled={busy}
                       onClick={() => setDialog({ kind: "check-in", visit: v })}
-                      className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50 sm:self-auto"
+                      className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low disabled:opacity-50 sm:self-auto"
                     >
                       Choose patient and check in
                     </button>

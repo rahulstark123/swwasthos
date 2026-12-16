@@ -52,7 +52,7 @@ export default function DoctorSearchForm({ q, country, state, speciality, places
         <SearchableSelect name="speciality" label="Doctor type" allLabel="All doctor types" choices={specialityChoices} defaultValue={speciality} />
       </div>
 
-      <button type="submit" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
+      <button type="submit" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover">
         <Icon name="search" className="text-title-md" />
         Search
       </button>

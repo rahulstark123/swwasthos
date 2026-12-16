@@ -65,7 +65,7 @@ export default function DataSettings() {
             type="button"
             disabled={chosen.length === 0}
             onClick={() => toast.success(`Export requested (${chosen.length} item${chosen.length === 1 ? "" : "s"}, ${format.toUpperCase()}). A secure download link is emailed to you once the backend is connected.`)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
           >
             <Icon name="download" className="text-title-md" />
             Request export

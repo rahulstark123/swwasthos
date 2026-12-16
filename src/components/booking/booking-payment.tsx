@@ -225,7 +225,7 @@ export default function BookingPayment({
               type="button"
               disabled={paying}
               onClick={payWithRazorpay}
-              className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60"
             >
               <Icon name="credit_card" className="text-title-md" />
               {paying ? "Opening payment…" : `Pay ${money(start.amount)}`}
@@ -246,7 +246,7 @@ export default function BookingPayment({
                 <>
                   <p className="font-label text-label-md text-on-surface-variant">UPI ID</p>
                   <p className="break-all font-title text-title-md text-on-surface">{start.upi.id}</p>
-                  <button type="button" onClick={copyUpiId} className="inline-flex w-fit items-center gap-1 rounded-sm border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                  <button type="button" onClick={copyUpiId} className="inline-flex w-fit items-center gap-1 rounded-full border border-outline-variant px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                     {copied ? "Copied" : "Copy UPI ID"}
                   </button>
                 </>
@@ -266,7 +266,7 @@ export default function BookingPayment({
                 // eslint-disable-next-line @next/next/no-img-element -- a screenshot the patient chose, as a data URL
                 <img src={proof} alt="Your payment screenshot" className="h-28 w-20 rounded-sm border border-outline-variant object-cover" />
               )}
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low focus-within:ring-[3px] focus-within:ring-emerald/20">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-outline-variant px-gutter-md py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low focus-within:ring-[3px] focus-within:ring-emerald/20">
                 <Icon name="attach_file" className="text-title-md" />
                 {proof ? "Choose another" : "Choose screenshot"}
                 <input type="file" accept="image/png,image/jpeg" className="sr-only" onChange={(e) => {
@@ -296,7 +296,7 @@ export default function BookingPayment({
               <button
                 type="submit"
                 disabled={!proof || sending}
-                className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-50"
               >
                 <Icon name="upload_file" className="text-title-md" />
                 {sending ? "Sending…" : "Send screenshot"}

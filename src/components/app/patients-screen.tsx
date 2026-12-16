@@ -37,13 +37,13 @@ export default function PatientsScreen() {
         actions={
           <div className="flex flex-wrap gap-gutter-sm">
             <button type="button" onClick={() => setImporting(true)}
-              className="inline-flex items-center gap-2 rounded-sm border border-primary px-gutter-lg py-2.5 font-label text-label-lg text-primary hover:bg-soft-mint"
+              className="inline-flex items-center gap-2 rounded-full border border-primary px-gutter-lg py-2.5 font-label text-label-lg text-primary hover:bg-soft-mint"
             >
               <Icon name="upload_file" className="text-title-md" />
               Import patients
             </button>
             <button type="button" onClick={() => setRegistering(true)}
-              className="inline-flex items-center gap-2 rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover"
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover"
             >
               <Icon name="person_add" className="text-title-md" />
               Register patient

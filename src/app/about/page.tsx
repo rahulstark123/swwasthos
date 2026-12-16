@@ -1,4 +1,5 @@
 import { PARENT_NAME, pageMeta } from "@/lib/site";
+import { Download, ShieldCheck, Stethoscope, Zap } from "lucide-react";
 import { LegalLayout, LegalSection, Prose, ToFill } from "@/components/legal/legal-layout";
 
 export const metadata = pageMeta({
@@ -17,21 +18,20 @@ const toc = [
 ];
 
 const principles = [
-  { icon: "stethoscope", title: "The clinician decides", text: "Swwasth OS records, organises and reminds. It does not diagnose, and it does not suggest treatment. Clinical judgement stays with the doctor." },
-  { icon: "shield", title: "Patient data is protected by design", text: "We collect what a clinic needs to run care and billing, we never sell it, and we never use patient records for advertising." },
-  { icon: "monitoring", title: "Fast enough for a busy front desk", text: "Every common task should take a few clicks. Queue, check-in and billing are built for people standing at a counter, not for a demo." },
-  { icon: "public", title: "Your data can always leave with you", text: "Clinics can export their records at any time. Leaving should never be the reason you stay." },
+  { icon: Stethoscope, title: "The clinician decides", text: "Health records, organises and reminds. It does not diagnose, and it does not suggest treatment. Clinical judgement stays with the doctor." },
+  { icon: ShieldCheck, title: "Patient data is protected by design", text: "We collect what a clinic needs to run care and billing, we never sell it, and we never use patient records for advertising." },
+  { icon: Zap, title: "Fast enough for a busy front desk", text: "Every common task should take a few clicks. Queue, check-in and billing are built for people standing at a counter, not for a demo." },
+  { icon: Download, title: "Your data can always leave with you", text: "Clinics can export their records at any time. Leaving should never be the reason you stay." },
 ];
 
 export default function AboutPage() {
   return (
     <LegalLayout
-      current="/about"
       eyebrow="About us"
       title="Software that gets out of the way of care"
       intro={
         <p>
-          Swwasth OS is practice-management software for independent clinics, polyclinics and hospitals. We bring the front desk, the live queue, billing, reports
+          Health by Rasim Labs is practice-management software for independent clinics, polyclinics and hospitals. We bring the front desk, the live queue, billing, reports
           and patient records into one place, so doctors and staff spend their time with patients instead of registers, spreadsheets and chat threads.
         </p>
       }
@@ -66,14 +66,14 @@ export default function AboutPage() {
       </LegalSection>
 
       <LegalSection id="principles" title="How we build">
-        <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           {principles.map((p) => (
-            <div key={p.title} className="flex flex-col gap-2 rounded-md border border-outline-variant bg-surface p-gutter-lg">
-              <span className="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">
-                {p.icon}
+            <div key={p.title} className="rounded-2xl border border-border bg-card p-7 shadow-sm">
+              <span className="flex size-11 items-center justify-center rounded-lg bg-brand/10 text-brand">
+                <p.icon className="size-5" aria-hidden="true" />
               </span>
-              <h3 className="font-label text-title-md text-on-surface">{p.title}</h3>
-              <p className="font-body text-body-md text-on-surface-variant">{p.text}</p>
+              <h3 className="mt-6 font-semibold text-foreground">{p.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.text}</p>
             </div>
           ))}
         </div>
@@ -88,7 +88,7 @@ export default function AboutPage() {
       <LegalSection id="status" title="Where we are today">
         <Prose>
           <p>
-            Swwasth OS is in pre-launch. Some features described on this website are still being built, and the security work that goes with a live clinic system
+            Health is in pre-launch. Some features described on this website are still being built, and the security work that goes with a live clinic system
             (database access rules, backups and an independent security review) is completed before we take on paying clinics.
           </p>
           <p>

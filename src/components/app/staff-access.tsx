@@ -150,7 +150,7 @@ export function RolesPanel({
                     <button
                       type="button"
                       onClick={() => setEditingBasic(r.role as EditableRole)}
-                      className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
                     >
                       <Icon name="edit" className="text-title-md" />
                       Edit {r.label.toLowerCase()} access
@@ -170,7 +170,7 @@ export function RolesPanel({
             <button
               type="button"
               onClick={() => setEditing("new")}
-              className="inline-flex items-center gap-2 rounded-sm bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover"
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-gutter-md py-2 font-label text-label-lg text-on-primary hover:bg-primary-hover"
             >
               <Icon name="add" className="text-title-md" />
               New custom role
@@ -207,7 +207,7 @@ export function RolesPanel({
                   <button
                     type="button"
                     onClick={() => setEditing(r)}
-                    className="inline-flex items-center gap-1.5 rounded-sm border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-gutter-md py-1.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
                   >
                     <Icon name="edit" className="text-title-md" />
                     Edit
@@ -338,13 +338,13 @@ function BasicRoleDialog({
           {error && <span className="font-body text-body-sm font-normal text-error">{error}</span>}
 
           <div className="mt-gutter-sm flex flex-wrap items-center justify-end gap-gutter-sm">
-            <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+            <button type="button" onClick={onClose} className="rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
               Cancel
             </button>
             <button
               type="submit"
               disabled={busy || !holdsAll || unchanged}
-              className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60"
+              className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60"
             >
               {busy ? "Saving…" : "Save access"}
             </button>
@@ -471,10 +471,10 @@ export function RoleBuilderDialog({
                 Delete this role? People who have it keep their current permissions, but they are no longer linked to the role.
               </p>
               <div className="flex justify-end gap-gutter-sm">
-                <button type="button" onClick={() => setConfirmingDelete(false)} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                <button type="button" onClick={() => setConfirmingDelete(false)} className="rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                   Keep the role
                 </button>
-                <button type="button" onClick={remove} disabled={busy} className="rounded-sm bg-error px-gutter-lg py-2.5 font-label text-label-lg text-on-error hover:opacity-90 disabled:opacity-60">
+                <button type="button" onClick={remove} disabled={busy} className="rounded-full bg-error px-gutter-lg py-2.5 font-label text-label-lg text-on-error hover:opacity-90 disabled:opacity-60">
                   {busy ? "Deleting…" : "Delete role"}
                 </button>
               </div>
@@ -482,17 +482,17 @@ export function RoleBuilderDialog({
           ) : (
             <div className="mt-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
               {role && holdsAll ? (
-                <button type="button" onClick={() => setConfirmingDelete(true)} className="rounded-sm px-gutter-md py-2.5 font-label text-label-lg text-error hover:bg-error-container/40">
+                <button type="button" onClick={() => setConfirmingDelete(true)} className="rounded-full px-gutter-md py-2.5 font-label text-label-lg text-error hover:bg-error-container/40">
                   Delete role
                 </button>
               ) : (
                 <span />
               )}
               <div className="flex gap-gutter-sm">
-                <button type="button" onClick={onClose} className="rounded-sm border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
+                <button type="button" onClick={onClose} className="rounded-full border border-outline-variant bg-surface px-gutter-lg py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low">
                   Cancel
                 </button>
-                <button type="submit" disabled={busy || !holdsAll} className="rounded-sm bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
+                <button type="submit" disabled={busy || !holdsAll} className="rounded-full bg-primary px-gutter-lg py-2.5 font-label text-label-lg text-on-primary hover:bg-primary-hover disabled:opacity-60">
                   {busy ? "Saving…" : role ? "Save role" : "Create role"}
                 </button>
               </div>

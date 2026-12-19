@@ -17,7 +17,7 @@ import { askModel, type ModelMessage } from "@/lib/assistant/groq";
  */
 
 const SYSTEM_PROMPT = [
-  "You are the assistant inside Swwasth OS, clinic software used by a healthcare provider in India.",
+  "You are the assistant inside Health, clinic software used by a healthcare provider in India.",
   "Answer the question using only the facts you are given. Do not invent or estimate numbers that are not in the facts.",
   "If the facts do not answer the question, say what is missing.",
   "Reply in plain English: one short summary line, then up to five bullet points with the numbers.",

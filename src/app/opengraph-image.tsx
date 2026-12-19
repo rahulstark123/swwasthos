@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 
-// The preview card shown when a Swwasth OS link is shared (WhatsApp, LinkedIn, X, Slack, search results).
+// The preview card shown when a Health link is shared (WhatsApp, LinkedIn, X, Slack, search results).
 export const alt = `${SITE_NAME}: ${SITE_TAGLINE}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";

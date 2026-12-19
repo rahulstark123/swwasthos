@@ -75,7 +75,7 @@ export default function WhatsNewTable() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left">
-            <caption className="sr-only">What has changed in Swwasth OS</caption>
+            <caption className="sr-only">What has changed in Health</caption>
             <thead className="bg-background font-label text-label-md text-on-surface-variant">
               <tr>
                 <th scope="col" className="whitespace-nowrap px-gutter-lg py-gutter-sm font-semibold">Date</th>

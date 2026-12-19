@@ -5,7 +5,7 @@ import { LegalLayout, LegalSection, Prose, ToFill } from "@/components/legal/leg
 export const metadata = pageMeta({
   title: "About us",
   description:
-    `Meet the team behind HealthOS X Rasim Labs, clinic and hospital management software made in India by ${PARENT_NAME}. Why we exist, what we build, and the principles we follow for clinics, polyclinics and hospitals.`,
+    `Meet the team behind Health by Rasim Labs, clinic and hospital management software made in India by ${PARENT_NAME}. Why we exist, what we build, and the principles we follow for clinics, polyclinics and hospitals.`,
   path: "/about",
 });
 

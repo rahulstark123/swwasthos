@@ -4,14 +4,14 @@ import { LegalLayout, LegalSection, Prose, Summary, ToFill } from "@/components/
 export const metadata = pageMeta({
   title: "Terms and conditions",
   description:
-    "The terms for using Swwasth OS clinic and hospital management software as a clinic, staff member, patient or visitor.",
+    "The terms for using Health by Rasim Labs clinic and hospital management software as a clinic, staff member, patient or visitor.",
   path: "/terms",
 });
 
 const toc = [
   { id: "summary", label: "The short version" },
   { id: "definitions", label: "Definitions" },
-  { id: "eligibility", label: "Who can use Swwasth OS" },
+  { id: "eligibility", label: "Who can use Health by Rasim Labs" },
   { id: "accounts", label: "Accounts and access" },
   { id: "clinical", label: "Clinical responsibility" },
   { id: "clinic-data", label: "Clinic data" },
@@ -37,8 +37,8 @@ export default function TermsPage() {
       updated="30 November 2026"
       intro={
         <p>
-          Please read these terms before you use Swwasth OS. By creating an account, using the software, or booking through a clinic&apos;s page, you agree to them.
-          If you use Swwasth OS for a clinic, you agree on the clinic&apos;s behalf and confirm you have authority to do so.
+          Please read these terms before you use Health by Rasim Labs. By creating an account, using the software, or booking through a clinic&apos;s page, you agree to them.
+          If you use Health by Rasim Labs for a clinic, you agree on the clinic&apos;s behalf and confirm you have authority to do so.
         </p>
       }
       toc={toc}
@@ -46,7 +46,7 @@ export default function TermsPage() {
       <LegalSection id="summary" title="The short version">
         <Summary title="What matters most">
           <ul>
-            <li>Swwasth OS is software for running a clinic. It does not diagnose or treat anyone, and it does not replace a doctor&apos;s judgement.</li>
+            <li>Health by Rasim Labs is software for running a clinic. It does not diagnose or treat anyone, and it does not replace a doctor&apos;s judgement.</li>
             <li>In an emergency, call your local emergency number. Do not use a booking page or the software for emergencies.</li>
             <li>The clinic owns its data and can export it at any time.</li>
             <li>Keep your sign-in details to yourself, and only give access to people your clinic has authorised.</li>
@@ -57,17 +57,17 @@ export default function TermsPage() {
       <LegalSection id="definitions" title="Definitions">
         <Prose>
           <ul>
-            <li><strong>&ldquo;Swwasth OS&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;:</strong> <ToFill>legal entity name</ToFill>, the company that provides the software and website.</li>
-            <li><strong>&ldquo;Clinic&rdquo;:</strong> the independent clinic, polyclinic, hospital or other healthcare business that signs up for Swwasth OS.</li>
+            <li><strong>&ldquo;Health by Rasim Labs&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;:</strong> <ToFill>legal entity name</ToFill>, the company that provides the software and website.</li>
+            <li><strong>&ldquo;Clinic&rdquo;:</strong> the independent clinic, polyclinic, hospital or other healthcare business that signs up for Health by Rasim Labs.</li>
             <li><strong>&ldquo;Users&rdquo;:</strong> people the clinic authorises to use the software, such as doctors, nurses, receptionists and administrators.</li>
             <li><strong>&ldquo;Patients&rdquo;:</strong> people whose information the clinic records, including people who book through a clinic&apos;s page or use the patient portal.</li>
-            <li><strong>&ldquo;Services&rdquo;:</strong> the Swwasth OS software, booking pages, patient portal, website and support.</li>
-            <li><strong>&ldquo;Clinic data&rdquo;:</strong> all information entered into Swwasth OS by or for a clinic, including patient records.</li>
+            <li><strong>&ldquo;Services&rdquo;:</strong> the Health by Rasim Labs software, booking pages, patient portal, website and support.</li>
+            <li><strong>&ldquo;Clinic data&rdquo;:</strong> all information entered into Health by Rasim Labs by or for a clinic, including patient records.</li>
           </ul>
         </Prose>
       </LegalSection>
 
-      <LegalSection id="eligibility" title="Who can use Swwasth OS">
+      <LegalSection id="eligibility" title="Who can use Health by Rasim Labs">
         <Prose>
           <ul>
             <li>Clinic accounts are for healthcare businesses that hold the licences and registrations required by the law where they operate.</li>
@@ -91,7 +91,7 @@ export default function TermsPage() {
       <LegalSection id="clinical" title="Clinical responsibility">
         <Prose>
           <p>
-            Swwasth OS is administrative and record-keeping software. It is not a medical device and it does not provide medical advice. The software:
+            Health by Rasim Labs is administrative and record-keeping software. It is not a medical device and it does not provide medical advice. The software:
           </p>
           <ul>
             <li>does not diagnose conditions, score risk or recommend medicines, doses or treatment;</li>
@@ -137,7 +137,7 @@ export default function TermsPage() {
 
       <LegalSection id="acceptable-use" title="Acceptable use">
         <Prose>
-          <p>You must not use Swwasth OS to:</p>
+          <p>You must not use Health by Rasim Labs to:</p>
           <ul>
             <li>break the law, or infringe anyone&apos;s rights;</li>
             <li>store or send malicious code, or try to get around security or access controls;</li>
@@ -155,7 +155,7 @@ export default function TermsPage() {
         <Prose>
           <p>
             A booking made through a clinic&apos;s page is a request to that clinic. The clinic decides whether to confirm it and sets its own rules for changes,
-            cancellations and no-shows. Swwasth OS is only the tool that carries the booking.
+            cancellations and no-shows. Health by Rasim Labs is only the tool that carries the booking.
           </p>
           <p>
             Booking reminders and calendar files are provided as a convenience. The clinic remains responsible for confirming the appointment time with the patient.
@@ -166,7 +166,7 @@ export default function TermsPage() {
       <LegalSection id="availability" title="Availability">
         <Prose>
           <p>
-            We work hard to keep Swwasth OS available. Planned maintenance will be announced in advance where possible. Service levels, including any uptime
+            We work hard to keep Health by Rasim Labs available. Planned maintenance will be announced in advance where possible. Service levels, including any uptime
             commitment, are set out in the order form for each paid plan. <ToFill>uptime commitment and support hours</ToFill>
           </p>
         </Prose>
@@ -175,7 +175,7 @@ export default function TermsPage() {
       <LegalSection id="ip" title="Intellectual property">
         <Prose>
           <p>
-            Swwasth OS, including its software, design, brand and documentation, belongs to us or our licensors. We grant the clinic a non-exclusive, non-transferable
+            Health by Rasim Labs, including its software, design, brand and documentation, belongs to us or our licensors. We grant the clinic a non-exclusive, non-transferable
             right to use the software during its subscription, for its own healthcare operations.
           </p>
           <p>The clinic keeps all rights in its clinic data. Feedback you send us may be used to improve the product without payment or attribution.</p>
@@ -196,7 +196,7 @@ export default function TermsPage() {
       <LegalSection id="disclaimers" title="Disclaimers">
         <Prose>
           <p>
-            To the extent the law allows, Swwasth OS is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo;. We do not promise that the Services will be
+            To the extent the law allows, Health by Rasim Labs is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo;. We do not promise that the Services will be
             uninterrupted or error-free. Features marked as in development may change or be delayed before launch.
           </p>
         </Prose>

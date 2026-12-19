@@ -239,7 +239,7 @@ export function icsFor(b: { title: string; date: string; time: string; durationM
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Swwasth OS//Booking//EN",
+    "PRODID:-//Rasim Labs//Health Booking//EN",
     "BEGIN:VEVENT",
     `UID:${b.date}-${b.time}-${Math.abs(b.title.length * 7919)}@swwasth`,
     `DTSTART:${stamp(b.date, start)}`,

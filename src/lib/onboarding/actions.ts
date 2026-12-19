@@ -94,7 +94,7 @@ export async function completeClinicOnboarding(input: ClinicOnboardingInput): Pr
         registeringBody: input.registeringBody.trim(),
         yearsExperience: Number(input.yearsExperience.trim()),
       };
-      // Registration is checked by the Swwasth team later. verifiedAt stays empty until then.
+      // Registration is checked by the Rasim Labs team later. verifiedAt stays empty until then.
       await tx.doctorProfile.upsert({
         where: { membershipId: membership.id },
         create: { membershipId: membership.id, workspaceId: membership.workspaceId, ...doctor },

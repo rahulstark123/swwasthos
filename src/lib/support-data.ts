@@ -75,7 +75,7 @@ export function validateTicket(input: TicketInput): Record<string, string> {
 }
 
 
-/** Swwasth OS support contact, shown on the support screen. */
+/** Health support contact, shown on the support screen. */
 export const SUPPORT_PHONE_DISPLAY = "+91 91100 62950";
 export const SUPPORT_PHONE_LINK = "+919110062950";
 export const SUPPORT_EMAIL = "support@swwasthos.online";

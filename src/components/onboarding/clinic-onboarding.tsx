@@ -62,7 +62,7 @@ export default function ClinicOnboarding({ role, initial }: { role: string; init
       ? {
           id: "doctor",
           title: "Your professional details",
-          description: "These appear on your prescriptions. The Swwasth team checks your registration before it is marked verified.",
+          description: "These appear on your prescriptions. The Rasim Labs team checks your registration before it is marked verified.",
         }
       : { id: "staff", title: "Your role", description: "Which team you work in. You can change this later under Staff." },
     { id: "review", title: "Review and finish", description: "Check the details once. You can change any of them later in Settings." },

@@ -58,7 +58,7 @@ export async function createStaffAccount(workspaceId: number, viewer: Viewer, in
       : {
           ok: false,
           status: 409,
-          error: "This email already has a Swwasth OS account. Use a different email for their work login.",
+          error: "This email already has a Health account. Use a different email for their work login.",
           fieldErrors: { email: "Already used by another account." },
         };
   }
@@ -86,7 +86,7 @@ export async function createStaffAccount(workspaceId: number, viewer: Viewer, in
       return {
         ok: false,
         status: 409,
-        error: "This email already has a Swwasth OS login. Use a different email for their work login.",
+        error: "This email already has a Health login. Use a different email for their work login.",
         fieldErrors: { email: "Already used by another login." },
       };
     }

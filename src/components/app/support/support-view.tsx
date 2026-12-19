@@ -289,7 +289,7 @@ function TicketThread({ ticket, onBack }: { ticket: TicketDetail; onBack: () => 
               }`}
             >
               <p className="font-label text-label-md text-on-surface-variant">
-                {m.fromSupport ? "Swwasth OS support" : m.authorName} · {formatWhen(m.createdAt)}
+                {m.fromSupport ? "Health support" : m.authorName} · {formatWhen(m.createdAt)}
               </p>
               <p className="whitespace-pre-line font-body text-body-md text-on-surface">{m.body}</p>
             </li>

@@ -120,7 +120,7 @@ export default function PlanSettings() {
         amount: order.amountPaise,
         currency: order.currency,
         order_id: order.orderId,
-        name: "Swwasth OS",
+        name: "Health by Rasim Labs",
         description: `${order.planName} plan, ${order.cycle === "ANNUAL" ? "billed yearly" : "billed monthly"}`,
         theme: { color: "#0a0a0a" },
         modal: { ondismiss: () => setPaying(false) },
@@ -289,7 +289,7 @@ export default function PlanSettings() {
           <span className="flex h-10 w-14 items-center justify-center rounded-sm border border-outline-variant bg-background">
             <Icon name="credit_card" className="text-title-lg text-on-surface-variant" />
           </span>
-          <p className="font-body text-body-md text-on-surface">Payments are taken by Razorpay in its secure window. Swwasth OS never sees or stores card details.</p>
+          <p className="font-body text-body-md text-on-surface">Payments are taken by Razorpay in its secure window. Health never sees or stores card details.</p>
         </div>
         <Notice>When a period ends, the plan stays until that date. Pay again to continue. Nothing renews automatically.</Notice>
       </Section>
@@ -317,7 +317,7 @@ export default function PlanSettings() {
       <section className="card-shadow rounded-lg border border-outline-variant bg-surface" aria-label="Payments">
         <header className="border-b border-outline-variant px-gutter-lg py-gutter-md">
           <h2 className="font-title text-title-md text-on-surface">Payments</h2>
-          <p className="font-body text-body-sm text-on-surface-variant">Your payments to Swwasth OS, newest first.</p>
+          <p className="font-body text-body-sm text-on-surface-variant">Your payments to Health, newest first.</p>
         </header>
         {summary && summary.transactions.length === 0 ? (
           <p className="px-gutter-lg py-gutter-lg font-body text-body-md text-on-surface-variant">No payments yet.</p>

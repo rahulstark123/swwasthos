@@ -1,5 +1,5 @@
 /**
- * Swwasth OS plans: one place for names, prices, limits and what each plan includes.
+ * Health plans: one place for names, prices, limits and what each plan includes.
  * Used by the landing page, the plan settings screen, the comparison table and the billing checks.
  *
  * Four plans: Free, Basic, Growth and Max Pro. Every new clinic gets the 7-day free trial first, with every

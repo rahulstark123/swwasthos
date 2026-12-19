@@ -28,6 +28,6 @@ export const ANNOUNCEMENTS: Announcement[] = [
     id: "free-plan-live",
     date: "2026-12-03",
     title: "Free plan is available",
-    body: "After your trial you can keep using Swwasth OS on the Free plan. Compare the plans under Settings, Plan and billing.",
+    body: "After your trial you can keep using Health on the Free plan. Compare the plans under Settings, Plan and billing.",
   },
 ];

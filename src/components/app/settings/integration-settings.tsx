@@ -25,14 +25,14 @@ const RESULT_TEXT: Record<string, { tone: "success" | "warning"; text: string }>
   "error=declined": { tone: "warning", text: "The connection was cancelled. Nothing was changed." },
   "error=state": { tone: "warning", text: "That sign-in link expired or did not come from this page. Try connecting again." },
   "error=exchange": { tone: "warning", text: "The provider did not confirm the connection. Try again in a minute." },
-  "error=not-set-up": { tone: "warning", text: "This connection is not set up for your clinic yet. Contact Swwasth support." },
+  "error=not-set-up": { tone: "warning", text: "This connection is not set up for your clinic yet. Contact Health support." },
   "error=no-clinic": { tone: "warning", text: "No clinic is linked to this account." },
   "error=unknown": { tone: "warning", text: "Unknown connection." },
 };
 
 /**
  * Settings, Integrations: each clinician connects their own Google or Zoho account, so the video
- * services they provide can use it. Without one, video visits use Swwasth's built-in video.
+ * services they provide can use it. Without one, video visits use the built-in video.
  */
 export default function IntegrationSettings({ result }: { result: string | null }) {
   const { data, error, reload } = useApi<Integrations>("/api/integrations");
@@ -60,7 +60,7 @@ export default function IntegrationSettings({ result }: { result: string | null 
         toast.error(body?.error ?? "Could not disconnect. Try again.");
         return;
       }
-      toast.success(`${name} disconnected. Video services set to it now use Swwasth video.`);
+      toast.success(`${name} disconnected. Video services set to it now use Health video.`);
       invalidateApi("/api/booking-types");
       await reload();
     } catch {
@@ -76,7 +76,7 @@ export default function IntegrationSettings({ result }: { result: string | null 
       <header className="border-b border-outline-variant px-gutter-lg py-gutter-md">
         <h2 className="font-title text-title-md text-on-surface">Video call accounts</h2>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Connect your own account to run video visits on it. If you connect nothing, video visits use Swwasth video, which needs no setup.
+          Connect your own account to run video visits on it. If you connect nothing, video visits use Health video, which needs no setup.
         </p>
       </header>
 
@@ -135,7 +135,7 @@ export default function IntegrationSettings({ result }: { result: string | null 
 
         <p className="flex items-start gap-1.5 font-body text-body-sm text-on-surface-variant">
           <Icon name="check_circle" className="text-title-md text-primary" />
-          Swwasth only asks to create meetings and calendar events. It never reads your email or other files, and you can disconnect at any time.
+          Health only asks to create meetings and calendar events. It never reads your email or other files, and you can disconnect at any time.
         </p>
       </div>
     </section>

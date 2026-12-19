@@ -13,7 +13,7 @@ const RANK: Record<PlanKey, number> = { free: 0, basic: 1, growth: 2, max_pro: 3
 
 export type ChangeDecision = { ok: true } | { ok: false; reason: string };
 
-export const DOWNGRADE_MESSAGE = "Downgrades are not available on Swwasth OS. To move to a lower plan, contact support.";
+export const DOWNGRADE_MESSAGE = "Downgrades are not available on Health. To move to a lower plan, contact support.";
 
 export function decideChange(current: Subscription | null, target: Subscription): ChangeDecision {
   // A clinic with no subscription yet can choose any plan.

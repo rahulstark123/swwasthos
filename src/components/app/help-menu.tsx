@@ -26,7 +26,7 @@ const SECTIONS: HelpSection[] = [
   {
     title: "Updates & rewards",
     items: [
-      { label: "Announcements", desc: "News from the Swwasth OS team", icon: "campaign", href: "/help/announcements" },
+      { label: "Announcements", desc: "News from the Rasim Labs team", icon: "campaign", href: "/help/announcements" },
       { label: "What's new", desc: "The latest changes to the app", icon: "new_releases", href: "/help/whats-new" },
     ],
   },

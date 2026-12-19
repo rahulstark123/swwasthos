@@ -209,7 +209,7 @@ export default function RazorpayCard() {
       <header className="border-b border-outline-variant px-gutter-lg py-gutter-md">
         <h2 className="font-title text-title-md text-on-surface">Payments</h2>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Take patient payments through your own Razorpay account. The money goes straight to the bank account set in your Razorpay dashboard. Swwasth never holds it.
+          Take patient payments through your own Razorpay account. The money goes straight to the bank account set in your Razorpay dashboard. Health never holds it.
         </p>
       </header>
 

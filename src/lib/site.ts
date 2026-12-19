@@ -4,22 +4,22 @@
  */
 
 /** The live address. Override with NEXT_PUBLIC_SITE_URL (for example on a preview deployment). */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.swwasthos.online").replace(/\/+$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://health.rasimlabs.store").replace(/\/+$/, "");
 
-export const SITE_NAME = "HealthOS X Rasim Labs";
+export const SITE_NAME = "Health by Rasim Labs";
 
 export const SITE_TAGLINE = "Clinic and hospital management software for India";
 
-/** The parent company. HealthOS X Rasim Labs is an initiative by Rasim Labs. */
+/** The parent company. Health by Rasim Labs is a product of Rasim Labs. */
 export const PARENT_NAME = "Rasim Labs";
-export const PARENT_URL = "https://rasimlabs.store";
+export const PARENT_URL = "https://www.rasimlabs.store";
 export const PARENT_LOGO_PATH = "/rasim-labs-logo.png";
 
 /** Home page title: the brand plus the searches it should rank for. */
 export const HOME_TITLE = `Clinic & Hospital Management Software in India | ${SITE_NAME}`;
 
 export const SITE_DESCRIPTION =
-  "HealthOS X Rasim Labs is clinic and hospital management software built for India, an initiative by Rasim Labs. Run OPD token queues, online appointment booking, digital prescriptions, patient records, billing and follow-ups for clinics, polyclinics and hospitals, from one simple, secure app.";
+  "Health by Rasim Labs is clinic and hospital management software built for India, an initiative by Rasim Labs. Run OPD token queues, online appointment booking, digital prescriptions, patient records, billing and follow-ups for clinics, polyclinics and hospitals, from one simple, secure app.";
 
 export const SITE_KEYWORDS = [
   "clinic management software",
@@ -42,8 +42,8 @@ export const SITE_KEYWORDS = [
   "dermatology clinic software",
   "practice management software",
   "healthcare software India",
-  "HealthOS",
-  "HealthOS X Rasim Labs",
+  "Health by Rasim Labs",
+  "Rasim Labs Health",
   "Rasim Labs",
   "Rasim Labs healthcare software",
   "Rasim Labs clinic software",

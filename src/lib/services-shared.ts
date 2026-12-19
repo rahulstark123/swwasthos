@@ -79,7 +79,7 @@ export const DURATIONS = [10, 15, 20, 30, 45, 60];
 export const ALL_MODES: VisitModeKey[] = ["in-clinic", "video", "phone"];
 
 export const VIDEO_PROVIDER_LABEL: Record<VideoProviderKey, string> = {
-  BUILT_IN: "Swwasth video (built in)",
+  BUILT_IN: "Health video (built in)",
   GOOGLE_MEET: "Google Meet",
   ZOHO_MEETING: "Zoho Meeting",
 };
@@ -139,9 +139,9 @@ export function validateService(
   if (input.modes.includes("video")) {
     if (!input.videoProvider) errors.videoProvider = "Choose which video service to use.";
     else if (input.videoProvider === "GOOGLE_MEET" && !provider?.connected.google) {
-      errors.videoProvider = "Connect Google in Settings > Integrations & Payments first, or use Swwasth video.";
+      errors.videoProvider = "Connect Google in Settings > Integrations & Payments first, or use Health video.";
     } else if (input.videoProvider === "ZOHO_MEETING" && !provider?.connected.zoho) {
-      errors.videoProvider = "Connect Zoho in Settings > Integrations & Payments first, or use Swwasth video.";
+      errors.videoProvider = "Connect Zoho in Settings > Integrations & Payments first, or use Health video.";
     }
   }
   return errors;

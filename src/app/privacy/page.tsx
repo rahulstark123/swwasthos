@@ -4,7 +4,7 @@ import { LegalLayout, LegalSection, Prose, Summary, ToFill } from "@/components/
 export const metadata = pageMeta({
   title: "Privacy policy",
   description:
-    "How Swwasth OS collects, protects and uses clinic, patient, staff and website data, and how to exercise your data rights.",
+    "How Health by Rasim Labs collects, protects and uses clinic, patient, staff and website data, and how to exercise your data rights.",
   path: "/privacy",
 });
 
@@ -34,7 +34,7 @@ export default function PrivacyPage() {
       updated="30 November 2026"
       intro={
         <p>
-          This policy explains what personal data Swwasth OS handles, why, and what choices you have. Patient records are held on behalf of the clinic that treats
+          This policy explains what personal data Health by Rasim Labs handles, why, and what choices you have. Patient records are held on behalf of the clinic that treats
           the patient, and this policy describes how we look after them for that clinic.
         </p>
       }
@@ -63,10 +63,10 @@ export default function PrivacyPage() {
           <ul>
             <li>
               <strong>Patient and clinic records</strong> (patient profiles, visits, prescriptions, lab results, bills, documents): the clinic is the Data Fiduciary
-              and Swwasth OS is its Data Processor. We act on the clinic&apos;s instructions, under a data processing agreement signed with each clinic.
+              and Health by Rasim Labs is its Data Processor. We act on the clinic&apos;s instructions, under a data processing agreement signed with each clinic.
             </li>
             <li>
-              <strong>Our own data</strong> (clinic account holders, website visitors, enquiries and support tickets): Swwasth OS decides how this data is used and is
+              <strong>Our own data</strong> (clinic account holders, website visitors, enquiries and support tickets): Health by Rasim Labs decides how this data is used and is
               responsible for it.
             </li>
           </ul>
@@ -85,7 +85,7 @@ export default function PrivacyPage() {
             <li>Clinic name, outlets, and the doctors and staff you add.</li>
             <li>Sign-in details. Passwords are handled by our authentication provider and are stored only as a one-way hash. We never see your password in plain text.</li>
           </ul>
-          <h3>Clinic data entered into Swwasth OS</h3>
+          <h3>Clinic data entered into Health by Rasim Labs</h3>
           <ul>
             <li>Patient details the clinic records: name, date of birth, sex, contact details, address, emergency contact and identity numbers if the clinic uses them.</li>
             <li>Clinical information: allergies, problems, medications, vitals, visit notes, diagnoses, prescriptions, lab results and uploaded documents.</li>
@@ -115,7 +115,7 @@ export default function PrivacyPage() {
             analytics, logs or support emails. When you contact support, please describe problems without including full patient names or clinical details.
           </p>
           <p>
-            Swwasth OS does not make automated medical decisions. It does not diagnose, score risk or recommend treatment from patient data.
+            Health by Rasim Labs does not make automated medical decisions. It does not diagnose, score risk or recommend treatment from patient data.
           </p>
         </Prose>
       </LegalSection>

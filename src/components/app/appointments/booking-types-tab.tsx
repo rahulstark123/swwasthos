@@ -152,7 +152,7 @@ function NewServiceDialog({ data, outletId, existing, onClose, onSaved }: { data
     const selected = form.videoProvider === key;
     const hint =
       key === "BUILT_IN"
-        ? "Swwasth creates the video link. Nothing to set up."
+        ? "Health creates the video link. Nothing to set up."
         : connected
           ? `Uses ${provider?.name ?? "the provider"}'s own account.`
           : `Not connected for ${provider?.name ?? "this provider"}.`;

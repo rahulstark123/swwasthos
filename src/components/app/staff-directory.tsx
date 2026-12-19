@@ -546,7 +546,7 @@ function AddStaffDialog({
 
   const copyDetails = async () => {
     if (!created) return;
-    const text = `Swwasth OS sign-in\nEmail: ${created.email}\nPassword: ${created.password}\nSign in at: ${window.location.origin}/login`;
+    const text = `Health sign-in\nEmail: ${created.email}\nPassword: ${created.password}\nSign in at: ${window.location.origin}/login`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);

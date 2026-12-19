@@ -69,7 +69,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           <form action={replyToTicket} className="flex flex-col gap-gutter-sm border-t border-outline-variant p-gutter-lg">
             <input type="hidden" name="ticketId" value={ticket.id} />
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-on-surface-variant">Reply as Swwasth OS Support</span>
+              <span className="font-label text-label-md text-on-surface-variant">Reply as Health support</span>
               <textarea name="body" rows={4} maxLength={2000} placeholder="Write the reply. Leave empty to only change the status." className={`${inputClass} h-auto py-2`} />
             </label>
             <div className="flex flex-wrap items-center justify-between gap-gutter-md">

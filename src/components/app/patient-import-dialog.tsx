@@ -174,8 +174,8 @@ export default function PatientImportDialog({ onClose, onImported }: { onClose: 
           <>
             <ol className="flex list-decimal flex-col gap-1 pl-gutter-lg font-body text-body-md text-on-surface">
               <li>
-                Download the <a href="/samples/swwasth-patients-sample.xlsx" download className="text-primary underline underline-offset-4">sample Excel sheet</a> (or{" "}
-                <a href="/samples/swwasth-patients-sample.csv" download className="text-primary underline underline-offset-4">sample CSV</a>). Keep the header row and add one patient per row.
+                Download the <a href="/samples/health-patients-sample.xlsx" download className="text-primary underline underline-offset-4">sample Excel sheet</a> (or{" "}
+                <a href="/samples/health-patients-sample.csv" download className="text-primary underline underline-offset-4">sample CSV</a>). Keep the header row and add one patient per row.
               </li>
               <li>Upload the Excel file, or copy the rows from Excel and paste them below.</li>
               <li>Check that each column is matched to the right detail, then check the rows and import.</li>

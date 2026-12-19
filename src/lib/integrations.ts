@@ -10,7 +10,7 @@ import { decryptDocument, encryptDocument } from "@/lib/storage";
  *   2. They agree there; the provider sends them back to /api/integrations/[provider]/callback.
  *   3. The callback checks the state, swaps the code for tokens, encrypts them and stores them.
  *
- * Each provider needs an OAuth app (client ID and secret) registered by the Swwasth team. Until those
+ * Each provider needs an OAuth app (client ID and secret) registered by the Rasim Labs team. Until those
  * are set on the server, the provider shows as "not set up" and cannot be connected.
  */
 

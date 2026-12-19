@@ -69,7 +69,7 @@ export async function replyToTicket(formData: FormData): Promise<void> {
   await db.$transaction(async (t) => {
     if (body) {
       await t.supportMessage.create({
-        data: { workspaceId: ticket.workspaceId, ticketId: ticket.id, fromSupport: true, authorName: "Swwasth OS Support", body },
+        data: { workspaceId: ticket.workspaceId, ticketId: ticket.id, fromSupport: true, authorName: "Health support", body },
       });
     }
     await t.supportTicket.update({ where: { id: ticket.id }, data: { status } });

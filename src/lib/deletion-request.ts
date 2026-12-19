@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 
 /**
- * Deletion requests. A request is a record only: it asks the Swwasth team to review the clinic's
+ * Deletion requests. A request is a record only: it asks the Rasim Labs team to review the clinic's
  * deletion. Nothing in the app removes the clinic, its staff or its patient records.
  */
 

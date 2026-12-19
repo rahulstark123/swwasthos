@@ -14,7 +14,7 @@ type OpenRequest = { id: string; reason: string | null; createdAt: string };
 type Load = { status: "loading" } | { status: "error" } | { status: "ready"; request: OpenRequest | null; isOwner: boolean };
 
 /**
- * Asking for a clinic to be deleted. The owner files a request; the Swwasth team reviews it and
+ * Asking for a clinic to be deleted. The owner files a request; the Rasim Labs team reviews it and
  * contacts the owner before anything is removed. The app never deletes the clinic itself.
  */
 export default function DeletionRequestSection() {
@@ -103,7 +103,7 @@ export default function DeletionRequestSection() {
       <header className="border-b border-error/30 px-gutter-lg py-gutter-md">
         <h2 className="font-title text-title-md text-error">Request deletion of this clinic</h2>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Nothing is deleted from the app. A request goes to the Swwasth team, who check the legal retention rules and contact the clinic owner before anything is removed.
+          Nothing is deleted from the app. A request goes to the Rasim Labs team, who check the legal retention rules and contact the clinic owner before anything is removed.
         </p>
       </header>
 
@@ -197,7 +197,7 @@ export default function DeletionRequestSection() {
             <form onSubmit={send} className="flex min-h-0 flex-col">
               <div className="flex flex-col gap-gutter-md overflow-y-auto p-gutter-lg">
                 <ol className="flex list-decimal flex-col gap-2 pl-5 font-body text-body-md text-on-surface">
-                  <li>The Swwasth team reviews the request and checks the retention rules for your patients&apos; records.</li>
+                  <li>The Rasim Labs team reviews the request and checks the retention rules for your patients&apos; records.</li>
                   <li>We contact the clinic owner by email before anything is removed.</li>
                   <li>Once processed, the clinic, its outlets, staff accounts and patient records are deleted. This cannot be undone.</li>
                   <li>You can withdraw the request until it is processed.</li>
